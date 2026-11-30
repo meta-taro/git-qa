@@ -82,6 +82,11 @@ export interface Navigation {
    * 見つけた部品がこれらの裏に隠れていないかを、押す前に見る。**読めなければ無い。**
    */
   readonly bars?: readonly Rect[];
+  /**
+   * 棒の中の、名前のある部品（タブバーの項目など）の矩形（2026-11-19）。
+   * 絵から読んだ文字には「棒の中」の印が付かないので、押す前に矩形で見分ける。**読めなければ無い。**
+   */
+  readonly barItems?: readonly Rect[];
 }
 
 /** 断られた理由ごと持ち運ぶ（セッションの作り直しの判断に要る）。 */
@@ -359,31 +364,60 @@ export function findBack(root: unknown): Navigation {
 
   const buttons: NonNullable<SourceNode['rect']>[] = [];
   const bars: Rect[] = [];
-  const walk = (node: SourceNode, inBar: boolean): void => {
-    const bar = inBar || (node.type === 'NavigationBar' && isShown(node));
-    if (inBar && node.type === 'Button' && isShown(node) && node.rect !== undefined) {
-      buttons.push(node.rect);
-    }
+  const barItems: Rect[] = [];
+  const walk = (node: SourceNode, inNav: boolean, inBar: boolean): void => {
     // **浮いている棒は、裏の部品を隠す**（2026-11-11・iPhone 17 の席）。見えているものだけ数える。
-    if (
+    const isBar =
       node.type !== undefined &&
       BARS.has(node.type) &&
       isShown(node) &&
-      node.rect !== undefined
-    ) {
-      bars.push(node.rect);
+      node.rect !== undefined &&
+      !coversScreen(node.rect, height);
+    if (isBar && node.rect !== undefined) bars.push(node.rect);
+    const nav = inNav || (isBar && node.type === 'NavigationBar');
+    if (inNav && node.type === 'Button' && isShown(node) && node.rect !== undefined) {
+      buttons.push(node.rect);
     }
-    for (const child of node.children ?? []) walk(child, bar);
+    // **棒の中の、名前のある部品**（2026-11-19）。絵から読んだ文字を、押す前に棒の項目と見分けるのに要る。
+    if (
+      inBar &&
+      isShown(node) &&
+      node.rect !== undefined &&
+      node.rect.width > 0 &&
+      node.rect.height > 0 &&
+      typeof node.label === 'string' &&
+      node.label.trim() !== ''
+    ) {
+      barItems.push(node.rect);
+    }
+    for (const child of node.children ?? []) walk(child, nav, inBar || isBar);
   };
-  walk(top, false);
+  walk(top, false, false);
 
   const left = buttons
     .filter((rect) => rect.width > 0 && rect.x + rect.width / 2 < width / 3)
     .sort((a, b) => a.x - b.x)[0];
   return left === undefined
-    ? { width, height, bars }
-    : { back: { x: left.x + left.width / 2, y: left.y + left.height / 2 }, width, height, bars };
+    ? { width, height, bars, barItems }
+    : {
+        back: { x: left.x + left.width / 2, y: left.y + left.height / 2 },
+        width,
+        height,
+        bars,
+        barItems,
+      };
 }
+
+/**
+ * **画面と同じ大きさの棒は、何も覆っていない**（2026-11-19・iPhone 17・iOS 27 の席）。
+ *
+ * iOS 26 以降の SwiftUI は、ナビゲーションのツールバー用に**画面全体の大きさの `Toolbar`**
+ * （中身は空）を部品の木に置く。棒と数えると、画面のすべてが「上の棒に隠れている」になり、
+ * タブバーの「設定」が押せなくなった。棒は横に長い帯なので、**画面の半分より高いものは棒ではない。**
+ * 画面の高さが読めなければ、見分けずに棒と数える（今までどおり）。
+ */
+const coversScreen = (rect: Rect, screenHeight: number): boolean =>
+  screenHeight > 0 && rect.height >= screenHeight / 2;
 
 /** 画面に浮いていて、裏の部品を隠す棒。 */
 const BARS: ReadonlySet<string> = new Set(['TabBar', 'Toolbar', 'NavigationBar']);

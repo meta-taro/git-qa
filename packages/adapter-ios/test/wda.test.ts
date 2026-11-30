@@ -242,6 +242,10 @@ describe('findBack', () => {
       width: 402,
       height: 874,
       bars: [{ x: 0, y: 62, width: 402, height: 54 }],
+      barItems: [
+        { x: 330, y: 70, width: 60, height: 40 },
+        { x: 8, y: 70, width: 60, height: 40 },
+      ],
     });
   });
 
@@ -282,6 +286,75 @@ describe('findBack', () => {
 
   it('棒が無ければ、bars は空', () => {
     expect(findBack(app([button('設定', 8)])).bars).toEqual([]);
+  });
+
+  /**
+   * **画面と同じ大きさの棒は、何も覆っていない**（2026-11-19・iPhone 17・iOS 27 の席）。
+   * iOS 26 以降の SwiftUI は、ナビゲーションのツールバー用に**画面全体の大きさの `Toolbar`**
+   * （中身は空）を木に置く。これを棒と数えると、タブバーの項目まで「上の棒に隠れている」になる。
+   */
+  it('画面の半分より高い棒（全画面の Toolbar）は、棒として数えない', () => {
+    const fullScreen = {
+      type: 'Toolbar',
+      isVisible: '1',
+      rect: { x: 0, y: 0, width: 402, height: 874 },
+      children: [{ type: 'Other', isVisible: '1', rect: { x: 0, y: 0, width: 402, height: 874 } }],
+    };
+    const tabBar = {
+      type: 'TabBar',
+      isVisible: '1',
+      rect: { x: 0, y: 791, width: 402, height: 83 },
+      children: [button('設定', 279)],
+    };
+    const found = findBack(app([fullScreen, tabBar]));
+    expect(found.bars).toEqual([{ x: 0, y: 791, width: 402, height: 83 }]);
+  });
+
+  /**
+   * **棒の中の部品の位置も返す**（2026-11-19）。絵から読んだ文字には「棒の中」の印が付かないので、
+   * 押す前に、見つけた文字が棒の中の部品に当たるかを矩形で見る。全画面の Toolbar の中身は入れない。
+   */
+  it('棒の中の、名前のある部品の矩形を barItems に返す（全画面の Toolbar の中身は入れない）', () => {
+    const fullScreen = {
+      type: 'Toolbar',
+      isVisible: '1',
+      rect: { x: 0, y: 0, width: 402, height: 874 },
+      children: [
+        {
+          type: 'Button',
+          label: '全体',
+          isVisible: '1',
+          rect: { x: 0, y: 0, width: 402, height: 874 },
+        },
+      ],
+    };
+    const tabBar = {
+      type: 'TabBar',
+      isVisible: '1',
+      rect: { x: 0, y: 791, width: 402, height: 83 },
+      children: [
+        {
+          type: 'Button',
+          label: '設定',
+          isVisible: '1',
+          rect: { x: 279, y: 795, width: 98, height: 54 },
+        },
+        {
+          type: 'Button',
+          label: '',
+          isVisible: '1',
+          rect: { x: 100, y: 795, width: 98, height: 54 },
+        },
+        {
+          type: 'Button',
+          label: '隠れた',
+          isVisible: '0',
+          rect: { x: 10, y: 795, width: 60, height: 54 },
+        },
+      ],
+    };
+    const found = findBack(app([fullScreen, tabBar]));
+    expect(found.barItems).toEqual([{ x: 279, y: 795, width: 98, height: 54 }]);
   });
 });
 

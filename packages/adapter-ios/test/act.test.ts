@@ -354,4 +354,34 @@ describe('iosAct — 棒の中の部品', () => {
     expect(done).toEqual(['tap 328,822']);
     expect(report.detail).not.toContain('棒');
   });
+
+  /**
+   * **絵から読んだ文字には「棒の中」の印が付かない**（2026-11-19・iPhone 17・iOS 27 の席）。
+   * mac では文字を絵（OCR）から読むので、上の直しが効かず、タブバーの「設定」がまた
+   * 「上の棒に隠れていて押せない」で止まった。見つけた文字の真ん中が棒の中の部品（`barItems`）に
+   * 入っていれば、棒そのものとして真ん中を押す。
+   */
+  it('印の無い（絵から読んだ）「設定」でも、棒の中の部品に当たれば、送らずに真ん中を押す', async () => {
+    const { done, deps } = fake();
+    const ocr = {
+      ...deps,
+      wda: {
+        ...deps.wda,
+        navigation: () =>
+          Promise.resolve({
+            width: 402,
+            height: 874,
+            bars: [{ x: 0, y: 791, width: 402, height: 83 }],
+            barItems: [{ x: 279, y: 795, width: 98, height: 54 }],
+          }),
+      },
+      // 「設定」：真ん中 (328, 822) pt・高さ 16 pt（絵から読んだ文字の大きさ）、印は無い
+      look: () => Promise.resolve('設定\t984\t2466\t90\t48'),
+    };
+
+    const report = await iosAct({ kind: 'tap', target: { at: 'element', ref: '設定' } }, ocr);
+
+    expect(done).toEqual(['tap 328,822']);
+    expect(report.detail).not.toContain('棒');
+  });
 });

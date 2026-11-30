@@ -335,10 +335,24 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
      */
     const nav = await wda.navigation();
     const bars = nav.bars ?? [];
+    const barItems = nav.barItems ?? [];
     // **棒の中の部品（タブバーの項目など）は、棒に隠れているのではなく棒そのもの**（2026-11-12・iPhone 17 の席）。
     // 直前の直し（C118）が、タブバーの「設定」を「タブバーに隠れている」と見て押せなくなっていた。
+    // **絵から読んだ文字には印が付かない**（2026-11-19・mac の席で、同じ止まり方が続いていた）ので、
+    // 見つけた文字の真ん中が棒の中の部品の矩形に入っているかでも見分ける。
+    const isBarItem = (one: typeof found): boolean => {
+      if (one.inBar) return true;
+      const at = { x: one.x / by, y: one.y / by };
+      return barItems.some(
+        (item) =>
+          at.x >= item.x &&
+          at.x <= item.x + item.width &&
+          at.y >= item.y &&
+          at.y <= item.y + item.height,
+      );
+    };
     const shownOf = (one: typeof found): ReturnType<typeof uncovered> =>
-      one.inBar ? { kind: 'clear' } : uncovered(asRectPt(one), bars);
+      isBarItem(one) ? { kind: 'clear' } : uncovered(asRectPt(one), bars);
     let shown = shownOf(found);
     let moved = '';
     if (shown.kind === 'hidden') {
