@@ -491,9 +491,15 @@ describe('planExpectation — 鉤括弧の後ろの言い方を見る（#27）',
     expect(planExpectation('「定休日」の日は押せない')).toMatchObject({ kind: 'hold' });
   });
 
-  /** **「在るか」しか見られない**ので、「出ない」は確かめられない（言っていることの逆になる）。 */
-  it('「…と表示されない」は、人へ渡す', () => {
-    expect(planExpectation('「エラー」と表示されない')).toMatchObject({ kind: 'hold' });
+  /**
+   * **「…と表示されない」は、C123 で「無いこと」の確認になった。**
+   * 以前は「在るか」しか見られず人へ渡していたが、待ち時間いっぱい見て現れなければ PASS にする。
+   */
+  it('「…と表示されない」は、無いことの確認（C123）', () => {
+    expect(planExpectation('「エラー」と表示されない')).toMatchObject({
+      kind: 'absent',
+      text: 'エラー',
+    });
   });
 
   /**
@@ -807,5 +813,99 @@ describe('planType — 値を外から入れる（C113）', () => {
       text: '「金額」に「$5」と入力する',
       action: { kind: 'type', text: '$5', target: { at: 'element', ref: '金額' } },
     });
+  });
+});
+
+/**
+ * **「無い」ことを、待ち切ってから言う**（2026-11-27・C123）。
+ *
+ * ヘッダーや ≡ メニューが**出ていないのが正しい**ページがある。
+ * 今までは打ち消しをすべて判断保留にしていたが（C64）、**確かめる口を増やす**方向で、
+ * `「X」が表示されない` だけは「待つ長さいっぱい読んで一度も出なければ通す」検査にする。
+ * `押せない` `できない` は今までどおり人が見る。
+ */
+describe('planExpectation — 「無い」こと（C123）', () => {
+  it('「X」が表示されない は、無いことの検査', () => {
+    expect(planExpectation('「ヘッダー」が表示されない')).toEqual({
+      kind: 'absent',
+      text: 'ヘッダー',
+    });
+    expect(planExpectation('「≡」は表示されない')).toEqual({ kind: 'absent', text: '≡' });
+    expect(planExpectation('「メニュー」が出ない')).toEqual({ kind: 'absent', text: 'メニュー' });
+    expect(planExpectation('「下書き」が表示されていない')).toEqual({
+      kind: 'absent',
+      text: '下書き',
+    });
+    expect(planExpectation('「下書き」が表示されなくなる')).toEqual({
+      kind: 'absent',
+      text: '下書き',
+    });
+  });
+
+  /** **言っていることの逆を判定しない**（C64）。文字の有無で言い切れないものは人が見る。 */
+  it('押せない・できない は今までどおり判断保留', () => {
+    expect(planExpectation('「定休日」の日は押せない')).toMatchObject({ kind: 'hold' });
+    expect(planExpectation('「送信」ができない')).toMatchObject({ kind: 'hold' });
+  });
+
+  it('「X」と表示され、保存されない は今までどおり「在る」の検査', () => {
+    expect(planExpectation('「本文を入力してください」と表示され、保存されない')).toEqual({
+      kind: 'contains',
+      text: '本文を入力してください',
+    });
+  });
+});
+
+/**
+ * **画面に出ない head の中身**（2026-11-27・C123）。
+ *
+ * `<meta name="robots" content="noindex">` が付いているかは、画面の文字では見えない。
+ * **HTML（ブラウザが持つ DOM を文字にしたもの）に在るか**を見る口を足す。ウェブだけ。
+ */
+describe('planExpectation — HTML の中身（C123）', () => {
+  it('HTML に「…」が含まれる は、HTML を見る検査', () => {
+    expect(planExpectation('HTML に「<meta name="robots" content="noindex">」が含まれる')).toEqual({
+      kind: 'contains',
+      text: '<meta name="robots" content="noindex">',
+      source: 'html',
+    });
+    expect(planExpectation('ページの HTML に「og:title」が在る')).toEqual({
+      kind: 'contains',
+      text: 'og:title',
+      source: 'html',
+    });
+  });
+
+  it('HTML に「…」が含まれない は、HTML に無いことの検査', () => {
+    expect(planExpectation('HTML に「noindex」が含まれない')).toEqual({
+      kind: 'absent',
+      text: 'noindex',
+      source: 'html',
+    });
+    expect(planExpectation('HTML に「noindex」が入っていない')).toEqual({
+      kind: 'absent',
+      text: 'noindex',
+      source: 'html',
+    });
+  });
+
+  /** 「HTML」と書いていなければ、今までどおり画面の文字。 */
+  it('HTML と書いていなければ画面の文字を見る', () => {
+    expect(planExpectation('「noindex」と表示される')).toEqual({
+      kind: 'contains',
+      text: 'noindex',
+    });
+  });
+});
+
+describe('judgeExpectation — 無いこと', () => {
+  const check = { kind: 'absent', text: 'ヘッダー' } as const;
+
+  it('無ければ PASS', () => {
+    expect(judgeExpectation(check, '本文だけ')).toBe('PASS');
+  });
+
+  it('在れば FAIL', () => {
+    expect(judgeExpectation(check, 'ヘッダー 本文')).toBe('FAIL');
   });
 });

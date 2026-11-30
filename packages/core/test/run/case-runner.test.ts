@@ -742,3 +742,179 @@ describe('createSheetCaseRunner — 始める前に空いているかを見る�
     expect(adapter.actions).toEqual([]);
   });
 });
+
+/**
+ * **「無い」ことは、待ち切ってから言う**（2026-11-27・C123）。
+ *
+ * 「在る」は出た瞬間に通してよいが、**「無い」は一瞬を見て通してはいけない** ——
+ * 押した直後はまだ描かれていないだけ、がいちばん多い。待つ長さいっぱい読み続け、
+ * 一度も出なければ通す。途中で出たら落とす。
+ */
+describe('createSheetCaseRunner — 無いこと（C123）', () => {
+  /** 何回目の読みで文字を出すか、を決められる偽の画面。 */
+  const appearingAt = (
+    appearAt: number,
+    text: string,
+  ): { run: ReturnType<typeof createSheetCaseRunner>; reads: () => number } => {
+    let asked = 0;
+    const run = createSheetCaseRunner({
+      readScreenText: () => {
+        asked += 1;
+        // 1 回目は押す前。
+        if (asked === 1) return Promise.resolve('');
+        return Promise.resolve(asked - 1 >= appearAt ? `本文 ${text}` : '本文');
+      },
+      expectation: { waitMs: 50, stepMs: 1 },
+    });
+    return { run, reads: () => asked };
+  };
+
+  it('待ち切っても出なければ PASS。待ったことと「それより後は見ていない」を書く', async () => {
+    const { session } = await connect();
+    const { run, reads } = appearingAt(Number.POSITIVE_INFINITY, 'ヘッダー');
+
+    const verdict = await run(
+      context(
+        session,
+        { [STEPS_COLUMN]: '保存をタップする', [EXPECTATION_COLUMN]: '「ヘッダー」が表示されない' },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('現れなかったことだけを見た');
+    expect(verdict.note).toContain('それより後は見ていない');
+    // **出た瞬間に抜ける「在る」と違い、待ち切るまで何度も読む。**
+    expect(reads()).toBeGreaterThan(3);
+  });
+
+  it('途中で出たら、その場で FAIL', async () => {
+    const { session } = await connect();
+    const { run } = appearingAt(3, 'ヘッダー');
+
+    const verdict = await run(
+      context(
+        session,
+        { [STEPS_COLUMN]: '保存をタップする', [EXPECTATION_COLUMN]: '「ヘッダー」が表示されない' },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('在った');
+  });
+
+  /** 押す前から無かったことは、読む人に分かるように添える（止めはしない・状態の確認に使うため）。 */
+  it('押す前にも無かったなら、そう添える', async () => {
+    const { session } = await connect();
+    const { run } = appearingAt(Number.POSITIVE_INFINITY, 'ヘッダー');
+
+    const verdict = await run(
+      context(
+        session,
+        { [STEPS_COLUMN]: '保存をタップする', [EXPECTATION_COLUMN]: '「ヘッダー」が表示されない' },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('押す前にも無かった');
+  });
+});
+
+/**
+ * **画面に出ない head の中身**（2026-11-27・C123）。HTML を読む口はウェブだけ。
+ */
+describe('createSheetCaseRunner — HTML の中身（C123）', () => {
+  const html = '<html><head><meta name="robots" content="noindex"></head><body>本文</body></html>';
+
+  it('HTML に在れば PASS。HTML を見たと書く', async () => {
+    const { session } = await connect();
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('本文'),
+      readPageSource: () => Promise.resolve(html),
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+
+    const verdict = await run(
+      context(
+        session,
+        {
+          [STEPS_COLUMN]: '保存をタップする',
+          [EXPECTATION_COLUMN]: 'HTML に「<meta name="robots" content="noindex">」が含まれる',
+        },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('HTML に');
+  });
+
+  it('HTML に無ければ FAIL', async () => {
+    const { session } = await connect();
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('本文'),
+      readPageSource: () => Promise.resolve('<html><head></head><body>本文</body></html>'),
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+
+    const verdict = await run(
+      context(
+        session,
+        {
+          [STEPS_COLUMN]: '保存をタップする',
+          [EXPECTATION_COLUMN]: 'HTML に「noindex」が含まれる',
+        },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('FAIL');
+  });
+
+  it('HTML に「…」が含まれない は、無ければ PASS', async () => {
+    const { session } = await connect();
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('本文'),
+      readPageSource: () => Promise.resolve('<html><head></head><body>本文</body></html>'),
+      expectation: { waitMs: 10, stepMs: 1 },
+    });
+
+    const verdict = await run(
+      context(
+        session,
+        {
+          [STEPS_COLUMN]: '保存をタップする',
+          [EXPECTATION_COLUMN]: 'HTML に「noindex」が含まれない',
+        },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('PASS');
+  });
+
+  /** **口の無い相手では判断保留。**黙って画面の文字で代用しない。 */
+  it('HTML を読む口が無い相手では BLOCKED（理由にウェブだけと書く）', async () => {
+    const { session } = await connect();
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('noindex'),
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+
+    const verdict = await run(
+      context(
+        session,
+        {
+          [STEPS_COLUMN]: '保存をタップする',
+          [EXPECTATION_COLUMN]: 'HTML に「noindex」が含まれる',
+        },
+        [],
+      ),
+    );
+
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('ウェブ');
+  });
+});

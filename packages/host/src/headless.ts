@@ -88,6 +88,8 @@ export interface RunHeadlessOptions {
   readonly runsRoot: string;
   readonly operator: Actor;
   readonly readScreenText: (session: TargetSession) => Promise<string>;
+  /** **HTML を取る**（C123）。ウェブだけ。期待結果の `HTML に「…」が含まれる` に使う。 */
+  readonly readPageSource?: (session: TargetSession) => Promise<string>;
 }
 
 /**
@@ -104,6 +106,7 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<Run> {
   assertRunnableSheet(options.sheet);
   const runner = createSheetCaseRunner({
     readScreenText: options.readScreenText,
+    ...(options.readPageSource === undefined ? {} : { readPageSource: options.readPageSource }),
     // **シートに書けない値は、起こした環境から**（C113）。
     values: valuesFromEnv(process.env),
     ...(sheetDestination(options.sheet.meta) === undefined

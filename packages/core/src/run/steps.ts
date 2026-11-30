@@ -464,6 +464,23 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
 export interface ExpectationContains {
   readonly kind: 'contains';
   readonly text: string;
+  /**
+   * **何を読んで見るか**（C123）。無ければ画面の文字（`innerText`）。
+   * `html` はブラウザが持つ DOM を文字にしたもの —— 画面に出ない head の中身を見るため。ウェブだけ。
+   */
+  readonly source?: 'html';
+}
+
+/**
+ * **無いこと**（2026-11-27・C123）。
+ *
+ * 「在る」の逆ではない。**待つ長さいっぱい読み続けて、一度も出なければ通す。**
+ * 一瞬を見て「無い」と言うと、まだ描かれていないだけのものが通る。
+ */
+export interface ExpectationAbsent {
+  readonly kind: 'absent';
+  readonly text: string;
+  readonly source?: 'html';
 }
 
 /** 機械では決められない期待結果。**人が見るしかない。** */
@@ -472,7 +489,10 @@ export interface ExpectationHold {
   readonly reason: string;
 }
 
-export type ExpectationCheck = ExpectationContains | ExpectationHold;
+export type ExpectationCheck = ExpectationContains | ExpectationAbsent | ExpectationHold;
+
+/** 機械で見られる期待結果（判断保留でないもの）。 */
+export type ExpectationLookup = ExpectationContains | ExpectationAbsent;
 
 const QUOTED = /「([^」]*)」/g;
 
@@ -500,8 +520,8 @@ const SHOWN_AFTER: readonly string[] = [
 ];
 
 /**
- * 打ち消し。**「在るか」しか見られない**ので、「出ない」は確かめられない。
- * ここを落とすと、**言っていることの逆**を判定することになる。
+ * 打ち消し。**「出ない」は、待ち時間いっぱい見て現れなければ無い、と見る**（C123）。
+ * 見落とすと**言っていることの逆**（在れば合格）を判定することになるので、ここで必ず拾う。
  */
 const NOT_SHOWN = /^(?:ない|ず|ません|なくなる|なくなっている|ていない)/;
 
@@ -531,18 +551,21 @@ const DENIES = /(?:ない|ず(?:に)?$|ません|なくなる|なくなってい
  * **否定だけは弾く**（#27）。**言っていることの逆**を判定させない ——
  * 「「定休日」の日は押せない」が**文字探しに化ける**と、**押せることを確かめずに合格が付く。**
  */
-function readableAsScreenText(whole: string, after: string): boolean {
+function screenReading(whole: string, after: string): 'contains' | 'absent' | undefined {
   /**
    * **1. 鉤括弧の直後が「と表示される」なら、今までどおり。**
    *
    * その言い方のときだけ、**打ち消しはその直後**を見る ——
    * `「本文を入力してください」と表示され、保存されない` は
    * **「表示される」ことを言っている。**後ろの「保存されない」は別の話なので通す。
+   *
+   * **直後が打ち消しなら「無いこと」の検査**（C123）。`「ヘッダー」が表示されない`。
+   * 待ち切ってから言うので、「在る」の逆を一瞬で判定することにはならない。
    */
   const rest = after.trimStart();
   for (const word of SHOWN_AFTER) {
     if (!rest.startsWith(word)) continue;
-    return !NOT_SHOWN.test(rest.slice(word.length));
+    return NOT_SHOWN.test(rest.slice(word.length)) ? 'absent' : 'contains';
   }
 
   /**
@@ -554,7 +577,23 @@ function readableAsScreenText(whole: string, after: string): boolean {
    * 「「定休日」の日は押せない」が**文字探しに化ける**と、
    * **押せることを確かめずに合格が付く**（#27）。
    */
-  return !DENIES.test(whole);
+  return DENIES.test(whole) ? undefined : 'contains';
+}
+
+/**
+ * **HTML を見る言い方**（2026-11-27・C123）。`HTML に「…」が含まれる` / `ページの HTML に「…」が在る`。
+ *
+ * 画面に出ない head の中身（`<meta name="robots" content="noindex">`）は、画面の文字では見えない。
+ * **「HTML に」と書いたときだけ**、ブラウザが持つ DOM の文字を見る。書かなければ今までどおり画面の文字。
+ */
+const HTML_BEFORE = /(?:ページの)?\s*HTML\s*(?:に|の中に)\s*$/i;
+const HTML_AFTER = /^(?:が|は|も)?\s*(?:含まれ|入っ|在|あ|書かれ)/;
+
+function htmlReading(before: string, after: string): 'contains' | 'absent' | undefined {
+  if (!HTML_BEFORE.test(before)) return undefined;
+  const rest = after.trimStart();
+  if (!HTML_AFTER.test(rest)) return undefined;
+  return DENIES.test(rest) ? 'absent' : 'contains';
 }
 
 /**
@@ -581,10 +620,17 @@ export function planExpectation(expectedText: string): ExpectationCheck {
 
   if (matches.length === 1) {
     const hit = matches[0] as RegExpMatchArray;
-    const after = expectedText.slice((hit.index ?? 0) + hit[0].length);
-    if (readableAsScreenText(expectedText, after)) {
-      return { kind: 'contains', text: hit[1] as string };
-    }
+    const at = hit.index ?? 0;
+    const before = expectedText.slice(0, at);
+    const after = expectedText.slice(at + hit[0].length);
+    const text = hit[1] as string;
+
+    // **HTML を見ると書いてあれば、HTML**（C123）。ウェブだけの口で、無い相手では実行側が判断保留にする。
+    const html = htmlReading(before, after);
+    if (html !== undefined) return { kind: html, text, source: 'html' };
+
+    const screen = screenReading(expectedText, after);
+    if (screen !== undefined) return { kind: screen, text };
     /**
      * **言い換えを勧めない**（#27 のいちばん効いている指摘）。
      *
@@ -597,8 +643,8 @@ export function planExpectation(expectedText: string): ExpectationCheck {
       kind: 'hold',
       reason:
         '期待結果に打ち消し（〜ない／〜ません）が入っているので人が見る。' +
-        'この道具は**画面に出る文字**が在るかしか見られないので、' +
-        `**出ないこと・できないこと**は確かめられない: ${expectedText.trim()}`,
+        'この道具が言い切れるのは**画面に出る文字が在る／無い**だけなので、' +
+        `**できないこと・押せないこと**は確かめられない: ${expectedText.trim()}`,
     };
   }
 
@@ -616,8 +662,20 @@ export function planExpectation(expectedText: string): ExpectationCheck {
  * **見ているのは「在るか」だけ。**「〜だけが残る」のような排他は確かめられないので、
  * 呼び出し側が証跡へその旨を残す。
  */
-export function judgeExpectation(check: ExpectationContains, screenText: string): 'PASS' | 'FAIL' {
-  return screenText.includes(check.text) ? 'PASS' : 'FAIL';
+export function judgeExpectation(check: ExpectationLookup, text: string): 'PASS' | 'FAIL' {
+  const found = text.includes(check.text);
+  if (check.kind === 'absent') return found ? 'FAIL' : 'PASS';
+  return found ? 'PASS' : 'FAIL';
+}
+
+/**
+ * **その判定で読み直しを止めてよいか**（C123）。
+ *
+ * 「在る」は出た瞬間に決まる（PASS で止める）。**「無い」は出た瞬間にだけ決まる**（FAIL で止める）——
+ * 無いまま、は待ち切るまで決まらない。
+ */
+export function settlesExpectation(check: ExpectationLookup, result: 'PASS' | 'FAIL'): boolean {
+  return check.kind === 'absent' ? result === 'FAIL' : result === 'PASS';
 }
 
 /**

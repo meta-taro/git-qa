@@ -5,6 +5,7 @@ import {
   createSafariAdapter,
   createWebAdapter,
   killLaunchedSync,
+  readWebPageSource,
   readWebScreenText,
 } from '@git-qa/adapter-web';
 import {
@@ -260,6 +261,8 @@ if (process.argv.includes('--no-ui')) {
       ...(process.argv.includes('--record') ? { record: true } : {}),
       operator,
       readScreenText: readWebScreenText,
+      // **HTML も読める**（C123）。head の中身を期待結果で見るため。
+      readPageSource: readWebPageSource,
     });
 
     console.log(
@@ -330,6 +333,8 @@ for (const viewport of rounds) {
     sheetPath: resolvedSheet,
     operator,
     readScreenText: readWebScreenText,
+    // **HTML も読める**（C123）。head の中身を期待結果で見るため。
+    readPageSource: readWebPageSource,
   });
 
   console.log(`[git-qa] 見る場所: ${target}${sizeNote(viewport)}`);

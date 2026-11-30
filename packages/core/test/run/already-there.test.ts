@@ -46,3 +46,16 @@ describe('alreadyThereMessage', () => {
     expect(said).toMatch(/押したあとに出る|変わった/);
   });
 });
+
+/** **無いことの検査・HTML の検査**には、押す前の守りを掛けない（C123）。 */
+describe('wasAlreadyThere — 無いこと・HTML', () => {
+  it('無いことの検査では止めない', () => {
+    expect(wasAlreadyThere({ kind: 'absent', text: 'ヘッダー' }, 'ヘッダー 本文')).toBe(false);
+  });
+
+  it('HTML の検査では止めない（押す前の画面の文字とは別の物）', () => {
+    expect(wasAlreadyThere({ kind: 'contains', text: 'noindex', source: 'html' }, 'noindex')).toBe(
+      false,
+    );
+  });
+});

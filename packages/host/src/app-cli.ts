@@ -16,6 +16,7 @@ import {
   createWebAdapter,
   killLaunchedSync,
   readWebScreenText,
+  readWebPageSource,
 } from '@git-qa/adapter-web';
 
 import {
@@ -391,6 +392,8 @@ const setup = await startSetupServer({
       operator: { handle: operator ?? process.env['GIT_QA_OPERATOR'] ?? 'unknown' },
       readScreenText:
         app !== undefined ? readDesktopScreenText : web ? readWebScreenText : readAndroidScreenText,
+      // **HTML はウェブだけ**（C123）。ほかの相手で `HTML に「…」` と書けば、実行器が判断保留にする。
+      ...(web ? { readPageSource: readWebPageSource } : {}),
       // **保存は実行の一部。**配布物（--serve）には書く処理が無く、人が置いた判定が
       // どこにも残らないまま終わっていた（2026-09-04・実機で踏んだ）。
       // 動画は既定で Git に入れない（C29）。`runs/` は .gitignore にある。

@@ -29,6 +29,8 @@ export function wasAlreadyThere(
   before: string | undefined,
 ): boolean {
   if (expectation.kind !== 'contains') return false;
+  // **HTML の検査は押す前の画面の文字とは別の物**（C123）。状態の確認に使うので、ここでは止めない。
+  if (expectation.source === 'html') return false;
   if (before === undefined) return false;
   return before.includes(expectation.text);
 }

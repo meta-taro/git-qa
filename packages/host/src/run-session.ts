@@ -68,6 +68,8 @@ export interface StartRunSessionOptions {
   readonly operator: Actor;
   /** 画面から読める文字を取る。対象ごとに違うのでコアは知らない（C8）。 */
   readonly readScreenText: (session: TargetSession) => Promise<string>;
+  /** **HTML を取る**（C123）。ウェブだけ。期待結果の `HTML に「…」が含まれる` に使う。 */
+  readonly readPageSource?: (session: TargetSession) => Promise<string>;
   readonly startBridge?: (options: LiveBridgeOptions) => Promise<LiveBridge>;
   /** 画面へ渡すシートの場所。**人が開くための道** なので、絶対パスが望ましい。 */
   readonly sheetPath?: string;
@@ -602,6 +604,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   const expectation = expectationOf(options.sheet.meta, options.expectation);
   const runner = createSheetCaseRunner({
     readScreenText: options.readScreenText,
+    ...(options.readPageSource === undefined ? {} : { readPageSource: options.readPageSource }),
     // **シートに書けない値は、起こした環境から**（C113）。配布版を Finder から起こすと渡らない（文書に書いた）。
     values: valuesFromEnv(process.env),
     /**

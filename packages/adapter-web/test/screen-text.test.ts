@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Observation, TargetSession } from '@git-qa/core';
 
-import { readWebScreenText } from '../src/screen-text.js';
+import { readWebPageSource, readWebScreenText } from '../src/screen-text.js';
 
 /**
  * 画面で読める文字を取る。期待結果（「〜と表示される」）との突き合わせに使う。
@@ -32,5 +32,24 @@ describe('readWebScreenText', () => {
   it('形が違ったら、そう言って落ちる（空文字を返さない）', async () => {
     await expect(readWebScreenText(sessionWith('<html>…</html>'))).rejects.toThrow(/読める文字/);
     await expect(readWebScreenText(sessionWith({ html: 'x' }))).rejects.toThrow(/読める文字/);
+  });
+});
+
+/**
+ * **HTML を返す**（2026-11-27・C123）。画面に出ない head の中身（`<meta name="robots">`）を
+ * 期待結果で見るため。ブラウザが持つ DOM を文字にしたもの（`outerHTML`）。
+ */
+describe('readWebPageSource', () => {
+  it('ブラウザが持つ DOM の文字を返す', async () => {
+    const session = sessionWith({
+      html: '<html><head><meta name="robots" content="noindex"></head></html>',
+      text: '',
+    });
+
+    await expect(readWebPageSource(session)).resolves.toContain('name="robots"');
+  });
+
+  it('形が違ったら、そう言って落ちる', async () => {
+    await expect(readWebPageSource(sessionWith({ text: 'x' }))).rejects.toThrow(/HTML/);
   });
 });

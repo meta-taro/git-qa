@@ -35,6 +35,24 @@ export async function readWebScreenText(session: TargetSession): Promise<string>
 }
 
 /**
+ * **HTML を返す**（2026-11-27・C123）。
+ *
+ * 画面に出ない head の中身（`<meta name="robots" content="noindex">`）は、画面の文字では見えない。
+ * 期待結果の `HTML に「…」が含まれる` との突き合わせに使う。
+ * 返すのは**ブラウザが持つ DOM を文字にしたもの**（`document.documentElement.outerHTML`）——
+ * 配信された元の文字列ではない。属性の順番と引用符はブラウザの書き方になる。
+ */
+export async function readWebPageSource(session: TargetSession): Promise<string> {
+  const observation = await session.observe();
+  const raw = observation.raw as { html?: unknown } | undefined;
+  if (typeof raw !== 'object' || raw === null || typeof raw.html !== 'string') {
+    // 握り潰さない。空文字を返すと「HTML に無い」ことになって FAIL が積む。
+    throw new Error('画面の生データに HTML が入っていない');
+  }
+  return raw.html;
+}
+
+/**
  * **押せる名前を並べる**（2026-09-19・MCP 拡充）。
  *
  * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**

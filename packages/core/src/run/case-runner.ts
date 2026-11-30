@@ -7,7 +7,7 @@ import { seekUntilVisible } from './seek.js';
 import { expandDates } from './dates.js';
 import { alreadyThereMessage, wasAlreadyThere } from './already-there.js';
 import { createForegroundGuard, type ForegroundGuard } from './foreground-guard.js';
-import { judgeExpectation, planExpectation, planSteps } from './steps.js';
+import { judgeExpectation, planExpectation, planSteps, settlesExpectation } from './steps.js';
 import { rowWait } from './wait.js';
 
 /**
@@ -49,6 +49,11 @@ export interface SheetCaseRunnerOptions {
    * （Android のアクセシビリティツリーと Web の DOM は同じものではない・C8）。
    */
   readonly readScreenText: (session: TargetSession) => Promise<string>;
+  /**
+   * **HTML を取る**（2026-11-27・C123）。期待結果の `HTML に「…」が含まれる` に使う。
+   * **ウェブだけが持つ口。**渡されていない相手でその言い方が来たら、判断保留にする（黙って画面の文字で代用しない）。
+   */
+  readonly readPageSource?: (session: TargetSession) => Promise<string>;
   /**
    * シートの見出し（`# 対象:`）が宣言した対象アプリの識別子。
    * 「アプリを起動する」の行き先になる。**無ければその手順は保留になる。**
@@ -289,6 +294,26 @@ export function createSheetCaseRunner(
     }
 
     /**
+     * **何を読んで見るか**（C123）。画面の文字か、HTML か。
+     * **HTML の口が無い相手では判断保留** —— 黙って画面の文字で代用すると、
+     * head の中身を「無い」と言うことになる。
+     */
+    const readsHtml = expectation.source === 'html';
+    if (readsHtml && options.readPageSource === undefined) {
+      return withDates({
+        aiResult: 'BLOCKED',
+        note:
+          'この相手には HTML が無い（HTML の中身を見られるのはウェブだけ）。' +
+          `画面の文字で見るなら「…」と表示される、と書く: ${expectedText.text.trim()}`,
+      });
+    }
+    const read = readsHtml
+      ? (options.readPageSource as typeof options.readScreenText)
+      : options.readScreenText;
+    /** 書き出しの語。英字と仮名の間は空ける（「HTML に」）。 */
+    const where = readsHtml ? 'HTML ' : '画面の文字';
+
+    /**
      * **出るまで少し読み直す**（外部レビュー meta-taro/git-qa#12）。
      *
      * 実例では**クエリの実行に 518 ms** かかっていて、押した直後の 1 回では
@@ -305,17 +330,21 @@ export function createSheetCaseRunner(
     let tries = 0;
     for (;;) {
       try {
-        screenText = await options.readScreenText(ctx.session);
+        screenText = await read(ctx.session);
       } catch (error: unknown) {
         // 画面が読めないまま通さない。**読めなかったことは「通った」ではない。**
         return withDates({
           aiResult: 'BLOCKED',
-          note: `画面の文字を読めない: ${errorMessage(error)}`,
+          note: `${where}を読めない: ${errorMessage(error)}`,
         });
       }
       tries += 1;
       aiResult = judgeExpectation(expectation, screenText);
-      if (aiResult === 'PASS') {
+      /**
+       * **「在る」は出た瞬間に、「無い」は出た瞬間にだけ決まる**（C123）。
+       * 無いまま、は待ち切るまで決まらないので、ここでは抜けずに読み続ける。
+       */
+      if (settlesExpectation(expectation, aiResult)) {
         /**
          * **押す前から在ったなら、その行は何も確かめていない**（2026-09-24）。
          *
@@ -352,12 +381,42 @@ export function createSheetCaseRunner(
      * **見つからなくても進む** —— 指せないことは、判定できないことではない。
      * **持たない相手もある**（口が任意）。
      */
-    await ctx.session.locate?.(expectation.text).catch(() => false);
+    // **指せるのは、画面に在る文字だけ。**無いもの・HTML の中は指さない。
+    if (expectation.kind === 'contains' && !readsHtml) {
+      await ctx.session.locate?.(expectation.text).catch(() => false);
+    }
+
+    const spent = Math.round((Date.now() - began) / 100) / 10;
+    const waited = tries > 1 ? `${String(spent)} 秒のあいだに ${String(tries)} 回見ても` : '';
+
+    if (expectation.kind === 'absent') {
+      if (aiResult === 'FAIL') {
+        return withDates({
+          aiResult,
+          note: `${where}に「${expectation.text}」が在った（無いはずのもの）`,
+        });
+      }
+      /**
+       * **待ち切ったことと、その先は見ていないことを書く**（C123）。
+       * 「無い」は時点の話でしかない。読んだ人が「そのあと出たのでは？」を自分で確かめられるようにする。
+       * **押す前にも無かった**なら、それも添える（止めはしない —— 状態の確認に使う言い方なので）。
+       */
+      const beforeNote =
+        !readsHtml && before !== undefined && !before.includes(expectation.text)
+          ? '。押す前にも無かった'
+          : '';
+      return withDates({
+        aiResult,
+        note:
+          `${where}に${waited}「${expectation.text}」が現れなかったことだけを見た` +
+          `（それより後は見ていない）${beforeNote}`,
+      });
+    }
 
     if (aiResult === 'PASS') {
       return withDates({
         aiResult,
-        note: `画面の文字に「${expectation.text}」が在ることだけを見た`,
+        note: `${where}に「${expectation.text}」が在ることだけを見た`,
       });
     }
     /**
@@ -374,11 +433,9 @@ export function createSheetCaseRunner(
      * 「まだ出ていないだけでは？」を人が判断できない。**両方要る。**
      * 時間は**実際にかかった分**（相手が遅ければ、決めた締切より長くなる）。
      */
-    const spent = Math.round((Date.now() - began) / 100) / 10;
-    const waited = tries > 1 ? `${String(spent)} 秒のあいだに ${String(tries)} 回見ても` : '';
     return withDates({
       aiResult,
-      note: `画面の文字に${waited}「${expectation.text}」が現れなかった`,
+      note: `${where}に${waited}「${expectation.text}」が現れなかった`,
     });
   };
 }

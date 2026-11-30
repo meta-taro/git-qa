@@ -19,7 +19,7 @@ export type { LaunchBrowserOptions, RunningBrowser } from './browser.js';
 export { connectCdpSocket } from './socket.js';
 export { httpOriginFromWs, pickPageTarget } from './launch.js';
 export type { BrowserTarget } from './launch.js';
-export { listWebElements, readWebScreenText } from './screen-text.js';
+export { listWebElements, readWebScreenText, readWebPageSource } from './screen-text.js';
 export type { WebObservation } from './screen-text.js';
 export {
   disabledElementMessage,
