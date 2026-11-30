@@ -408,7 +408,7 @@ export function createSheetCaseRunner(
       return withDates({
         aiResult,
         note:
-          `${where}に${waited}「${expectation.text}」が現れなかったことだけを見た` +
+          `${waited}${where}に「${expectation.text}」が現れなかったことだけを見た` +
           `（それより後は見ていない）${beforeNote}`,
       });
     }
@@ -435,7 +435,7 @@ export function createSheetCaseRunner(
      */
     return withDates({
       aiResult,
-      note: `${where}に${waited}「${expectation.text}」が現れなかった`,
+      note: `${waited}${where}に「${expectation.text}」が現れなかった`,
     });
   };
 }
