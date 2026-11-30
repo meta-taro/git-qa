@@ -171,7 +171,7 @@ UI の中心は録画プレイヤーではなく、いま動いている画面�
 |---|---|---|
 | Node.js | **22 以上** | フロントのビルドとテスト |
 | pnpm | `package.json` の `packageManager` に従う | **pnpm のみ。npm / yarn は使わない** |
-| Rust (stable) | 1.77.2 以上 | デスクトップ画面（Tauri）のビルド |
+| Rust (stable) | 1.77.2 以上 | デスクトップ画面（Tauri）のビルド。**シートを回すだけなら不要**（下の「シートを回すだけの機械」） |
 
 pnpm は corepack で入れます（別途 install しない）。
 
@@ -206,6 +206,21 @@ cargo のビルドで CPU が食い違います。ターミナルの「情報を
 pnpm install
 cp .env.example .env   # 必要な値を設定
 ```
+
+### シートを回すだけの機械（CI・pre-push・別の製品の検証用）
+
+デスクトップ画面は要りません。**`pnpm build` は desktop まで組もうとして cargo（Rust）が無い機械で止まる**ので、
+desktop を除いて組みます。
+
+```bash
+git clone https://github.com/meta-taro/git-qa.git
+cd git-qa
+pnpm install
+pnpm build:run        # desktop を除いて組む（cargo 不要）
+pnpm run:sheet:web <シート> --viewport 390x844 --no-ui
+```
+
+版を固定するなら `git checkout v0.2.1` を `pnpm install` の前に。`pnpm build`（desktop 込み）は、画面を配布物として組むときだけです。
 
 ## 開発
 

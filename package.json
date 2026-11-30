@@ -12,6 +12,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "build": "pnpm -r build",
+    "build:run": "pnpm -r --filter=!@git-qa/desktop build",
     "dev": "pnpm -r --parallel dev",
     "live": "pnpm --filter @git-qa/host exec vite-node src/cli.ts",
     "live:web": "pnpm --filter @git-qa/host exec vite-node src/web-cli.ts",

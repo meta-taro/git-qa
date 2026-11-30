@@ -199,6 +199,17 @@ pnpm app
 macOS builds are signed and notarized. **Windows builds are not signed** — you
 will see "Windows protected your PC"; check the source before choosing *Run*.
 
+To only run sheets from source (CI, a pre-push hook, another product's checks)
+you do not need the desktop app, and `pnpm build` would stop on a machine
+without cargo (Rust) because it also builds the desktop package. Build
+everything except the desktop instead:
+
+```bash
+pnpm install
+pnpm build:run        # every package except the desktop app; no Rust needed
+pnpm run:sheet:web <sheet.tsv> --viewport 390x844 --no-ui
+```
+
 To see what this machine can actually do — measured, not guessed:
 
 ```bash
