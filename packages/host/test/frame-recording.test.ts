@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFrameRecording, shouldRecordFrames } from '../src/frame-recording.js';
 
@@ -126,6 +126,21 @@ describe('createFrameRecording', () => {
  * 同じ手（最後の 1 枚を入れ直す）で直した。
  */
 describe('createFrameRecording — 止まっている画面も録る', () => {
+  /**
+   * **時計は擬似のものを進める。**実時間で待つと、機械が忙しいとき（全テスト並列＋build）に
+   * 10ms の間隔が 2 回しか回らず落ちた（2026-11-30・版の commit の hook で）。
+   * 見たいのは「間隔ごとに置く」ことで、実時間の速さではない。
+   */
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const tick = async (ms: number): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+  };
+
   const ticking = () => {
     const written: { path: string; byte: number }[] = [];
     return {
@@ -151,11 +166,11 @@ describe('createFrameRecording — 止まっている画面も録る', () => {
     await made.start?.(1);
     made.accept(new Uint8Array([7]));
 
-    await new Promise((r) => setTimeout(r, 55));
+    await tick(55);
     await made.stop();
 
-    // 10ms ごとなので、50ms で数枚は置かれている。**1 枚では終わらない。**
-    expect(written.length).toBeGreaterThan(2);
+    // 最初の 1 枚＋10ms ごとの 5 枚。**1 枚では終わらない。**
+    expect(written.length).toBe(6);
     // 置き直しているのは**最後に来た絵**。
     expect(written.every((w) => w.byte === 7)).toBe(true);
   });
@@ -165,9 +180,9 @@ describe('createFrameRecording — 止まっている画面も録る', () => {
     const { written, made } = ticking();
     await made.start?.(1);
     made.accept(new Uint8Array([1]));
-    await new Promise((r) => setTimeout(r, 25));
+    await tick(25);
     made.accept(new Uint8Array([2]));
-    await new Promise((r) => setTimeout(r, 25));
+    await tick(25);
     await made.stop();
 
     expect(written.map((w) => w.byte)).toContain(1);
@@ -179,11 +194,11 @@ describe('createFrameRecording — 止まっている画面も録る', () => {
     const { written, made } = ticking();
     await made.start?.(1);
     made.accept(new Uint8Array([1]));
-    await new Promise((r) => setTimeout(r, 25));
+    await tick(25);
     await made.stop();
     const after = written.length;
 
-    await new Promise((r) => setTimeout(r, 40));
+    await tick(40);
 
     expect(written.length).toBe(after);
   });
@@ -192,7 +207,7 @@ describe('createFrameRecording — 止まっている画面も録る', () => {
   it('1 枚も来ていなければ、置き直さない', async () => {
     const { written, made } = ticking();
     await made.start?.(1);
-    await new Promise((r) => setTimeout(r, 35));
+    await tick(35);
     const saved = await made.stop();
 
     expect(written).toEqual([]);
