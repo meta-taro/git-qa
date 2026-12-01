@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { browserArgs, browserCandidates, parseDevToolsUrl } from '../src/launch.js';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  browserArgs,
+  browserCandidates,
+  parseDevToolsUrl,
+  removeStaleActivePort,
+} from '../src/launch.js';
 
 /**
  * ブラウザを起こす。**人が持っているものを使う**（C54）。
@@ -143,5 +152,42 @@ describe('browserArgs（どのプロファイルか）', () => {
     const args = browserArgs({ port: 0, userDataDir: '/tmp/x' });
 
     expect(args.some((arg) => arg.startsWith('--profile-directory'))).toBe(false);
+  });
+});
+
+/**
+ * **前の実行が残した `DevToolsActivePort` を、起こす前に消す**（GitHub Issue #44・2026-11-12）。
+ *
+ * ブラウザを `SIGKILL` で落とすと、このファイルは消されずにプロファイルに残る。
+ * 次の実行はブラウザが書き直す前にこれを読み、**もう誰も聞いていないポート**へ繋ぎに行って
+ * `ECONNREFUSED` で落ちていた。
+ */
+describe('removeStaleActivePort', () => {
+  const made: string[] = [];
+  afterEach(async () => {
+    for (const dir of made.splice(0)) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('プロファイルに残った DevToolsActivePort を消す', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'git-qa-launch-test-'));
+    made.push(dir);
+    await writeFile(join(dir, 'DevToolsActivePort'), '54321\n/devtools/browser/old');
+
+    await removeStaleActivePort(dir);
+
+    await expect(readFile(join(dir, 'DevToolsActivePort'), 'utf8')).rejects.toThrow();
+  });
+
+  it('無ければ何もしない（初回の実行・使い捨ての置き場所）', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'git-qa-launch-test-'));
+    made.push(dir);
+
+    await expect(removeStaleActivePort(dir)).resolves.toBeUndefined();
+  });
+
+  it('消せなくても起こすのを止めない（場所そのものが無い）', async () => {
+    await expect(
+      removeStaleActivePort(join(tmpdir(), 'git-qa-launch-test-missing', 'nested')),
+    ).resolves.toBeUndefined();
   });
 });

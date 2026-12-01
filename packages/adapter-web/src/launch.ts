@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 /**
  * ブラウザを起こす。**人が持っているものを使う**（C54）。
  *
@@ -248,4 +250,16 @@ export function parseActivePort(contents: string): string | undefined {
   if (port === undefined || !/^\d+$/.test(port.trim())) return undefined;
   const suffix = path?.trim() ?? '';
   return `ws://127.0.0.1:${port.trim()}${suffix}`;
+}
+
+/**
+ * **前の実行が残した `DevToolsActivePort` を、起こす前に消す**（GitHub Issue #44・2026-11-12）。
+ *
+ * ブラウザを `SIGKILL` で落とすと、このファイルは消されずにプロファイル（`GIT_QA_PROFILE`）に残る。
+ * 次の実行は、ブラウザが書き直す前の古い中身を読み、**もう誰も聞いていないポート**へ繋ぎに行って
+ * `ECONNREFUSED` で落ちていた（Windows 11・自動モードで、2 回目以降の実行が落ちた）。
+ * 消せなくても起こすのは止めない —— 無いのが普通（初回・使い捨ての置き場所）。
+ */
+export async function removeStaleActivePort(userDataDir: string): Promise<void> {
+  await rm(join(userDataDir, 'DevToolsActivePort'), { force: true }).catch(() => undefined);
 }

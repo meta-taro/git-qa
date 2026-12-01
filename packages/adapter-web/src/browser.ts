@@ -6,7 +6,13 @@ import { join } from 'node:path';
 
 import { AdapterError } from '@git-qa/core';
 
-import { browserArgs, browserCandidates, parseActivePort, parseDevToolsUrl } from './launch.js';
+import {
+  browserArgs,
+  browserCandidates,
+  parseActivePort,
+  parseDevToolsUrl,
+  removeStaleActivePort,
+} from './launch.js';
 import { profileNote, shouldRemoveProfile, unusableProfileMessage } from './profile.js';
 import { STALE_MARK, closeStaleBrowsers, forgetLaunched, rememberLaunched } from './stale.js';
 import type { BrowserKind } from './launch.js';
@@ -122,6 +128,9 @@ export async function launchBrowser(options: LaunchBrowserOptions = {}): Promise
    * 中に入れるものは人の領分（§14。**最初のログインは人が手で行う**）。
    */
   const userDataDir = options.userDataDir ?? (await mkdtemp(join(tmpdir(), STALE_MARK)));
+  // **前の実行が残した繋ぎ先を読まない**（GitHub Issue #44）。ブラウザが書き直す前に古い中身を
+  // 読むと、もう誰も聞いていないポートへ繋ぎに行く。
+  await removeStaleActivePort(userDataDir);
 
   const child: ChildProcess = spawn(
     binary,
