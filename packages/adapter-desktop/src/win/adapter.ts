@@ -42,10 +42,13 @@ import type { DesktopAdapterOptions } from '../adapter.js';
  * |---|---|---|
  * | 文字 | AX（段 1）＋ Vision OCR（段 2） | **UI Automation だけ**（段 2 はまだ無い） |
  * | 押す | `AXPress` | **本物のクリック**（#42）。確かめられなければ `Invoke`・選ぶ・開く・既定の動作（C106） |
- * | 録る | ScreenCaptureKit | **まだ無い**（`unsupported`） |
+ * | 録る | ScreenCaptureKit（鑑賞モードの git-qa の窓） | **アダプタ自身は録らない**（`unsupported`） |
  *
- * **録画はまだ無い。**画面（`screen.webp`）は残るので、証跡としては成立する。
- * **要ると分かってから足す。**
+ * **録画はアダプタの外で行う。**ライブ映像は 1 枚ずつの絵（`image-frames`）なので、
+ * 頼まれたとき（`--record`／「録画する」）は実行器がその絵を溜めて `screen.webm` に繋ぐ
+ * （`host/frame-recording.ts`・macOS のデスクトップもウェブも同じ道）。
+ * ここの `recording` が返す `unsupported` は「アダプタ自身の録画は持たない」の意味で、
+ * 頼まれたときは実行器の録画が先に使われるので、証跡には出ない。
  */
 
 const KIND = 'desktop' as const;
@@ -56,7 +59,8 @@ const FRAME_INTERVAL_MS = 125;
 const capabilities: AdapterCapabilities = {
   // Windows の UI Automation。macOS の AX と同じ位置づけ（C24）。
   observation: 'ui-automation',
-  // **録画はまだ持たない。**「できない」を黙って `failed` にしない（C20）。
+  // **アダプタ自身は録らない。**「できない」を黙って `failed` にしない（C20）。
+  // 頼まれたときの録画はライブ映像の絵を実行器が繋ぐ（上の説明）。
   recording: false,
   // **日本語もそのまま入る**（2026-09-14・実測）。`SetValue` は IME を通らない。
   textInput: 'any',

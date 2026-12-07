@@ -182,7 +182,7 @@ workspace, so the same run reads the same way on anyone's machine.
 
 - `adb` for Android, a browser for web — only if you use them
 - `ffmpeg` / `cwebp` — optional. Without them, evidence is kept in the format it
-  was captured in, uncompressed
+  was captured in, uncompressed. They are looked up on `PATH` (on Windows too)
 
 ## Install
 
