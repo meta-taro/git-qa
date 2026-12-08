@@ -7,6 +7,7 @@
 
 ## 未リリース
 
+- **相手の欄にデスクトップアプリの名前をそのまま書くと、adb の `device 'X' not found` で落ちていた**のを直した。`app:` も `http://` も付かない文字は adb の serial として扱うが、その serial が `adb devices` に無ければ adb に聞く前に止め、「デスクトップアプリなら `app:X`、ウェブページなら `http://` から、Android なら adb devices に出る serial」と理由に添える。見えているが使えない状態（unauthorized など）はその状態を言う
 - **文書：Windows から iPhone を「未確認」と書いていたのを直した。**WebDriverAgent を Mac で入れたあと go-ios で繋ぐ形は Windows 11（ARM64）で実測済みで、実際の検証に使われている。WDA を端末へ入れる所と、Windows から WDA 自体を立てる所は、今までどおり Mac／未確認（README・配布ページ）
 - **Windows：録画（`--record`／「録画する」）で動画が出来ず、webp にもならなかった**のを直した。絵を動画にする `ffmpeg`・webp にする `cwebp` を `/usr/bin/which` で探していて、Windows には無いので入れてあっても必ず「持っていない」になっていた（録画の仕組みそのもの —— ライブ映像の絵を溜めて繋ぐ —— は Windows にも繋いであった）。PATH を自分で歩いて探す（Windows は `PATHEXT` の拡張子を付けて見る）。**Windows 機で動画が出来るところまでは未実測**
 - **ウェブ：`GIT_QA_PROFILE` の置き場所で続けて流すと、2 回目以降が `connect ECONNREFUSED` で落ちることがあった**のを直した。前の実行のブラウザを落としたあとも `DevToolsActivePort` が残り、ブラウザが書き直す前の古いポートへ繋ぎに行っていた。起こす前にこのファイルを消す（GitHub Issue #44）

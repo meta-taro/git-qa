@@ -147,6 +147,32 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): TargetAdap
           `端末が ${usable.length} 台見えている。どれを使うかを serial で指定する（${usable.map((d) => d.serial).join(', ')}）`,
         );
       }
+      if (options.serial !== undefined) {
+        /**
+         * **指定された serial が見えていなければ、adb に聞く前に自分で言う。**
+         * ここを通すと adb が `device 'X' not found` と返す。相手の欄にデスクトップアプリの名前を
+         * そのまま書いた人には Android の話に見え、何を間違えたか分からない（2026-12-08・利用者の声）。
+         * 相手の欄の書き分け（`app:` / `http(s)://` / adb の serial）を、落ちた理由の中に添える。
+         */
+        const found = listed.find((d) => d.serial === options.serial);
+        if (found === undefined) {
+          const seen =
+            listed.length === 0
+              ? '1 台も見えていない'
+              : listed.map((d) => `${d.serial}=${d.state}`).join(', ');
+          throw new AdapterError(
+            KIND,
+            `「${options.serial}」という端末は adb に見えていない（adb には ${seen}）。` +
+              `デスクトップアプリなら app:${options.serial}、ウェブページなら http:// から書く。Android なら adb devices に出る serial を書く`,
+          );
+        }
+        if (found.state !== 'device') {
+          throw new AdapterError(
+            KIND,
+            `端末「${options.serial}」は見えているが使える状態ではない（${found.serial}=${found.state}）。端末の画面で USB デバッグの許可を見る`,
+          );
+        }
+      }
 
       const prop = async (name: string): Promise<string> =>
         text(await adbRun(['shell', 'getprop', name], serial)).trim();

@@ -184,6 +184,45 @@ describe('接続', () => {
     expect(runner.ran.some((a) => a[0] === '-s' && a[1] === 'B')).toBe(true);
   });
 
+  it('指定した serial が adb に見えていなければ、adb の言い分ではなく、何を書けばよいかで落ちる', async () => {
+    // 相手の欄に `dbboard` とだけ書くと、ここまで来て adb が `device 'dbboard' not found` と返す。
+    // Android の話が出るので、デスクトップアプリの名前を書いた人は何を間違えたか分からない（2026-12-08・利用者の声）。
+    const runner = fakeRunner({
+      devices: {
+        code: 0,
+        stdout: new TextEncoder().encode('List of devices attached\nemulator-5554\tdevice\n'),
+        stderr: '',
+      },
+    });
+    const error: unknown = await createAndroidAdapter({ build, runner, serial: 'dbboard' })
+      .connect()
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toMatch(/「dbboard」という端末は adb に見えていない/);
+    expect(message).toMatch(/emulator-5554=device/);
+    expect(message).toMatch(/app:dbboard/);
+    expect(message).toMatch(/http/);
+    // getprop まで進んでいない（adb の生の言い分を出さない）
+    expect(runner.ran.some((a) => a.includes('getprop'))).toBe(false);
+  });
+
+  it('指定した serial が見えているが device でなければ、その状態を言う', async () => {
+    const runner = fakeRunner({
+      devices: {
+        code: 0,
+        stdout: new TextEncoder().encode('List of devices attached\nR3C\tunauthorized\n'),
+        stderr: '',
+      },
+    });
+    await expect(createAndroidAdapter({ build, runner, serial: 'R3C' }).connect()).rejects.toThrow(
+      /R3C=unauthorized/,
+    );
+  });
+
   it('adb が失敗したら握り潰さずに落ちる', async () => {
     const runner = fakeRunner({
       devices: { code: 1, stdout: new Uint8Array(), stderr: 'adb: no permissions' },
