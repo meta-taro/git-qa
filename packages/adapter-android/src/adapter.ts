@@ -24,6 +24,7 @@ import {
   coveredBy,
   inputCommands,
   parseDeviceList,
+  parseFocusedWindowPackage,
   parseForegroundPackage,
   parseKeyboardFrame,
   parseResolvedActivity,
@@ -46,6 +47,13 @@ const DEFAULT_SWIPE_MS = 300;
 const DEFAULT_SETTLE_MS = 500;
 /** 要素が出てくるのを待つ上限。これを超えたら「見つからない」と言う。 */
 const DEFAULT_FIND_TIMEOUT_MS = 3000;
+/**
+ * 起動したあと、焦点のある窓が起動したアプリになるまで待つ長さと間隔。
+ * 起動の直後は Splash Screen の窓が前に居て、その間のタップは落ちる（Android 14 のエミュレータで約 1.0 秒・実測）。
+ * 実機の冷えた起動はもっと掛かるので、上限は長めに取る。上限まで付かなくても起動そのものは落とさない。
+ */
+const LAUNCH_FOCUS_TIMEOUT_MS = 10_000;
+const LAUNCH_FOCUS_POLL_MS = 200;
 /** `screenrecord` の上限。これより長くは指定できないので、超える運用では繋ぎ直す。 */
 const SCREENRECORD_MAX_SEC = 180;
 
@@ -484,6 +492,25 @@ function createSession(deps: SessionDeps): TargetSession {
   };
 
   /**
+   * **起動したアプリの窓に焦点が付くまで待つ。**
+   *
+   * `am start` の直後は Splash Screen の窓（NOT_TOUCHABLE）が前に居て `mCurrentFocus=null`。
+   * その間に送ったタップは効かない（主指標の計測で、起動の 1.1 秒後に押した「履歴」が効かなかった）。
+   * uiautomator の dump には 0.4 秒から要素が出るので、木が落ち着いたかでは分からない。
+   * 上限まで付かなくても先へ進む（焦点の出方が違う端末で、起動のたびに落とさないため）。
+   */
+  const waitForFocus = async (app: string): Promise<void> => {
+    const attempts = Math.max(1, Math.ceil(LAUNCH_FOCUS_TIMEOUT_MS / LAUNCH_FOCUS_POLL_MS));
+    for (let i = 0; i < attempts; i += 1) {
+      const out = await adbRun(['shell', 'dumpsys', 'window'], serial).catch(
+        () => new Uint8Array(),
+      );
+      if (parseFocusedWindowPackage(new TextDecoder().decode(out)) === app) return;
+      await sleep(LAUNCH_FOCUS_POLL_MS);
+    }
+  };
+
+  /**
    * 起動先を端末に聞く。**入っていなければ触らずに落とす。**
    * `monkey` は無いパッケージでも終了コード 0 を返すので、在否はここで確かめる。
    */
@@ -645,6 +672,9 @@ function createSession(deps: SessionDeps): TargetSession {
       }
       for (const args of commands) {
         await adbRun(args, serial);
+      }
+      if (resolved.kind === 'launch') {
+        await waitForFocus(resolved.component.split('/')[0] ?? resolved.app);
       }
       // 押した直後の画面は、まだ前の画面。**次の操作を送る前に落ち着かせる。**
       await sleep(settleMs);

@@ -9,6 +9,7 @@ import {
   keycode,
   parseDeviceList,
   parseForegroundPackage,
+  parseFocusedWindowPackage,
   parseKeyboardFrame,
   parseResolvedActivity,
   parseScreenSize,
@@ -388,5 +389,26 @@ describe('parseKeyboardFrame — 出ているキーボードの枠', () => {
   it('行が無ければ undefined（古い Android では出ない）', () => {
     expect(parseKeyboardFrame('  mCurrentFocus=Window{a1 u0 com.example/.Main}')).toBeUndefined();
     expect(parseKeyboardFrame('')).toBeUndefined();
+  });
+});
+
+/**
+ * **焦点のある窓のパッケージ**（`mCurrentFocus` だけ。`mFocusedApp` で補わない）。
+ * 起動の直後は Splash Screen の窓が前に居て `mCurrentFocus=null` のまま、その間のタップは効かない
+ * （Android 14 のエミュレータで実測：焦点が付くのは約 1.0 秒後・それまでのタップは落ちる）。
+ * `mFocusedApp` は起動した瞬間からアプリを指すので、ここでは使わない。
+ */
+describe('parseFocusedWindowPackage — 焦点のある窓のパッケージ', () => {
+  it('mCurrentFocus のパッケージを返す', () => {
+    const out = '  mCurrentFocus=Window{2cb0ea9 u0 com.example.app/com.example.app.MainActivity}';
+    expect(parseFocusedWindowPackage(out)).toBe('com.example.app');
+  });
+
+  it('mCurrentFocus=null なら、mFocusedApp があっても undefined', () => {
+    const out = [
+      '  mCurrentFocus=null',
+      '  mFocusedApp=ActivityRecord{d4e5f6 u0 com.example.app/.MainActivity t12}',
+    ].join('\n');
+    expect(parseFocusedWindowPackage(out)).toBeUndefined();
   });
 });

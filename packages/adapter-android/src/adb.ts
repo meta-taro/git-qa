@@ -312,6 +312,18 @@ export function coveredBy(frame: KeyboardFrame, point: Point): boolean {
 }
 
 /**
+ * **焦点のある窓**のパッケージ。`mCurrentFocus` だけを見て、`mFocusedApp` で補わない。
+ *
+ * 起動の直後は Splash Screen の窓（NOT_TOUCHABLE）が前に居て `mCurrentFocus=null` のまま、
+ * その間に送ったタップは落ちる（Android 14 のエミュレータで実測：焦点が付くのは約 1.0 秒後）。
+ * `mFocusedApp` は起動した瞬間からアプリを指すので、「触れる状態か」の目安にならない。
+ */
+export function parseFocusedWindowPackage(stdout: string): string | undefined {
+  const focus = /mCurrentFocus=Window\{\S+ u\d+ ([\w.]+)\//.exec(stdout);
+  return focus?.[1];
+}
+
+/**
  * `cmd package resolve-activity --brief <パッケージ>` の出力から起動先を取る。
  *
  * 最後の行が `com.example.app/.MainActivity`。**端末に無ければ `No activity found`。**

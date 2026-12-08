@@ -11,6 +11,7 @@ export {
   keycode,
   listElementNames,
   parseDeviceList,
+  parseFocusedWindowPackage,
   parseForegroundPackage,
   parseKeyboardFrame,
   parseResolvedActivity,

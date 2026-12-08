@@ -680,6 +680,84 @@ describe('映像が 1 枚も来なかったとき', () => {
 });
 
 describe('起動', () => {
+  const focused = (pkg: string | null): CommandResult => ({
+    code: 0,
+    stdout: new TextEncoder().encode(
+      pkg === null
+        ? '  mCurrentFocus=null\n  mFocusedApp=ActivityRecord{d4 u0 com.android.settings/.Settings t1}\n'
+        : `  mCurrentFocus=Window{2c u0 ${pkg}/.Settings}\n`,
+    ),
+    stderr: '',
+  });
+  const resolvable = {
+    'shell cmd package resolve-activity --brief com.android.settings': {
+      code: 0,
+      stdout: new TextEncoder().encode(
+        'priority=0 isDefault=true\ncom.android.settings/.Settings\n',
+      ),
+      stderr: '',
+    },
+  };
+  /** 起動のあと `dumpsys window` の返りを、呼ばれた回数で変える。 */
+  const runnerFocusingAfter = (nullTimes: number) => {
+    const runner = fakeRunner(resolvable);
+    const inner = runner.run.bind(runner);
+    let started = false;
+    let asked = 0;
+    runner.run = (command: string, args: readonly string[]) => {
+      const key = [...args].slice(args[0] === '-s' ? 2 : 0).join(' ');
+      if (key.startsWith('shell am start')) started = true;
+      if (started && key === 'shell dumpsys window') {
+        asked += 1;
+        return Promise.resolve(focused(asked <= nullTimes ? null : 'com.android.settings'));
+      }
+      return inner(command, args);
+    };
+    return Object.assign(runner, { asks: () => asked });
+  };
+  const connectQuick = (runner: ReturnType<typeof fakeRunner>) =>
+    createAndroidAdapter({
+      build,
+      runner,
+      now: () => new Date('2026-09-02T00:00:00Z'),
+      sleep: () => Promise.resolve(),
+    }).connect();
+
+  /**
+   * **起動の直後は Splash Screen の窓が前に居て、タップが落ちる。**
+   * Android 14 のエミュレータで実測：`mCurrentFocus` は約 1.0 秒 null のままで、その間に送ったタップは効かない
+   * （uiautomator の dump には 0.4 秒から要素が出るので、木が安定したかでは分からない）。
+   * 起動したら、焦点のある窓が起動したアプリになるまで待ってから次へ進む。
+   */
+  it('起動したら、焦点のある窓が起動したアプリになるまで待つ', async () => {
+    const runner = runnerFocusingAfter(3);
+    const session = await connectQuick(runner);
+
+    await session.act({ kind: 'launch', app: 'com.android.settings' });
+
+    expect(runner.asks()).toBe(4);
+  });
+
+  it('焦点が付いていれば、1 回見ただけで先へ進む', async () => {
+    const runner = runnerFocusingAfter(0);
+    const session = await connectQuick(runner);
+
+    await session.act({ kind: 'launch', app: 'com.android.settings' });
+
+    expect(runner.asks()).toBe(1);
+  });
+
+  it('焦点がいつまでも付かなくても、上限まで待ったら先へ進む（起動そのものは落とさない）', async () => {
+    const runner = runnerFocusingAfter(Number.MAX_SAFE_INTEGER);
+    const session = await connectQuick(runner);
+
+    await expect(
+      session.act({ kind: 'launch', app: 'com.android.settings' }),
+    ).resolves.toBeUndefined();
+    expect(runner.asks()).toBeGreaterThan(5);
+    expect(runner.asks()).toBeLessThanOrEqual(60);
+  });
+
   it('起動先を端末に聞いてから am start する', async () => {
     const runner = fakeRunner({
       'shell cmd package resolve-activity --brief com.android.settings': {
@@ -689,11 +767,13 @@ describe('起動', () => {
         ),
         stderr: '',
       },
+      'shell dumpsys window': focused('com.android.settings'),
     });
     const session = await createAndroidAdapter({
       build,
       runner,
       now: () => new Date('2026-09-02T00:00:00Z'),
+      sleep: () => Promise.resolve(),
     }).connect();
 
     await session.act({ kind: 'launch', app: 'com.android.settings' });
