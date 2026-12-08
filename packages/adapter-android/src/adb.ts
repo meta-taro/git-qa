@@ -324,6 +324,25 @@ export function parseFocusedWindowPackage(stdout: string): string | undefined {
 }
 
 /**
+ * **撮影を禁じている、見えている窓**のパッケージ（`dumpsys window` の `fl=… SECURE …`）。
+ *
+ * FLAG_SECURE の窓が見えていると `screencap` は何も返さない（exit 1・言い分も無い）。
+ * 2026-12-08、社内アプリの履歴タブ・詳細画面で証跡の絵が毎回空になり、道具の不具合に見えた。
+ * 見えていない窓（isVisible=false）は撮影を止めないので数えない。無ければ `undefined`。
+ */
+export function secureWindowPackage(stdout: string): string | undefined {
+  const blocks = stdout.split(/(?=^\s*Window #\d+ Window\{)/m);
+  for (const block of blocks) {
+    const head = /^\s*Window #\d+ Window\{\S+ u\d+ ([\w.]+)\//.exec(block);
+    if (head?.[1] === undefined) continue;
+    if (!/^\s*fl=[^\n]*\bSECURE\b/m.test(block)) continue;
+    if (!/\bisVisible=true\b/.test(block)) continue;
+    return head[1];
+  }
+  return undefined;
+}
+
+/**
  * `cmd package resolve-activity --brief <パッケージ>` の出力から起動先を取る。
  *
  * 最後の行が `com.example.app/.MainActivity`。**端末に無ければ `No activity found`。**

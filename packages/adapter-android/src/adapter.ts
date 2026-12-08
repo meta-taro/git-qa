@@ -31,6 +31,7 @@ import {
   parseScreenSize,
   parseWakefulness,
   screenText,
+  secureWindowPackage,
   withSerial,
   type Point,
   type ResolvedAction,
@@ -750,6 +751,17 @@ function createSession(deps: SessionDeps): TargetSession {
       ensureOpen();
       const bytes = await adbRun(['exec-out', 'screencap', '-p'], serial);
       if (bytes.byteLength === 0) {
+        // FLAG_SECURE の窓が見えていると screencap は黙って空を返す。**道具の不具合に見えるので、理由を言う。**
+        const windows = await adbRun(['shell', 'dumpsys', 'window'], serial).catch(
+          () => new Uint8Array(),
+        );
+        const secure = secureWindowPackage(new TextDecoder().decode(windows));
+        if (secure !== undefined) {
+          throw new AdapterError(
+            KIND,
+            `端末の画面を撮れなかった：アプリ（${secure}）がこの画面の撮影を禁じている（FLAG_SECURE）。この画面の絵は残らない`,
+          );
+        }
         throw new AdapterError(KIND, '端末の画面を撮れなかった（screencap が空を返した）');
       }
       return { format: 'png', bytes, capturedAt: now().toISOString() };

@@ -283,6 +283,22 @@ describe('画面の状態', () => {
     const session = await createAndroidAdapter({ build, runner }).connect();
     await expect(session.screenshot()).rejects.toThrow(/screencap が空/);
   });
+
+  it('前面の窓が撮影を禁じていれば（FLAG_SECURE）、そう言う', async () => {
+    // 社内アプリの履歴・詳細の画面で、絵が毎回「空を返した」になった（2026-12-08）。道具の不具合に見える。
+    const runner = fakeRunner({
+      'exec-out screencap -p': { code: 0, stdout: new Uint8Array(), stderr: '' },
+      'shell dumpsys window': {
+        code: 0,
+        stdout: new TextEncoder().encode(
+          '  Window #9 Window{12e75fd u0 com.example.app/.MainActivity}:\n      fl=LAYOUT_IN_SCREEN SECURE HARDWARE_ACCELERATED\n    isVisible=true\n',
+        ),
+        stderr: '',
+      },
+    });
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    await expect(session.screenshot()).rejects.toThrow(/com\.example\.app.*撮影を禁じている/);
+  });
 });
 
 describe('ライブビュー', () => {

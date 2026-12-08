@@ -18,6 +18,7 @@ export {
   parseScreenSize,
   parseWakefulness,
   screenText,
+  secureWindowPackage,
   withSerial,
 } from './adb.js';
 export type { AdbDevice, KeyboardFrame, Point, ResolvedAction, Wakefulness } from './adb.js';

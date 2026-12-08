@@ -11,6 +11,7 @@ import {
   parseForegroundPackage,
   parseFocusedWindowPackage,
   parseKeyboardFrame,
+  secureWindowPackage,
   parseResolvedActivity,
   parseScreenSize,
   parseWakefulness,
@@ -410,5 +411,38 @@ describe('parseFocusedWindowPackage — 焦点のある窓のパッケージ', (
       '  mFocusedApp=ActivityRecord{d4e5f6 u0 com.example.app/.MainActivity t12}',
     ].join('\n');
     expect(parseFocusedWindowPackage(out)).toBeUndefined();
+  });
+});
+
+/**
+ * **撮影を禁じている窓**（FLAG_SECURE）。見えている窓に付いていると `screencap` は空（exit 1）になる。
+ * 2026-12-08、社内アプリの履歴タブ・詳細画面で、証跡の絵が「screencap が空を返した」になった。
+ * 空の理由を「アプリが禁じている」と言えれば、人は道具を疑わずに済む。
+ */
+describe('secureWindowPackage — 撮影を禁じている見えている窓', () => {
+  const block = (pkg: string, flags: string, visible: boolean) =>
+    [
+      `  Window #9 Window{12e75fd u0 ${pkg}/${pkg}.MainActivity}:`,
+      `    mOwnerUid=10195 showForAllUsers=false package=${pkg} appop=NONE`,
+      '    mAttrs={(0,0)(fillxfill) sim={adjust=resize} ty=BASE_APPLICATION wanim=0x10302fe',
+      `      fl=${flags}`,
+      `    isVisible=${String(visible)}`,
+    ].join('\n');
+
+  it('SECURE の付いた見えている窓のパッケージを返す', () => {
+    const out = [
+      block('com.other', 'LAYOUT_IN_SCREEN HARDWARE_ACCELERATED', true),
+      block('com.example.app', 'LAYOUT_IN_SCREEN SECURE LAYOUT_INSET_DECOR', true),
+    ].join('\n');
+    expect(secureWindowPackage(out)).toBe('com.example.app');
+  });
+
+  it('SECURE でも見えていない窓は数えない', () => {
+    expect(secureWindowPackage(block('com.example.app', 'SECURE', false))).toBeUndefined();
+  });
+
+  it('無ければ undefined', () => {
+    expect(secureWindowPackage(block('com.example.app', 'LAYOUT_IN_SCREEN', true))).toBeUndefined();
+    expect(secureWindowPackage('')).toBeUndefined();
   });
 });
