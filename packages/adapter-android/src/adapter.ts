@@ -20,6 +20,7 @@ import type { AdbDevice } from './adb.js';
 import {
   findElementCenter,
   focusedField,
+  clearFieldCommands,
   inputCommands,
   parseDeviceList,
   parseForegroundPackage,
@@ -512,6 +513,36 @@ function createSession(deps: SessionDeps): TargetSession {
   };
 
   /**
+   * 文字を**置き換えて**入れる。`input text` は差し込みなので、欄に入っている文字を先に消す。
+   *
+   * 順は、欄を押す（指されていれば）→ 焦点の欄を読む → 入っていれば消す → 打つ → 入ったことを確かめる。
+   * 欄の中身は**押したあと**に読む。押す前に読むと、別の欄の中身を見てしまう。
+   * 伏せ字の欄は中身の長さが分からないので消さない（入れても見えない欄は、ensureTyped も責めない）。
+   */
+  const typeReplacing = async (
+    text: string,
+    commands: readonly (readonly string[])[],
+  ): Promise<void> => {
+    const type = commands.at(-1) ?? [];
+    for (const args of commands.slice(0, -1)) {
+      await adbRun(args, serial);
+      await sleep(settleMs);
+    }
+    const field = focusedField(await dumpHierarchy());
+    let before = field?.text;
+    if (field !== undefined && field.password !== true && field.text !== '') {
+      for (const args of clearFieldCommands(field.text.length)) {
+        await adbRun(args, serial);
+      }
+      before = '';
+    }
+    await adbRun(type, serial);
+    // 打った直後の画面は、まだ前の画面。**次の操作を送る前に落ち着かせる。**
+    await sleep(settleMs);
+    await ensureTyped(text, type, before);
+  };
+
+  /**
    * 画面が点いていることを確かめる。**消えていたら、そこで止める。**
    *
    * 消えている画面でも `uiautomator dump` は前の中身を返し、`am start` も静かに通る。
@@ -583,19 +614,15 @@ function createSession(deps: SessionDeps): TargetSession {
       await assertAwake();
       const resolved = await resolveAction(action);
       const commands = inputCommands(resolved);
-      // 送る前の欄の中身。**あとで「変換されたのか、届かなかったのか」を分けるのに要る。**
-      const before =
-        resolved.kind === 'type' && resolved.text !== ''
-          ? focusedField(await dumpHierarchy())?.text
-          : undefined;
+      if (resolved.kind === 'type' && resolved.text !== '') {
+        await typeReplacing(resolved.text, commands);
+        return;
+      }
       for (const args of commands) {
         await adbRun(args, serial);
       }
       // 押した直後の画面は、まだ前の画面。**次の操作を送る前に落ち着かせる。**
       await sleep(settleMs);
-      if (resolved.kind === 'type' && resolved.text !== '') {
-        await ensureTyped(resolved.text, commands.at(-1) ?? [], before);
-      }
     },
 
     /**

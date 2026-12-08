@@ -81,6 +81,21 @@ export type ResolvedAction =
  * 1 つの操作を `adb shell` の引数列へ。**複数になることがある**
  * （入力欄を選んでから打つ場合は tap と text の 2 本）ので、必ず配列の配列で返す。
  */
+/**
+ * 欄に入っている文字を消す命令（**`input text` は差し込みであって置き換えではない**）。
+ *
+ * 2026-12-08、主指標の計測（エミュレータ）で「Gitqa Taro」の入った欄に送ったら "G itqa Taro" になった。
+ * シートの「X に Y と入力する」は値を置き換える約束（docs/sheet-writing.md）なので、
+ * 終わりへ動かしてから、入っている文字数ぶん DEL を送る。select-all はキーボードや欄の作りで効かないことがある。
+ */
+export function clearFieldCommands(length: number): string[][] {
+  if (length <= 0) return [];
+  return [
+    ['shell', 'input', 'keyevent', 'KEYCODE_MOVE_END'],
+    ['shell', 'input', 'keyevent', ...Array.from({ length }, () => 'KEYCODE_DEL')],
+  ];
+}
+
 export function inputCommands(action: ResolvedAction): string[][] {
   switch (action.kind) {
     case 'tap':

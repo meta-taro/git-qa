@@ -895,6 +895,49 @@ describe('入力が入ったことを確かめる', () => {
     expect(sent).toHaveLength(1);
   });
 
+  /**
+   * **`input text` は差し込みであって、置き換えではない。**
+   * 欄に「Gitqa Taro」が入ったまま「 」を送ると "G itqa Taro" になった（2026-12-08・エミュレータ・主指標の計測で）。
+   * シートの「X に Y と入力する」は値を置き換える約束（sheet-writing）なので、入っている文字を先に消す。
+   */
+  it('欄に文字が入っていれば、終わりへ動かして文字数ぶん消してから打つ（差し込まない）', async () => {
+    const runner = runnerWithDumps([field('Gitqa Taro'), field('Hanako')]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'type', text: 'Hanako', target: { at: 'point', x: 5, y: 5 } });
+
+    const joined = runner.ran.map((a) => a.join(' '));
+    const tap = joined.findIndex((a) => a.includes('input tap 5 5'));
+    const end = joined.findIndex((a) => a.includes('input keyevent KEYCODE_MOVE_END'));
+    const del = joined.findIndex((a) => a.includes('KEYCODE_DEL'));
+    const text = joined.findIndex((a) => a.includes('input text Hanako'));
+    expect(tap).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(tap);
+    expect(del).toBeGreaterThan(end);
+    expect(text).toBeGreaterThan(del);
+    // 10 文字ぶん消す（"Gitqa Taro"）
+    expect(joined[del]?.split('KEYCODE_DEL')).toHaveLength(11);
+  });
+
+  it('欄が空なら、消す操作を送らない', async () => {
+    const runner = runnerWithDumps([field(''), field('Hanako')]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'type', text: 'Hanako', target: { at: 'point', x: 5, y: 5 } });
+
+    expect(runner.ran.some((a) => a.includes('KEYCODE_DEL'))).toBe(false);
+  });
+
+  it('欄を指さない入力でも、焦点の欄に文字が入っていれば消してから打つ', async () => {
+    const runner = runnerWithDumps([field('old'), field('new')]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'type', text: 'new' });
+
+    const del = runner.ran.find((a) => a.includes('KEYCODE_DEL'));
+    expect(del?.filter((k) => k === 'KEYCODE_DEL')).toHaveLength(3);
+  });
+
   it('伏せ字の欄は責めない（中身が見えないのは当たり前）', async () => {
     const runner = runnerWithDumps([field('', true), field('••••', true)]);
     const session = await connect(runner);
