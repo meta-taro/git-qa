@@ -145,7 +145,7 @@ UI の中心は録画プレイヤーではなく、いま動いている画面�
 |---|---|
 | Web | Adapter（**CDP を直に叩く。Playwright は使っていない**・C54） |
 | Android | Adapter（ADB / scrcpy） |
-| iOS | Adapter（USB で映す・WebDriverAgent で押す）。**Windows からは未実測** |
+| iOS | Adapter（USB で映す・WebDriverAgent で押す）。**Windows からも go-ios で繋いで動く**（Windows 11 ARM64 で実測）。WDA を端末へ入れる所だけ Mac が要る |
 | デスクトップアプリ | Adapter |
 | API / CLI / バッチ | 別扱い（ログのライブ追尾という別の見せ方が要る） |
 
@@ -476,7 +476,7 @@ pnpm run:sheet:ios <シート> --record    # 動画も残す
 口が無ければ、**人が端末を触り、git-qa が見て、人が判定を置く**形になります。
 
 > **実機で確かめました**（2026-10-07・iPhone Xs・iOS 17.5.1）。押す・画面を読む・判定まで、
-> 検証シートを無人で通しています。USB で映す道具が無くても、口だけで動きます（**Windows からは未実測**）。
+> 検証シートを無人で通しています。USB で映す道具が無くても、口だけで動きます。**Windows からも同じ形で動きます**（Windows 11 ARM64・go-ios で実測。WDA を端末へ入れる所だけ Mac が要る）。
 
 ### 端末のブラウザでウェブを検証する
 

@@ -100,7 +100,7 @@
             "name": "Windows では何ができますか？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "ウェブページ・Android 端末・デスクトップアプリを見られます。デスクトップアプリは UI Automation で読んで押します。録画は ffmpeg が入っているときだけで、iPhone は Windows からは未確認です。Windows のインストーラーは署名していません。"
+              "text": "ウェブページ・Android 端末・デスクトップアプリを見られます。デスクトップアプリは UI Automation で読んで押します。録画は ffmpeg が入っているときだけです。iPhone は、WebDriverAgent を Mac で入れたあと go-ios で繋いで動かします。Windows のインストーラーは署名していません。"
             }
           },
           {
@@ -603,8 +603,9 @@ $ GIT_QA_MCP_TARGET=desktop GIT_QA_MCP_APP=メモ pnpm mcp
             <summary>Windows では何ができますか？</summary>
             <p>
               ウェブページ・Android 端末・デスクトップアプリを見られます。デスクトップアプリは UI
-              Automation で読んで押します。録画は ffmpeg が入っているときだけで、iPhone は Windows
-              からは未確認です。Windows のインストーラーは署名していません。
+              Automation で読んで押します。録画は ffmpeg が入っているときだけです。iPhone
+              は、WebDriverAgent を Mac で入れたあと go-ios で繋いで動かします。Windows
+              のインストーラーは署名していません。
             </p>
           </details>
           <details>

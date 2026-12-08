@@ -144,7 +144,7 @@ tool that exists to save effort expensive to use.
 | **Android devices** | Real devices and emulators over `adb` — tap, swipe, type |
 | **Web pages** | Chrome / Edge / Firefox / Safari. Same viewport every run, so you can compare. **Phone widths too:** `# 画面: 390x844` in the sheet header (or `--viewport 390x844,1440x900`) sets the page's viewport itself, one evidence folder per width; Chrome and Firefox |
 | **Desktop apps** | macOS (Accessibility + Vision OCR) and Windows (UI Automation) |
-| **iPhone / iPad** | Watch, read and record over USB. **Tap, type, swipe and launch apps** through WebDriverAgent, which you sign and install on the device yourself ([guide](./docs/ios-press.md)). Tried on real iPhones (iOS 17.5.1 and iOS 27), **from a Mac only — driving an iPhone from Windows has not been tried** |
+| **iPhone / iPad** | Watch, read and record over USB. **Tap, type, swipe and launch apps** through WebDriverAgent, which you sign and install on the device yourself ([guide](./docs/ios-press.md)). Tried on real iPhones (iOS 17.5.1 and iOS 27) from a Mac, and **from Windows 11 (ARM64) through go-ios** once WebDriverAgent is on the device. **Installing WebDriverAgent needs a Mac**, once and when its signature expires |
 | **Mobile browsers** | Android Chrome over `adb forward` + CDP — tried on a real phone (Android 15, Chrome 156): open, type, tap, screenshot and read all work; text inside input fields is not part of what it reads. iOS Safari through the iPhone path above (**not yet tried**) |
 | **From an AI agent** | Over MCP — screenshot, read the screen, **list the names you can press**, tap by name. Android, web, desktop, or iPhone / iPad |
 
@@ -225,7 +225,7 @@ never replaces itself.
 
 **Stable since v0.2.0 (2026-11-11).** Three products use it in real verification
 work on Windows and macOS, against web, desktop, Android and iPhone targets.
-**iPhone targets have only been driven from a Mac; Windows to iPhone is untried** and is not promised.
+**iPhone targets are driven from a Mac or from Windows**; installing WebDriverAgent on the phone is the one step that needs a Mac. Starting WebDriverAgent itself from Windows is not verified (see the [guide](./docs/ios-press.md)).
 Rough edges are listed in each release's notes, and **nothing fails silently** — where a step cannot run, it is recorded
 as "a person needs to do this," not as a pass.
 
