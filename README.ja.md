@@ -519,6 +519,9 @@ pnpm run:sheet:web sheets/web-sample-ja.tsv --no-ui  # 誰も見ずに流す（�
 **`行き先` が在ればそちらを見に行き、無ければ今までどおり `対象` を見に行きます。**
 `run.json` には**両方**残ります（`target.build.source` と `target.destination`）。
 **同じ見出しが 2 行あると走りません** —— どちらを見たのかが証跡から辿れなくなるため（C40）。
+**同じシートを本番と検証環境の両方に当てるなら、シートを書き換えずに 2 つ目の引数で行き先を渡せます**
+（`pnpm run:sheet:web <シート> https://staging.example.com/`）。引数が在ればそちらを見に行き、
+`run.json` の `target.destination` に実際に見た所が、`# 対象:` は `target.build.source` にそのまま残ります。
 **判定した時点の URL は、ケースごとにも残ります**（`cases[].url`・クエリの値は `***` に伏せる・meta-taro/git-qa#40）。
 手順の途中で別のページへ移る流れでも、どのページで判定したかが辿れます。
 
