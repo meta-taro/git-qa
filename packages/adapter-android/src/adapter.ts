@@ -21,9 +21,11 @@ import {
   findElementCenter,
   focusedField,
   clearFieldCommands,
+  coveredBy,
   inputCommands,
   parseDeviceList,
   parseForegroundPackage,
+  parseKeyboardFrame,
   parseResolvedActivity,
   parseScreenSize,
   parseWakefulness,
@@ -459,6 +461,29 @@ function createSession(deps: SessionDeps): TargetSession {
   };
 
   /**
+   * **押す先がキーボードに隠れていれば、キーボードを閉じてから探し直す。**
+   *
+   * 2026-12-08、エミュレータで、キーボードの下に隠れた行の中心を押したら、キーボードの字が押されて
+   * 欄に "x" が入った（主指標の計測で）。uiautomator の dump にはキーボードが出ないので、要素は
+   * 「見える」ことになっている。`dumpsys window` の ime の枠で隠れているかを見て、
+   * 隠れていれば ESC で閉じ（Back だと画面ごと戻る恐れがある）、閉じたあとの位置で探し直す。
+   * 座標で指されたときは、閉じたあと同じ座標を押す（人が決めた座標を勝手に動かさない）。
+   * 枠が読めない端末（古い Android）では、今までどおり押す。
+   */
+  const resolveClearOfKeyboard = async (ref: PointerRef): Promise<Point> => {
+    const at = await resolve(ref);
+    const frame = parseKeyboardFrame(
+      new TextDecoder().decode(
+        await adbRun(['shell', 'dumpsys', 'window'], serial).catch(() => new Uint8Array()),
+      ),
+    );
+    if (frame === undefined || !coveredBy(frame, at)) return at;
+    await adbRun(['shell', 'input', 'keyevent', 'KEYCODE_ESCAPE'], serial);
+    await sleep(settleMs);
+    return ref.at === 'point' ? at : resolve(ref);
+  };
+
+  /**
    * 起動先を端末に聞く。**入っていなければ触らずに落とす。**
    * `monkey` は無いパッケージでも終了コード 0 を返すので、在否はここで確かめる。
    */
@@ -567,7 +592,7 @@ function createSession(deps: SessionDeps): TargetSession {
   const resolveAction = async (action: Action): Promise<ResolvedAction> => {
     switch (action.kind) {
       case 'tap':
-        return { kind: 'tap', at: await resolve(action.target) };
+        return { kind: 'tap', at: await resolveClearOfKeyboard(action.target) };
       case 'swipe':
         return {
           kind: 'swipe',
@@ -587,7 +612,7 @@ function createSession(deps: SessionDeps): TargetSession {
       case 'type':
         return action.target === undefined
           ? { kind: 'type', text: action.text }
-          : { kind: 'type', text: action.text, at: await resolve(action.target) };
+          : { kind: 'type', text: action.text, at: await resolveClearOfKeyboard(action.target) };
       case 'key':
         return { kind: 'key', key: action.key };
       case 'launch':

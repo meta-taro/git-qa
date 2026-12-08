@@ -919,6 +919,75 @@ describe('入力が入ったことを確かめる', () => {
     expect(joined[del]?.split('KEYCODE_DEL')).toHaveLength(11);
   });
 
+  /**
+   * **キーボードの下に隠れた要素を押すと、キーボードの字が押される**（2026-12-08・エミュレータ・主指標の計測で "x" が入った）。
+   * uiautomator の dump にキーボードは出ないので、`dumpsys window` の ime の枠で隠れているかを見る。
+   * 隠れていれば、キーボードを閉じて（ESC）から探し直して押す。
+   */
+  const keyboardShown = {
+    'shell dumpsys window': {
+      code: 0,
+      stdout: new TextEncoder().encode(
+        '  mCurrentFocus=Window{a1 u0 com.example/.Main}\n        InsetsSource id=3 type=ime frame=[0,1517][1080,2400] visibleFrame=[0,1517][1080,2400] visible=true flags=\n',
+      ),
+      stderr: '',
+    },
+  };
+  const saveAt = (bounds: string) =>
+    `<hierarchy rotation="0"><node index="0" text="保存" bounds="${bounds}" /></hierarchy>`;
+  const runnerWithKeyboard = (dumps: string[]) => {
+    const runner = runnerWithDumps(dumps);
+    const inner = runner.run.bind(runner);
+    runner.run = (command: string, args: readonly string[]) => {
+      const key = [...args].slice(args[0] === '-s' ? 2 : 0).join(' ');
+      if (key === 'shell dumpsys window') return Promise.resolve(keyboardShown[key]);
+      return inner(command, args);
+    };
+    return runner;
+  };
+
+  it('押す先がキーボードに隠れていれば、キーボードを閉じてから探し直して押す', async () => {
+    // 閉じる前は 1600 付近（キーボードの枠の中）、閉じたあとは 900 付近に見える
+    const runner = runnerWithKeyboard([
+      saveAt('[100,1600][300,1680]'),
+      saveAt('[100,900][300,980]'),
+    ]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'tap', target: { at: 'element', ref: '保存' } });
+
+    const joined = runner.ran.map((a) => a.join(' '));
+    const esc = joined.findIndex((a) => a.includes('input keyevent KEYCODE_ESCAPE'));
+    const tap = joined.findIndex((a) => a.includes('input tap 200 940'));
+    expect(esc).toBeGreaterThanOrEqual(0);
+    expect(tap).toBeGreaterThan(esc);
+    expect(joined.some((a) => a.includes('input tap 200 1640'))).toBe(false);
+  });
+
+  it('キーボードが出ていても、押す先が隠れていなければ閉じない', async () => {
+    const runner = runnerWithKeyboard([saveAt('[100,200][300,280]')]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'tap', target: { at: 'element', ref: '保存' } });
+
+    const joined = runner.ran.map((a) => a.join(' '));
+    expect(joined.some((a) => a.includes('KEYCODE_ESCAPE'))).toBe(false);
+    expect(joined.some((a) => a.includes('input tap 200 240'))).toBe(true);
+  });
+
+  it('座標で指した所がキーボードに隠れていれば、閉じてから同じ座標を押す', async () => {
+    const runner = runnerWithKeyboard([saveAt('[100,200][300,280]')]);
+    const session = await connect(runner);
+
+    await session.act({ kind: 'tap', target: { at: 'point', x: 500, y: 2000 } });
+
+    const joined = runner.ran.map((a) => a.join(' '));
+    const esc = joined.findIndex((a) => a.includes('input keyevent KEYCODE_ESCAPE'));
+    const tap = joined.findIndex((a) => a.includes('input tap 500 2000'));
+    expect(esc).toBeGreaterThanOrEqual(0);
+    expect(tap).toBeGreaterThan(esc);
+  });
+
   it('欄が空なら、消す操作を送らない', async () => {
     const runner = runnerWithDumps([field(''), field('Hanako')]);
     const session = await connect(runner);

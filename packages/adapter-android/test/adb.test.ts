@@ -9,6 +9,7 @@ import {
   keycode,
   parseDeviceList,
   parseForegroundPackage,
+  parseKeyboardFrame,
   parseResolvedActivity,
   parseScreenSize,
   parseWakefulness,
@@ -356,5 +357,36 @@ describe('parseForegroundPackage — 前面に居るアプリのパッケージ'
   it('どちらも読めなければ undefined（当てずっぽうを返さない）', () => {
     expect(parseForegroundPackage('なにか')).toBeUndefined();
     expect(parseForegroundPackage('')).toBeUndefined();
+  });
+});
+
+/**
+ * **キーボードの枠**。uiautomator の dump にはキーボードが出ないので、`dumpsys window` の
+ * `InsetsSource … type=ime frame=[l,t][r,b] … visible=true` から読む（Android 14・エミュレータで実測）。
+ * 2026-12-08、キーボードの下に隠れた行の中心を押したら、キーボードの字が押されて "x" が入った。
+ */
+describe('parseKeyboardFrame — 出ているキーボードの枠', () => {
+  it('visible=true の ime の枠を返す', () => {
+    const out = [
+      '  InsetsState',
+      '        InsetsSource id=3 type=ime frame=[0,1517][1080,2400] visibleFrame=[0,1517][1080,2400] visible=true flags= insetsRoundedCornerFrame=false',
+    ].join('\n');
+    expect(parseKeyboardFrame(out)).toEqual({ left: 0, top: 1517, right: 1080, bottom: 2400 });
+  });
+
+  it('Android 11 の ITYPE_IME の形でも読む', () => {
+    const out = '        InsetsSource type=ITYPE_IME frame=[0,1400][1080,2340] visible=true';
+    expect(parseKeyboardFrame(out)).toEqual({ left: 0, top: 1400, right: 1080, bottom: 2340 });
+  });
+
+  it('隠れている（visible=false）なら undefined', () => {
+    const out =
+      '        InsetsSource id=3 type=ime frame=[0,1517][1080,2400] visibleFrame=[0,0][0,0] visible=false flags=';
+    expect(parseKeyboardFrame(out)).toBeUndefined();
+  });
+
+  it('行が無ければ undefined（古い Android では出ない）', () => {
+    expect(parseKeyboardFrame('  mCurrentFocus=Window{a1 u0 com.example/.Main}')).toBeUndefined();
+    expect(parseKeyboardFrame('')).toBeUndefined();
   });
 });

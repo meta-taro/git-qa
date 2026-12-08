@@ -278,6 +278,39 @@ export function parseForegroundPackage(stdout: string): string | undefined {
   return app?.[1];
 }
 
+/** 画面に出ているキーボードの枠（画面の座標）。 */
+export interface KeyboardFrame {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * **出ているキーボードの枠**を `dumpsys window` から読む。
+ *
+ * uiautomator の dump にはキーボードが出ない（アプリの窓だけ）。2026-12-08、エミュレータで
+ * キーボードの下に隠れた行の中心を押したら、キーボードの字が押されて欄に "x" が入った。
+ * `InsetsSource … type=ime frame=[l,t][r,b] … visible=true` の行（Android 12 以降。11 は `ITYPE_IME`）で、
+ * 出ているか・どこまでかが分かる。**行が無い・隠れている・読めないときは `undefined`**（古い Android では
+ * 出ないので、無いことを「キーボードは無い」と決めつけない。隠れているかの判定だけが効かなくなる）。
+ */
+export function parseKeyboardFrame(stdout: string): KeyboardFrame | undefined {
+  const m =
+    /type=(?:ime|ITYPE_IME)\b[^\n]*?\bframe=\[(\d+),(\d+)\]\[(\d+),(\d+)\][^\n]*?\bvisible=(true|false)/.exec(
+      stdout,
+    );
+  if (m === null || m[5] !== 'true') return undefined;
+  return { left: Number(m[1]), top: Number(m[2]), right: Number(m[3]), bottom: Number(m[4]) };
+}
+
+/** 点が枠の中にあるか（キーボードに隠れているか）。 */
+export function coveredBy(frame: KeyboardFrame, point: Point): boolean {
+  return (
+    point.x >= frame.left && point.x < frame.right && point.y >= frame.top && point.y < frame.bottom
+  );
+}
+
 /**
  * `cmd package resolve-activity --brief <パッケージ>` の出力から起動先を取る。
  *

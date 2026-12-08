@@ -12,10 +12,11 @@ export {
   listElementNames,
   parseDeviceList,
   parseForegroundPackage,
+  parseKeyboardFrame,
   parseResolvedActivity,
   parseScreenSize,
   parseWakefulness,
   screenText,
   withSerial,
 } from './adb.js';
-export type { AdbDevice, Point, ResolvedAction, Wakefulness } from './adb.js';
+export type { AdbDevice, KeyboardFrame, Point, ResolvedAction, Wakefulness } from './adb.js';
