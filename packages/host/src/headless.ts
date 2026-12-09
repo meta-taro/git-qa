@@ -90,6 +90,13 @@ export interface RunHeadlessOptions {
   readonly readScreenText: (session: TargetSession) => Promise<string>;
   /** **HTML を取る**（C123）。ウェブだけ。期待結果の `HTML に「…」が含まれる` に使う。 */
   readonly readPageSource?: (session: TargetSession) => Promise<string>;
+  /**
+   * **シートの外から渡された行き先**（`run:sheet:web <シート> <URL>`・2026-12-09）。
+   *
+   * 在ればシートの見出しより先に「ページを開く」の先になる。
+   * 証跡の `destination` はアダプタが同じ値を残すので、**手順と証跡が同じ所を指す。**
+   */
+  readonly destination?: string;
 }
 
 /**
@@ -109,9 +116,10 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<Run> {
     ...(options.readPageSource === undefined ? {} : { readPageSource: options.readPageSource }),
     // **シートに書けない値は、起こした環境から**（C113）。
     values: valuesFromEnv(process.env),
-    ...(sheetDestination(options.sheet.meta) === undefined
+    // **引数の行き先が在ればそちら、無ければシートの見出し**（`run-session.ts` と同じ）。
+    ...((options.destination ?? sheetDestination(options.sheet.meta)) === undefined
       ? {}
-      : { app: sheetDestination(options.sheet.meta) as string }),
+      : { app: (options.destination ?? sheetDestination(options.sheet.meta)) as string }),
     // **相手が名乗った能力をそのまま渡す。**（`run-session.ts` と同じ考え方）
     textInput: options.adapter.capabilities.textInput,
     keyInput: options.adapter.capabilities.keyInput,

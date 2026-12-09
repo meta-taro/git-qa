@@ -1,3 +1,7 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { headlessExitCode, headlessSummary, runHeadless } from '../src/headless.js';
@@ -99,5 +103,47 @@ describe('runHeadless — 繋ぐ前にシートを見る', () => {
       }),
     ).rejects.toThrow(/待つ/);
     expect(connected).toBe(false);
+  });
+});
+
+/**
+ * **引数で渡した行き先が、無人の道でも手順に届いていなかった**（2026-12-09・見本のシートで実測）。
+ *
+ * `run:sheet:web <シート> <URL> --no-ui` は見る場所を引数の URL に替えるが、
+ * 「ページを開く」の先はシートの見出し（`# 行き先:`／`# 対象:`）だけから決めていた。
+ * 証跡の `destination` は引数の URL なのに、**手順だけが「URL でもない」と止まる。**
+ */
+describe('runHeadless — 引数で渡した行き先', () => {
+  const sheet = parseTestSpecTsv(
+    [
+      '#! md-business:test-spec-tsv/v1',
+      '# 対象: owner/repo@develop',
+      'No.:number!\t項目!\t手順:multiline!\t期待結果:multiline!',
+      '1\tページが出る\tページを開く\t「ようこそ」と表示される',
+      '',
+    ].join('\n'),
+  );
+  const ranWith = async (destination?: string): Promise<string> => {
+    const run = await runHeadless({
+      adapter: createFakeAdapter({ kind: 'web' }),
+      sheet,
+      sheetRef: { path: 'x.tsv', sha256: 'x' },
+      runId: 'r',
+      runsRoot: await mkdtemp(join(tmpdir(), 'git-qa-headless-')),
+      operator: { handle: 'qa' },
+      readScreenText: () => Promise.resolve('ようこそ'),
+      ...(destination === undefined ? {} : { destination }),
+    });
+    return run.cases[0]?.note ?? '';
+  };
+
+  it('在れば、シートの見出しより先にそちらを開く', async () => {
+    expect(await ranWith('http://127.0.0.1:8731/page.html')).not.toContain(
+      'パッケージ名でも URL でもない',
+    );
+  });
+
+  it('無ければ、今までどおりシートの見出しで決める', async () => {
+    expect(await ranWith()).toContain('パッケージ名でも URL でもない');
   });
 });

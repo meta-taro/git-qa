@@ -70,6 +70,11 @@ export interface StartRunSessionOptions {
   readonly readScreenText: (session: TargetSession) => Promise<string>;
   /** **HTML を取る**（C123）。ウェブだけ。期待結果の `HTML に「…」が含まれる` に使う。 */
   readonly readPageSource?: (session: TargetSession) => Promise<string>;
+  /**
+   * **シートの外から渡された行き先**（`run:sheet:web <シート> <URL>`・2026-12-09）。
+   * 在ればシートの見出しより先に「ページを開く」の先になる（`headless.ts` と同じ）。
+   */
+  readonly destination?: string;
   readonly startBridge?: (options: LiveBridgeOptions) => Promise<LiveBridge>;
   /** 画面へ渡すシートの場所。**人が開くための道** なので、絶対パスが望ましい。 */
   readonly sheetPath?: string;
@@ -599,8 +604,11 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
    * **人が見ている道だけが揃っていなかった。**
    * 証跡には `destination` が正しく残るのに、**手順だけが「開く先が決められない」**と言う
    * —— 書いた人からは、何が効いていないのか分からない。
+   *
+   * **引数で渡された行き先が在れば、そちらが先**（2026-12-09・見本のシートで実測）。
+   * 見る場所は引数で替わるのに、手順の先だけが見出しのままで、同じ割れ方をしていた。
    */
-  const app = sheetDestination(options.sheet.meta);
+  const app = options.destination ?? sheetDestination(options.sheet.meta);
   const expectation = expectationOf(options.sheet.meta, options.expectation);
   const runner = createSheetCaseRunner({
     readScreenText: options.readScreenText,

@@ -254,6 +254,8 @@ if (process.argv.includes('--no-ui')) {
     const run = await runHeadless({
       adapter: makeAdapter(viewport),
       sheet,
+      // **「ページを開く」の先も、見に行く所と同じ**（引数の URL が在ればそちら）。
+      destination: target,
       sheetRef,
       runId: runIdOf(viewport),
       runsRoot: home.runsRoot,
@@ -327,6 +329,8 @@ for (const viewport of rounds) {
     // **人が見ている実行でも動画を残す**（#31 の続き）。頼まれたときだけ。
     ...(process.argv.includes('--record') ? { record: true } : {}),
     sheet,
+    // **「ページを開く」の先も、見に行く所と同じ**（引数の URL が在ればそちら）。
+    destination: target,
     sheetRef,
     runId: runIdOf(viewport),
     // 画面のメニューから開けるようにする。解決済みの絶対パスを渡す。

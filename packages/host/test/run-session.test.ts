@@ -858,12 +858,16 @@ describe('行き先（#37）', () => {
       ].join('\n'),
     );
 
-  const startedWith = async (head: readonly string[]): Promise<string> => {
+  const startedWith = async (
+    head: readonly string[],
+    extra: { readonly destination?: string } = {},
+  ): Promise<string> => {
     const bridge = fakeBridge();
     const session = await startRunSession({
       afterActionMs: 0,
       adapter: stubAdapter({}),
       sheet: sheetWith(head),
+      ...extra,
       sheetRef: { path: 'test.tsv', sha256: '0'.repeat(64) },
       runId: '20260921-100000',
       operator: { handle: 'octocat' },
@@ -893,6 +897,21 @@ describe('行き先（#37）', () => {
 
   it('「# 行き先:」が無ければ、今までどおり「# 対象:」を見る', async () => {
     const note = await startedWith(['# 対象: http://localhost:3000/']);
+
+    expect(note).not.toContain('パッケージ名でも URL でもない');
+  });
+
+  /**
+   * **引数で渡した行き先が、手順に届いていなかった**（2026-12-09・見本のシートで実測）。
+   *
+   * `run:sheet:web <シート> <URL>` は見る場所を引数の URL に替えるが、
+   * 「ページを開く」の先はシートの見出しだけから決めていた。
+   * **証跡の `destination` は引数の URL なのに、手順だけが「URL でもない」と止まる** —— #37 と同じ割れ方。
+   */
+  it('引数で渡した行き先が在れば、シートの見出しより先にそちらを開く', async () => {
+    const note = await startedWith(['# 対象: owner/repo@develop'], {
+      destination: 'http://127.0.0.1:8731/page.html',
+    });
 
     expect(note).not.toContain('パッケージ名でも URL でもない');
   });

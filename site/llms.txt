@@ -12,7 +12,7 @@ git-qa does not let an AI declare "everything passed". The AI operates the devic
 - Evidence goes to `runs/<timestamp>/`: `run.json` (verdicts, steps, who signed off and when) plus a screenshot and optional video per case. No machine-specific paths or personal names, so the folder can live in a public git repository.
 - Unattended runs (`--no-ui`) for overnight checks; a person reviews failures later. Stop and resume the next day without re-judging.
 - MCP tools: `element_list`, `element_tap`, `device_screen_text`, `device_screenshot`, `device_tap`, `device_swipe`, `device_key`, `device_type`, `device_launch`. There is deliberately no tool that places a verdict.
-- Requires Node.js 22 or later. Installers: macOS (one universal build for Apple Silicon and Intel, signed and notarized) and Windows (x64 and ARM64, not signed). Free, MIT license. Status: beta.
+- Requires Node.js 22 or later. Installers: macOS (one universal build for Apple Silicon and Intel, signed and notarized) and Windows (x64 and ARM64, not signed). Free, MIT license.
 - Nothing leaves the machine: the target's screen and the evidence stay on the PC.
 
 ## Pages
