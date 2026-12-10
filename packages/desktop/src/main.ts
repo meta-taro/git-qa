@@ -31,6 +31,7 @@ import { applyZoom } from './live/apply-zoom.js';
 import { nextZoom, sourcePixelRatio, zoomForPixels } from './live/zoom.js';
 import { showStretchNote } from './live/stretch.js';
 import { showInputError } from './live/input-error.js';
+import { showLiveBlocked } from './live/blocked.js';
 import { nextRetryMs, retryMessage } from './live/reconnect.js';
 import { liveStallMessage } from './live/stall.js';
 import { flashVerdict } from './session/flash.js';
@@ -651,6 +652,8 @@ function startControl(controlUrl: string): void {
        * 届くようになったら消える（状態から消えるので、そのまま渡す）。
        */
       showInputError(app, state.inputError);
+      // **黒いまま流れている理由**（FLAG_SECURE・2026-12-09）。枠は消さず、下に置く。映せたら消える。
+      showLiveBlocked(app, state.liveBlocked);
       // 打鍵待ちが進んだら、見ている所も追いかける（戻って見ている最中は動かさない）。
       if (cursor === undefined || cursor === previousAwaiting) cursor = state.awaiting;
       // **「ここ」と指す**（要望シート No.1）。AI が触った場所を、映像の上に出す。

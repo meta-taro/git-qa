@@ -301,6 +301,37 @@ describe('画面の状態', () => {
   });
 });
 
+/**
+ * **映像が黒いままの理由**（2026-12-09・主指標の計測で踏んだ）。
+ * FLAG_SECURE の窓が見えていると screenrecord は黒い絵を流し続ける。映像は止まっていないので、
+ * 人の画面には何も出ず、1 件目で判定を置けずに止まった。
+ */
+describe('liveBlocker — 映像が本物の画面を映せない理由', () => {
+  const windows = (flags: string) =>
+    new TextEncoder().encode(
+      `  Window #9 Window{12e75fd u0 com.example.app/.MainActivity}:\n      fl=${flags}\n    isVisible=true\n`,
+    );
+
+  it('撮影を禁じる窓が見えていれば、パッケージ名と「端末の窓を見て」を言う', async () => {
+    const runner = fakeRunner({
+      'shell dumpsys window': { code: 0, stdout: windows('LAYOUT_IN_SCREEN SECURE'), stderr: '' },
+    });
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    const said = await session.liveBlocker?.();
+    expect(said).toContain('com.example.app');
+    expect(said).toContain('FLAG_SECURE');
+    expect(said).toContain('端末の窓を見て');
+  });
+
+  it('禁じる窓が無ければ、何も言わない', async () => {
+    const runner = fakeRunner({
+      'shell dumpsys window': { code: 0, stdout: windows('LAYOUT_IN_SCREEN'), stderr: '' },
+    });
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    expect(await session.liveBlocker?.()).toBeUndefined();
+  });
+});
+
 describe('ライブビュー', () => {
   it('開くと scrcpy が起動し、閉じると止まる', async () => {
     const runner = fakeRunner();

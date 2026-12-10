@@ -140,6 +140,15 @@ export interface TargetSession {
    * 分からなければ `undefined`（そのときは、相手のアプリでなければ始めない）。
    */
   homeApp?(): Promise<string | undefined>;
+  /**
+   * **映像が、いま本物の画面を映せていない理由**（2026-12-09・主指標の計測で踏んだ）。
+   *
+   * アプリが撮影を禁じる画面（Android の FLAG_SECURE）では、映像は止まらずに**黒い絵が流れ続ける。**
+   * 止まっていないので `liveError` には載らず、人は黒い枠を見て判定を置けずに止まった。
+   * 人が読む文を返す（「アプリ（X）がこの画面の撮影を禁じている…」）。映せているなら `undefined`。
+   * **言える相手だけが持つ**（ウェブ・デスクトップは持たない）。
+   */
+  liveBlocker?(): Promise<string | undefined>;
   close(): Promise<void>;
 }
 

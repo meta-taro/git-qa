@@ -735,6 +735,76 @@ describe('映像が止まった理由を画面へ伝える', () => {
 });
 
 /**
+ * **映像は流れているのに黒いまま、の理由を画面へ伝える**（2026-12-09・主指標の計測で踏んだ）。
+ *
+ * アプリが撮影を禁じる画面（FLAG_SECURE）では `screenrecord` は黒い絵を流し続ける。
+ * 止まっていないので `liveError` には載らず、**人は黒い枠を見て 1 件目で止まった。**
+ * 相手に聞く口が在れば、人の番の間に聞いて載せる。映せるようになったら消す。
+ */
+describe('映像が黒いままの理由を画面へ伝える', () => {
+  it('人の番の間に相手へ聞き、理由が在れば載せ、無くなれば消す', async () => {
+    const bridge = fakeBridge();
+    const answers = ['アプリ（com.example.app）がこの画面の撮影を禁じている', undefined];
+    let asked = 0;
+    const adapter = stubAdapter({
+      liveBlocker: () => {
+        asked += 1;
+        return Promise.resolve(answers[Math.min(asked, answers.length) - 1]);
+      },
+    });
+    const session = await startRunSession({
+      afterActionMs: 0,
+      adapter,
+      sheet: SHEET,
+      sheetRef: { path: 'test.tsv', sha256: '0'.repeat(64) },
+      runId: '20260903-140000',
+      operator: { handle: 'octocat' },
+      readScreenText: fakeScreenPerCase('保存しました'),
+      startBridge: bridge.start,
+      liveBlocker: { intervalMs: 1, sleep: () => new Promise((r) => setTimeout(r, 1)) },
+    });
+
+    await waitFor(awaitingIs(bridge, 1), '1 件目の打鍵待ち');
+    await waitFor(
+      () => bridge.states.some((s) => s.liveBlocked?.includes('撮影を禁じている') === true),
+      '黒いままの理由',
+    );
+    // 2 回目からは「映せている」。**出したままにしない。**
+    await waitFor(
+      () => asked >= 2 && bridge.states.at(-1)?.liveBlocked === undefined,
+      '理由が消える',
+    );
+
+    bridge.send({ kind: 'verdict', caseNo: 1, humanResult: 'VERIFIED' });
+    await waitFor(awaitingIs(bridge, 2), '2 件目の打鍵待ち');
+    session.abort('検査の後始末');
+    await session.done;
+    await session.close();
+  });
+
+  it('聞く口の無い相手では、何も載せない', async () => {
+    const bridge = fakeBridge();
+    const session = await startRunSession({
+      afterActionMs: 0,
+      adapter: stubAdapter({}),
+      sheet: SHEET,
+      sheetRef: { path: 'test.tsv', sha256: '0'.repeat(64) },
+      runId: '20260903-140001',
+      operator: { handle: 'octocat' },
+      readScreenText: fakeScreenPerCase('保存しました'),
+      startBridge: bridge.start,
+    });
+
+    await waitFor(awaitingIs(bridge, 1), '1 件目の打鍵待ち');
+    expect(bridge.states.every((s) => s.liveBlocked === undefined)).toBe(true);
+
+    session.abort('検査の後始末');
+    await session.done;
+    await session.close();
+  });
+});
+
+/**
  * **シートの見出しが宣言した対象アプリを、実行器へ渡す。**
  * ここが繋がっていないと「アプリを起動する」が必ず保留になり、
  * どの検証シートも 1 件目で止まる（2026-09-02 の実行記録がその形だった）。

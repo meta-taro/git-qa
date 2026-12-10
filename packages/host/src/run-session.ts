@@ -48,6 +48,11 @@ import type { FrameRecording } from './frame-recording.js';
 const AFTER_ACTION_MS = 1_500;
 
 const LIVE_FPS = 8;
+/**
+ * **映像が黒いままの理由を聞きに行く間隔**（人の番の間だけ）。
+ * 繋ぎ直しと同じ 2 秒 —— 人がタブを替えて映るようになったら、その程度で消える。
+ */
+const LIVE_BLOCKER_INTERVAL_MS = 2_000;
 const runTool = promisify(execFile);
 import { imageTools } from './image-tools.js';
 import { runsDir } from './paths.js';
@@ -87,6 +92,14 @@ export interface StartRunSessionOptions {
   readonly reconnect?: {
     readonly intervalMs?: number;
     readonly limitMs?: number;
+    readonly sleep?: (ms: number) => Promise<void>;
+  };
+  /**
+   * **映像が黒いままの理由を聞きに行く間隔**（2026-12-09）。
+   * 既定は 2 秒。**待たない検査のために差し替えられるようにしてある。**
+   */
+  readonly liveBlocker?: {
+    readonly intervalMs?: number;
     readonly sleep?: (ms: number) => Promise<void>;
   };
   /**
@@ -292,6 +305,8 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   let saveError: string | undefined;
   /** 映像が止まった理由。**黙って真っ黒にしない。** */
   let liveError: string | undefined;
+  /** 映像は流れているのに、本物の画面を映せていない理由（FLAG_SECURE など）。 */
+  let liveBlocked: string | undefined;
   /**
    * **触ったのに届かなかった理由**（外部レビュー meta-taro/git-qa#33）。
    *
@@ -379,6 +394,8 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
         ? { sheetPath: options.sheetRef.path }
         : { sheetPath: options.sheetPath }),
       ...(liveError === undefined ? {} : { liveError }),
+      // **黒いまま流れている理由**（2026-12-09）。止まっていないので `liveError` には載らない。
+      ...(liveBlocked === undefined ? {} : { liveBlocked }),
       // **触ったのに届かなかった理由**（外部レビュー meta-taro/git-qa#33）。
       ...(inputError === undefined ? {} : { inputError }),
       ...(runJsonPath === undefined ? {} : { runJsonPath }),
@@ -662,6 +679,39 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     return verdict;
   };
 
+  /**
+   * **映像が黒いままの理由を、人の番の間だけ聞きに行く**（2026-12-09・主指標の計測で踏んだ）。
+   *
+   * アプリが撮影を禁じる画面（FLAG_SECURE）では、`screenrecord` は黒い絵を流し続ける。
+   * 映像は「止まって」いないので `liveError` には載らず、**人は黒い枠を見て 1 件目で止まった。**
+   *
+   * 相手に聞く口（`liveBlocker`）が在れば、人の番の間だけ間を置いて聞き、理由を状態へ載せる。
+   * **AI が操作している間は聞かない**（adb を操作と競わせない）。映せるようになったら消す。
+   */
+  const blockerIntervalMs = options.liveBlocker?.intervalMs ?? LIVE_BLOCKER_INTERVAL_MS;
+  const blockerSleep =
+    options.liveBlocker?.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const watchLiveBlocker = (until: Promise<unknown>): void => {
+    const ask = live.session.liveBlocker?.bind(live.session);
+    if (ask === undefined) return;
+    let over = false;
+    void until.finally(() => {
+      over = true;
+    });
+    void (async () => {
+      while (!over && aborted === undefined) {
+        // 聞けなかった（閉じた・adb が応えない）のは「分からない」。**黙って消す側に倒す。**
+        const reason = await ask().catch(() => undefined);
+        if (over) return;
+        if (reason !== liveBlocked) {
+          liveBlocked = reason;
+          publish();
+        }
+        await blockerSleep(blockerIntervalMs);
+      }
+    })();
+  };
+
   const askHuman = async (
     ctx: CaseContext,
     verdict: CaseVerdict,
@@ -676,6 +726,8 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     const waited = new Promise<HumanInput | undefined>((resolve) => {
       waiting.set(ctx.subject.no, resolve);
     });
+    // **黒いままの理由は、人が見ている間に出す。**置かれたら聞きに行くのをやめる。
+    watchLiveBlocker(waited);
 
     let input: HumanInput | undefined;
     if (options.watch === undefined) {

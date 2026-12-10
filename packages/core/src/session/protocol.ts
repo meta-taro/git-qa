@@ -66,6 +66,12 @@ export interface SessionState {
    */
   readonly liveError?: string;
   /**
+   * **映像は流れているのに、本物の画面を映せていない理由**（2026-12-09）。
+   * アプリが撮影を禁じる画面（FLAG_SECURE）では黒い絵が流れ続け、`liveError` には載らない。
+   * 人の番の間に相手へ聞いて載せる。映せるようになったら消える。
+   */
+  readonly liveBlocked?: string;
+  /**
    * **触ったのに届かなかった理由**（外部レビュー meta-taro/git-qa#33）。
    *
    * > 問題は、それが画面に出ないこと。…「そのまま届きます」と書いてあります。

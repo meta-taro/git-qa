@@ -44,6 +44,8 @@ export function stubAdapter(options: {
   screen?: { width: number; height: number } | (() => { width: number; height: number });
   /** 操作 1 つが終わるまでを、外から待たせる（**AI が操作している最中**を検査で作る・#34）。 */
   onAct?: (action: Action) => Promise<void>;
+  /** 映像が本物の画面を映せない理由を言う口（FLAG_SECURE の相手を検査で作る・2026-12-09）。 */
+  liveBlocker?: () => Promise<string | undefined>;
 }): TargetAdapter & StubTrace {
   const opened: string[] = [];
   const closed: string[] = [];
@@ -114,6 +116,7 @@ export function stubAdapter(options: {
     },
     isClosed: false,
     ...(screenSize === undefined ? {} : { screenSize }),
+    ...(options.liveBlocker === undefined ? {} : { liveBlocker: options.liveBlocker }),
     act: (action: Action) => {
       actions.push(action);
       return options.onAct?.(action) ?? Promise.resolve();

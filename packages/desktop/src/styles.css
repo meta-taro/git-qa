@@ -309,6 +309,18 @@ body {
   border-top: 2px solid var(--accent);
 }
 
+/*
+ * **映像は流れているのに黒いまま、の理由**（FLAG_SECURE・2026-12-09）。
+ * 道具の不具合ではないので、届かなかった理由（強調色）とは色を分ける。枠は消さず、その下に置く。
+ */
+.live-blocked {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  border-top: 2px solid var(--line);
+}
+
 /* 届かない間は、「そのまま届きます」の案内を打ち消す（#33 の提案 3）。 */
 .live-note[data-stale='true'] {
   opacity: 0.45;

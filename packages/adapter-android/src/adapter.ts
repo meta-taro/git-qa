@@ -739,6 +739,23 @@ function createSession(deps: SessionDeps): TargetSession {
       return cachedHome;
     },
 
+    /**
+     * **映像が黒いままの理由**（2026-12-09・主指標の計測で踏んだ）。
+     *
+     * FLAG_SECURE の窓が見えていると、`screencap` は空を返し（上の `screenshot`）、
+     * `screenrecord` は**黒い絵を流し続ける。**映像は止まっていないので、画面には何も出なかった。
+     * 人は黒い枠を見て 1 件目で止まった。**端末の窓を見れば判定できる**ので、そう言う。
+     */
+    async liveBlocker(): Promise<string | undefined> {
+      ensureOpen();
+      const windows = await adbRun(['shell', 'dumpsys', 'window'], serial).catch(
+        () => new Uint8Array(),
+      );
+      const secure = secureWindowPackage(new TextDecoder().decode(windows));
+      if (secure === undefined) return undefined;
+      return `アプリ（${secure}）がこの画面の撮影を禁じている（FLAG_SECURE）ので、映像は黒いまま。端末の窓を見て判定してください`;
+    },
+
     async observe(): Promise<Observation> {
       ensureOpen();
       // **消えた画面を「見た」ことにしない。**dump は消えていても前の中身を返す。
