@@ -9,7 +9,8 @@
  * 名前で選ぶ（「最初に見つかった .exe」にしない）—— x64 の人に arm64 の配布物を渡さないため。
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function buildManifest({ tag, repo, files, readSig, now }) {
   const version = tag.replace(/^v/, '');
@@ -40,8 +41,10 @@ export function buildManifest({ tag, repo, files, readSig, now }) {
   };
 }
 
+// **自分が直接呼ばれたときだけ走る。**Windows のパスは `\\` 区切りなので、文字列の末尾比べでは外れる
+// （dev-build の Windows で何も出さずに落ちた・2026-12-13）。パスに直してから比べる。
 const isMain =
-  process.argv[1] !== undefined && import.meta.url.endsWith(process.argv[1].split('/').pop());
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const [tag, repo, dir] = process.argv.slice(2);
   if (!tag || !repo || !dir) {
