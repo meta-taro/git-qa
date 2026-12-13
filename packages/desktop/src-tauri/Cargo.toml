@@ -27,3 +27,7 @@ tauri-plugin-dialog = "2.7.3"
 # 2 つ目の起動は 1 つ目へ URL を渡して終わる（single-instance の `deep-link` 機能）。
 tauri-plugin-deep-link = "2.6.3"
 tauri-plugin-single-instance = { version = "2.5.5", features = ["deep-link"] }
+# 新しい版を画面の中から入れて再起動する（C124・2026-12-13）。配布ページを開くだけでは入れ替わらなかった。
+# updater は署名（minisign）の合う配布物だけを入れる。process は入れたあとの再起動（relaunch）のため。
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"

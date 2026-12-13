@@ -2,6 +2,8 @@ import { isValidHandle } from '@git-qa/core/session';
 import { MAIN_COLUMN_ID } from '../columns.js';
 import { t } from '../i18n/current.js';
 import type { SetupState } from './client.js';
+import { downloadPercent } from './update.js';
+import type { InstallProgress } from './update.js';
 
 /**
  * 端末と検証シートを選んで、実行を始める画面（Issue 011 段階 3）。
@@ -59,6 +61,13 @@ export interface RenderSetupOptions {
    * アプリの窓からは外へ出られないので、**押しても何も起きないリンク**にしない。
    */
   readonly onDownloads?: () => void;
+  /**
+   * **新しい版を、その場で入れて再起動する**（2026-12-13・C124）。
+   *
+   * 配布ページを開くだけでは入れ替わらなかった。アプリの中から入れられる（Tauri の中に居る）ときだけ渡す。
+   * `report` に進み具合を言い、終われば再起動して戻らない。入れられなかったら投げる（理由は人に見せる）。
+   */
+  readonly onInstallUpdate?: (report: (progress: InstallProgress) => void) => Promise<void>;
   /**
    * 自分で検証シートを選ぶ。
    *
@@ -694,14 +703,7 @@ export function renderSetup(
    * **勝手に入れ替えない。**出ていることを言うだけで、入れるかは人が決める。
    */
   if (state.update !== undefined) {
-    const said = doc.createElement('button');
-    said.type = 'button';
-    said.className = 'setup-update';
-    said.textContent = t('setup.update', { version: state.update.version });
-    // **アプリの窓からは外へ出られない**（CSP は `'self'` のみ）。
-    // ふつうのリンクにすると押しても何も起きないので、OS のブラウザへ渡す。
-    said.addEventListener('click', () => options.onDownloads?.());
-    section.append(said);
+    section.append(...updateNotice(doc, state.update.version, options));
   } else if (state.upToDate === true) {
     // **確かめた上で最新なら、そう言う**（2026-11-10）。
     // 黙っていると「聞きに行けなかった」と見分けがつかず、「更新があるか分からない」になる。
@@ -724,4 +726,67 @@ export function renderSetup(
   column.querySelector('.column-placeholder')?.remove();
   column.querySelector('.onboarding')?.remove();
   column.append(section);
+}
+
+/**
+ * **新しい版のお知らせ**（2026-09-18・C71 → 2026-12-13・C124）。
+ *
+ * アプリの中から入れられる（`onInstallUpdate` が在る）なら「入れて再起動する」。
+ * 押したら進み具合を出し、終われば再起動して戻らない。入れられなかったら理由を出して、
+ * **配布ページを開くボタンに替える**（黙って元に戻すと、押した人には何も起きなかったように見える）。
+ *
+ * 入れる口が無ければ、いままでどおり配布ページを OS のブラウザへ渡す
+ * （**アプリの窓からは外へ出られない** —— CSP は `'self'` のみ。ふつうのリンクは押しても何も起きない）。
+ */
+function updateNotice(doc: Document, version: string, options: RenderSetupOptions): HTMLElement[] {
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.className = 'setup-update';
+  const install = options.onInstallUpdate;
+
+  const openDownloads = (): void => {
+    button.textContent = t('setup.update', { version });
+    button.onclick = () => options.onDownloads?.();
+  };
+  if (install === undefined) {
+    openDownloads();
+    return [button];
+  }
+
+  const progress = doc.createElement('p');
+  progress.className = 'setup-update-progress';
+  progress.hidden = true;
+  const show = (said: string): void => {
+    progress.hidden = false;
+    progress.textContent = said;
+  };
+  const report = (state: InstallProgress): void => {
+    if (state.kind === 'downloading') {
+      const percent = downloadPercent(state);
+      show(
+        percent === undefined
+          ? t('setup.update.downloading')
+          : t('setup.update.downloadingPercent', { percent: String(percent) }),
+      );
+    } else if (state.kind === 'installing') {
+      show(t('setup.update.installing'));
+    } else if (state.kind === 'failed') {
+      show(t('setup.update.failed', { reason: state.reason }));
+    }
+  };
+
+  button.textContent = t('setup.update.install', { version });
+  button.onclick = () => {
+    // **二度押せない。**取り込みが 2 本走ると、どちらが入るか分からない。
+    button.disabled = true;
+    show(t('setup.update.downloading'));
+    install(report)
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        report({ kind: 'failed', reason: error instanceof Error ? error.message : String(error) });
+        button.disabled = false;
+        openDownloads();
+      });
+  };
+  return [button, progress];
 }

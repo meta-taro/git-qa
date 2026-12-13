@@ -97,6 +97,34 @@ base64 -i <.p12 の場所> | tr -d '\n' | pbcopy
 
 ---
 
+## 更新用の署名鍵（自動更新・C124）
+
+デスクトップ画面の「入れて再起動する」は、**この鍵で署名された配布物だけ**を取り込みます（Tauri の updater・minisign）。
+Apple の証明書とは別の鍵です。**作るのも Secrets へ入れるのも人の作業**（AI は秘密鍵を作らない・置かない・貼らない）。
+
+1. 鍵の対を作る（秘密鍵はリポジトリの外へ。パスワードを付ける）
+
+   ```bash
+   cd ~/Documents/GitHub/git-qa && pnpm --filter @git-qa/desktop exec tauri signer generate -w ~/.tauri/git-qa.key
+   ```
+
+   出力の **公開鍵**（`dW50cnVzdGVk…` で始まる 1 行）を `packages/desktop/src-tauri/tauri.conf.json` の
+   `plugins.updater.pubkey` に入れる（公開鍵は秘密ではないので、リポジトリに入れてよい）。
+
+2. GitHub の Secrets へ入れる
+
+   | 名前 | 中身 |
+   |---|---|
+   | `TAURI_SIGNING_PRIVATE_KEY` | `~/.tauri/git-qa.key` の中身（1 行） |
+   | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 1. で付けたパスワード |
+
+3. 次の `v*` のタグで、Release に `latest.json`・`git-qa.app.tar.gz(.sig)`・`*-setup.exe.sig` が載る。
+   **その版を手で入れた機械から先**、新しい版は準備の画面の「入れて再起動する」で入る。
+
+鍵が無いあいだは、更新用の配布物と `latest.json` を作らずに配る（警告が出る）。配布は止まらないが、画面の中からは入れ替えられない。
+
+**鍵をなくすと、配った版は新しい版を受け取れなくなる**（別の鍵で署名した配布物は拒まれる）。鍵は配布を続ける限り同じものを使う。
+
 ## 効いているかの確かめ方
 
 タグ（`v*`）を打つと `release` が走ります。**「署名したつもり」で配らない**ために、

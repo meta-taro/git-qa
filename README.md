@@ -218,8 +218,9 @@ pnpm doctor
 
 The app also states its own version on the start screen ("This git-qa is
 v0.2.0"). **Paste that line into bug reports** — it decides which build
-you are talking about. When a newer build exists, the same place says so; git-qa
-never replaces itself.
+you are talking about. When a newer build exists, the same place says so and offers
+**"install and restart"**; git-qa replaces itself only when you press it, never on
+its own. If that fails, the same button opens the download page instead.
 
 ## Status
 

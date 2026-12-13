@@ -1,4 +1,6 @@
 import { localHttpUrlFromLocation } from '../local-url.js';
+import { foldDownload } from './update.js';
+import type { InstallProgress } from './update.js';
 
 /**
  * 入口サーバ（`@git-qa/host`）との線。
@@ -308,6 +310,33 @@ export async function openDownloads(): Promise<void> {
     // **黙って何も起きないよりは、理由を残す。**
     console.error('[git-qa] 配布ページを開けなかった', error);
   }
+}
+
+/**
+ * **新しい版を、その場で入れて再起動する**（2026-12-13・C124）。
+ *
+ * 配布の `latest.json` を見て、署名の合う配布物だけを取り込み、入れ替えて再起動する。
+ * **アプリの中に居ないときは呼ばれない**（`main.ts` が渡さない）。
+ * 入れられなかったら投げる —— 理由は画面が人に見せ、配布ページへ戻す。
+ * 終われば再起動するので、**戻ってこない。**
+ */
+export async function installUpdate(report: (progress: InstallProgress) => void): Promise<void> {
+  if (!('__TAURI_INTERNALS__' in window)) throw new Error('アプリの中ではない');
+  const { check } = await import('@tauri-apps/plugin-updater');
+  const update = await check();
+  if (update === null) {
+    // 配布ページには出ているのに、更新の口（latest.json）にはまだ無い。
+    // 署名して配った版だけがここに載る。**取り込めないことを隠さない。**
+    throw new Error('更新の口（latest.json）にまだ無い');
+  }
+  let progress: InstallProgress = { kind: 'idle' };
+  await update.downloadAndInstall((event) => {
+    progress = foldDownload(progress, event);
+    report(progress);
+  });
+  report({ kind: 'installing' });
+  const { relaunch } = await import('@tauri-apps/plugin-process');
+  await relaunch();
 }
 
 /** 走っている最中に来た頼みを、画面を開き直すあいだ置いておく所。 */

@@ -72,8 +72,9 @@ jobs:
         shell: bash
         run: echo "GIT_QA_RELEASE=dev-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
+      # 開発版は更新の口（latest.json）に載せない。署名鍵も渡さないので、更新用の配布物は作らない（C124）。
       - name: Windows 版を建てる
-        run: pnpm --filter @git-qa/desktop exec tauri build
+        run: pnpm --filter @git-qa/desktop exec tauri build --config src-tauri/tauri.no-updater.conf.json
 
       - uses: actions/upload-artifact@v4
         with:

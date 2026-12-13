@@ -9,7 +9,9 @@
     "@git-qa/core": "workspace:*",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.7.3",
-    "@tauri-apps/plugin-log": "^2.9.1"
+    "@tauri-apps/plugin-log": "^2.9.1",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1"
   },
   "scripts": {
     "build": "pnpm bundle:host && tsc --build && vite build",

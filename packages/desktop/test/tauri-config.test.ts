@@ -12,7 +12,15 @@ const CONF = fileURLToPath(new URL('../src-tauri/tauri.conf.json', import.meta.u
 const conf = JSON.parse(readFileSync(CONF, 'utf8')) as {
   app: { security: { csp: string | null }; windows: { minWidth?: number }[] };
   build: { frontendDist: string };
+  bundle: { createUpdaterArtifacts?: boolean };
+  plugins: {
+    updater?: { endpoints?: string[]; pubkey?: string; windows?: { installMode?: string } };
+  };
 };
+const CAPABILITIES = fileURLToPath(
+  new URL('../src-tauri/capabilities/default.json', import.meta.url),
+);
+const capabilities = JSON.parse(readFileSync(CAPABILITIES, 'utf8')) as { permissions: string[] };
 
 describe('tauri.conf.json', () => {
   it('CSP が空になっていない', () => {
@@ -119,5 +127,35 @@ describe('外から呼ばれる口（git-qa://）', () => {
     expect(cargo).toMatch(/tauri-plugin-deep-link/);
     // 2 つ目の起動は 1 つ目へ URL を渡して終わる。**無いと、呼ぶたびに窓が増える。**
     expect(cargo).toMatch(/tauri-plugin-single-instance[^\n]*deep-link/);
+  });
+});
+
+/**
+ * **新しい版を画面の中から入れて再起動する**（C124・2026-12-13）。
+ * 配布ページを開くだけでは入れ替わらなかった（この機械の git-qa は v0.2.1 が出て 2 週間 0.2.0 のまま）。
+ */
+describe('自動更新（tauri-plugin-updater）', () => {
+  it('更新の口は、このリポジトリの Release の latest.json', () => {
+    expect(conf.plugins.updater?.endpoints).toEqual([
+      'https://github.com/meta-taro/git-qa/releases/latest/download/latest.json',
+    ]);
+  });
+
+  it('建てるときに更新用の配布物（.app.tar.gz / .sig）も出す', () => {
+    expect(conf.bundle.createUpdaterArtifacts).toBe(true);
+  });
+
+  /** 公開鍵は秘密ではないが、**作るのは人**（対の秘密鍵が要る）。欄だけ先に置く。 */
+  it('公開鍵の欄がある（値は人が鍵を作ってから入れる）', () => {
+    expect(typeof conf.plugins.updater?.pubkey).toBe('string');
+  });
+
+  it('Windows は進み具合だけ見せて入れる（passive）', () => {
+    expect(conf.plugins.updater?.windows?.installMode).toBe('passive');
+  });
+
+  it('画面に updater と再起動の権限が渡っている', () => {
+    expect(capabilities.permissions).toContain('updater:default');
+    expect(capabilities.permissions).toContain('process:allow-restart');
   });
 });

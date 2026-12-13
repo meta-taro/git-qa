@@ -38,12 +38,20 @@
     "android": {
       "debugApplicationIdSuffix": ".debug"
     },
-    "resources": ["resources/host-bundle.mjs"]
+    "resources": ["resources/host-bundle.mjs"],
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "deep-link": {
       "desktop": {
         "schemes": ["git-qa"]
+      }
+    },
+    "updater": {
+      "endpoints": ["https://github.com/meta-taro/git-qa/releases/latest/download/latest.json"],
+      "pubkey": "",
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

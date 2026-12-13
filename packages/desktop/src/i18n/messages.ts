@@ -126,6 +126,11 @@ const ja = {
   'setup.title': '検証の準備',
   'setup.release': 'この git-qa は {version} です',
   'setup.update': '新しい版が出ています（{version}）— 配布ページを開く',
+  'setup.update.install': '新しい版が出ています（{version}）— 入れて再起動する',
+  'setup.update.downloading': '新しい版を取り込んでいます…',
+  'setup.update.downloadingPercent': '新しい版を取り込んでいます… {percent}%',
+  'setup.update.installing': '入れ替えています。終わると再起動します',
+  'setup.update.failed': '入れ替えられなかった（{reason}）。配布ページから入れてください',
   'setup.upToDate': '新しい版はありません（配布ページで確かめました）',
   'setup.hostLate':
     '実行器がまだ起きていません（10 秒待ちました）。Node 22 以上が入っているか確かめてください。アイコンやスタートメニューから起動すると、ターミナルとは別の PATH で node を探します（fnm / nvm の Node は拾えません）。起きたら自動で進みます',
@@ -315,6 +320,11 @@ const en: Record<keyof typeof ja, string> = {
   'setup.title': 'Before you start',
   'setup.release': 'This git-qa is {version}',
   'setup.update': 'A newer version is out ({version}) — open the download page',
+  'setup.update.install': 'A newer version is out ({version}) — install and restart',
+  'setup.update.downloading': 'Downloading the newer version…',
+  'setup.update.downloadingPercent': 'Downloading the newer version… {percent}%',
+  'setup.update.installing': 'Installing. The app restarts when done',
+  'setup.update.failed': 'Could not install it ({reason}). Install from the download page instead',
   'setup.upToDate': 'No newer version is out (checked the download page)',
   'setup.hostLate':
     'The runner has not started yet (waited 10 s). Check that Node 22 or newer is installed. When launched from an icon or the Start menu, the app looks up node on a PATH different from your terminal (fnm / nvm Node is not found). It continues automatically once the runner is up',

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderColumns } from '../../src/render.js';
 import { renderSetup } from '../../src/setup/view.js';
 import type { SetupState } from '../../src/setup/client.js';
+import type { InstallProgress } from '../../src/setup/update.js';
 
 /**
  * アプリを開いた人が、**ターミナルを見ずに端末とシートを選んで始められる**画面（Issue 011 段階 3）。
@@ -808,5 +809,82 @@ describe('renderSetup — 録画', () => {
     live().querySelector<HTMLButtonElement>('.setup-start')?.click();
 
     expect(onStart.mock.calls[0]?.[0]).toMatchObject({ record: true });
+  });
+});
+
+/**
+ * **その場で入れて再起動する**（2026-12-13・C124）。
+ *
+ * 配布ページを開くだけでは入れ替わらなかった（この機械の git-qa は v0.2.1 が出て 2 週間 0.2.0 のまま）。
+ * アプリの中から入れられるときは、ボタンがそれを言い、押したら進み具合を出す。
+ * **押さなければ何も起きない**（C71 の「黙って入れ替えない」は残す）。
+ */
+describe('新しい版を、その場で入れる', () => {
+  const newer = { ...idle, update: { version: 'v0.2.2', url: 'https://x/' } };
+
+  it('入れられるなら、ボタンは「入れて再起動する」と言う', () => {
+    renderSetup(root, newer, { onStart: vi.fn(), onInstallUpdate: vi.fn(() => Promise.resolve()) });
+
+    const button = live().querySelector('.setup-update');
+    expect(button?.textContent).toContain('v0.2.2');
+    expect(button?.textContent).toContain('再起動');
+  });
+
+  it('押すと入れ始め、二度押せない', async () => {
+    const onInstallUpdate = vi.fn(() => new Promise<void>(() => undefined));
+    renderSetup(root, newer, { onStart: vi.fn(), onInstallUpdate });
+
+    const button = live().querySelector<HTMLButtonElement>('.setup-update');
+    button?.click();
+    await Promise.resolve();
+
+    expect(onInstallUpdate).toHaveBeenCalledTimes(1);
+    expect(button?.disabled).toBe(true);
+  });
+
+  it('進み具合を百分率で出す（分からなければ数を作らない）', () => {
+    let report: ((progress: InstallProgress) => void) | undefined;
+    renderSetup(root, newer, {
+      onStart: vi.fn(),
+      onInstallUpdate: (say) => {
+        report = say;
+        return new Promise<void>(() => undefined);
+      },
+    });
+    live().querySelector<HTMLButtonElement>('.setup-update')?.click();
+
+    report?.({ kind: 'downloading', downloaded: 25, total: 100 });
+    expect(live().querySelector('.setup-update-progress')?.textContent).toContain('25%');
+
+    report?.({ kind: 'downloading', downloaded: 25 });
+    expect(live().querySelector('.setup-update-progress')?.textContent).not.toContain('%');
+
+    report?.({ kind: 'installing' });
+    expect(live().querySelector('.setup-update-progress')?.textContent).toContain('再起動');
+  });
+
+  /** 入れ替えられなかったら、**理由を出して配布ページへ戻す**。黙って元のボタンに戻さない。 */
+  it('入れ替えられなかったら理由を出し、ボタンは配布ページを開くものになる', async () => {
+    const onDownloads = vi.fn();
+    renderSetup(root, newer, {
+      onStart: vi.fn(),
+      onDownloads,
+      onInstallUpdate: () => Promise.reject(new Error('署名が合わない')),
+    });
+    const button = live().querySelector<HTMLButtonElement>('.setup-update');
+    button?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(live().querySelector('.setup-update-progress')?.textContent).toContain('署名が合わない');
+    expect(button?.disabled).toBe(false);
+    expect(button?.textContent).toContain('配布ページ');
+    button?.click();
+    expect(onDownloads).toHaveBeenCalled();
+  });
+
+  it('入れる口が無ければ、いままでどおり配布ページを開くボタン', () => {
+    renderSetup(root, newer, { onStart: vi.fn() });
+    expect(live().querySelector('.setup-update')?.textContent).toContain('配布ページ');
+    expect(live().querySelector('.setup-update-progress')).toBeNull();
   });
 });

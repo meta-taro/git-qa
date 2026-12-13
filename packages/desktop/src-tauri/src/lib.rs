@@ -83,6 +83,9 @@ pub fn run() {
     // 検証シートを人が選べるようにする。**配布物では作業ディレクトリが `/` になる**ので、
     // 探して並べるだけでは足りない（実機で「検証シートが無い」と出た）。
     .plugin(tauri_plugin_dialog::init())
+    // 新しい版を画面の中から入れて再起動する（C124）。**入れるのは人が押したときだけ**（画面側が決める）。
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    .plugin(tauri_plugin_process::init())
     .setup(|app| {
       // 自前のメニューを置く。置かないと Tauri の既定（英語）がそのまま出る（Issue 011）。
       // **画面がまだ何も言ってこない間**は、環境変数から見当を付ける。

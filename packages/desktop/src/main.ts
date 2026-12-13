@@ -9,6 +9,7 @@ import { connectionStatus, renderOnboarding } from './onboarding/index.js';
 import {
   appRelease,
   fetchSetupState,
+  installUpdate,
   keepLaunchAndReload,
   openDownloads,
   pickSheet,
@@ -497,6 +498,8 @@ if (liveUrl !== undefined) {
       renderSetup(app, shown, {
         ...(release === undefined ? {} : { release }),
         onDownloads: () => void openDownloads(),
+        // **アプリの中に居るときだけ、その場で入れられる**（C124）。ブラウザで開いた画面は配布ページへ。
+        ...('__TAURI_INTERNALS__' in window ? { onInstallUpdate: installUpdate } : {}),
         ...(pickedSheet === undefined ? {} : { pickedSheet }),
         recentSheets,
         operator,
