@@ -4,11 +4,13 @@ import type {
   Action,
   AdapterCapabilities,
   BrowserProfileKind,
+  FieldBoxes,
   LiveView,
   Observation,
   PointerRef,
   RecordingControl,
   Screenshot,
+  ScreenshotOptions,
   TargetAdapter,
   TargetBuild,
   TargetSession,
@@ -21,12 +23,14 @@ import type { RunningBrowser } from './browser.js';
 import { attachedNote, devToolsUrlFrom } from './attach.js';
 import { profileKind } from './profile.js';
 import {
+  fieldBoxesScript,
   findElementScript,
   listElementsScript,
   disabledElementMessage,
   foundDisabledOnly,
   missingElementMessage,
   parseElementNames,
+  parseFieldBoxes,
   parseFoundPoint,
   parseViewport,
   viewportScript,
@@ -474,19 +478,38 @@ function createSession(deps: SessionDeps): TargetSession {
       return typeof value === 'string' ? value : undefined;
     },
 
-    async screenshot(): Promise<Screenshot> {
+    /**
+     * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。頁の中で名札と入力欄を探し、絵の画素で返す。
+     * 読めない返りは投げる（無いと言うと、伏せずに残す側へ倒れる）。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const result = await cdp.send('Runtime.evaluate', {
+        expression: fieldBoxesScript(ref),
+        returnByValue: true,
+      });
+      const said = parseFieldBoxes((result['result'] as { value?: unknown } | undefined)?.value);
+      if (said === undefined) {
+        throw new AdapterError(KIND, `欄の枠を読めなかった: ${JSON.stringify(ref)}`);
+      }
+      return said;
+    },
+
+    async screenshot(options?: ScreenshotOptions): Promise<Screenshot> {
       ensureOpen();
       /**
        * **webp で受け取る**（2026-09-11）。CDP がそのまま出せるので、
        * 変換の道具が要らない。**証跡はケースごとに積むので、小ささが効く。**
+       * 塗るとき（伏せる欄がある）だけ png —— webp は自前で塗れない。
        */
-      const result = await cdp.send('Page.captureScreenshot', { format: 'webp' });
+      const format = options?.format === 'png' ? 'png' : 'webp';
+      const result = await cdp.send('Page.captureScreenshot', { format });
       const data = result['data'];
       if (typeof data !== 'string' || data === '') {
         throw new AdapterError(KIND, 'ブラウザの画面を撮れなかった（空が返った）');
       }
       return {
-        format: 'webp',
+        format,
         bytes: new Uint8Array(Buffer.from(data, 'base64')),
         capturedAt: now().toISOString(),
       };

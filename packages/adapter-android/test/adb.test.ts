@@ -4,6 +4,7 @@ import {
   boundsCenter,
   escapeInputText,
   findElementCenter,
+  findFieldBounds,
   focusedField,
   inputCommands,
   keycode,
@@ -444,5 +445,53 @@ describe('secureWindowPackage — 撮影を禁じている見えている窓', (
   it('無ければ undefined', () => {
     expect(secureWindowPackage(block('com.example.app', 'LAYOUT_IN_SCREEN', true))).toBeUndefined();
     expect(secureWindowPackage('')).toBeUndefined();
+  });
+});
+
+/**
+ * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。名札だけ塗っても値は隠れないので、続く入力欄も枠に入れる。
+ */
+describe('findFieldBounds', () => {
+  const FORM = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" content-desc="" bounds="[0,0][1080,2220]">
+    <node index="0" text="氏名" resource-id="com.example:id/name_label" class="android.widget.TextView" content-desc="" bounds="[40,300][300,360]" />
+    <node index="1" text="山田 太郎" resource-id="com.example:id/name" class="android.widget.EditText" content-desc="" bounds="[40,360][1040,460]" />
+    <node index="2" text="メール" resource-id="com.example:id/mail_label" class="android.widget.TextView" content-desc="" bounds="[40,500][300,560]" />
+    <node index="3" text="" resource-id="com.example:id/mail" class="android.widget.EditText" content-desc="メールアドレス" bounds="[40,560][1040,660]" />
+    <node index="4" text="保存" resource-id="com.example:id/save" class="android.widget.Button" content-desc="" bounds="[40,700][1040,800]" />
+  </node>
+</hierarchy>`;
+
+  it('名札に当たったら、名札と、そのあとに続く入力欄の両方を返す', () => {
+    expect(findFieldBounds(FORM, '氏名')).toEqual([
+      { x: 40, y: 300, width: 260, height: 60 },
+      { x: 40, y: 360, width: 1000, height: 100 },
+    ]);
+  });
+
+  it('入力欄そのものに当たったら、その枠だけ（次の欄まで塗らない）', () => {
+    expect(findFieldBounds(FORM, 'メールアドレス')).toEqual([
+      { x: 40, y: 560, width: 1000, height: 100 },
+    ]);
+    expect(findFieldBounds(FORM, 'com.example:id/name')).toEqual([
+      { x: 40, y: 360, width: 1000, height: 100 },
+    ]);
+  });
+
+  it('画面に無ければ空（秘密は写っていない）', () => {
+    expect(findFieldBounds(FORM, '電話番号')).toEqual([]);
+    expect(findFieldBounds(FORM, '')).toEqual([]);
+  });
+
+  it('同じ枠は 1 つに数える', () => {
+    const twice = FORM.replace(
+      'content-desc="" bounds="[40,360]',
+      'content-desc="氏名" bounds="[40,360]',
+    );
+    expect(findFieldBounds(twice, '氏名')).toEqual([
+      { x: 40, y: 300, width: 260, height: 60 },
+      { x: 40, y: 360, width: 1000, height: 100 },
+    ]);
   });
 });

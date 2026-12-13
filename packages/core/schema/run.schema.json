@@ -545,6 +545,27 @@
           "description": "撮れなかった理由。state が failed / unsupported のときに要る。",
           "type": "string",
           "minLength": 1
+        },
+        "masked": {
+          "description": "黒く塗った欄（シートの「# 伏せる:」）。絵の画素の座標。伏せる欄のあるシートでは 0 個でも付く。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "x", "y", "width", "height"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "notOnScreen": {
+          "description": "伏せると書かれたのに、この画面には無かった欄の名前。",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
         }
       },
       "allOf": [

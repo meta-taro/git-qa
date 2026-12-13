@@ -14,11 +14,13 @@ import type {
   TargetAdapter,
   TargetBuild,
   TargetSession,
+  FieldBoxes,
 } from '@git-qa/core';
 
 import type { AdbDevice } from './adb.js';
 import {
   findElementCenter,
+  findFieldBounds,
   focusedField,
   clearFieldCommands,
   coveredBy,
@@ -754,6 +756,16 @@ function createSession(deps: SessionDeps): TargetSession {
       const secure = secureWindowPackage(new TextDecoder().decode(windows));
       if (secure === undefined) return undefined;
       return `アプリ（${secure}）がこの画面の撮影を禁じている（FLAG_SECURE）ので、映像は黒いまま。端末の窓を見て判定してください`;
+    },
+
+    /**
+     * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。uiautomator の bounds は端末の画素で、
+     * `screencap` の絵とそのまま合う（換算なし）。名札の次の入力欄も入れる（`findFieldBounds`）。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const boxes = findFieldBounds(await dumpHierarchy(), ref);
+      return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
     },
 
     async observe(): Promise<Observation> {

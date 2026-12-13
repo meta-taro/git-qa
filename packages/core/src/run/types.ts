@@ -117,10 +117,29 @@ export interface Target {
  * 失敗したのかが読めること**が大事で、そこは静止画でも同じ。
  */
 export type CaseScreenshot =
-  | { state: 'saved'; file: string }
+  | {
+      state: 'saved';
+      file: string;
+      /**
+       * **黒く塗った欄**（2026-12-13・`# 伏せる:`）。絵の画素の座標。
+       * 伏せる欄のあるシートでは必ず付く（0 個でも）—— 無いと「伏せていない絵」と区別が付かない。
+       */
+      masked?: MaskedBox[];
+      /** 伏せると書かれたのに、この画面には無かった欄。秘密は写っていない。 */
+      notOnScreen?: string[];
+    }
   | { state: 'not_requested' }
   | { state: 'failed'; reason: string }
   | { state: 'unsupported'; reason: string };
+
+/** 塗った欄 1 つ。欄の名前と、絵の中の枠（画素）。 */
+export interface MaskedBox {
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** 動画が無いとき、録画オフだったのか失敗したのかを区別できるようにする（C11）。 */
 export type CaseRecording =

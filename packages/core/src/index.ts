@@ -80,6 +80,9 @@ export type {
   PointerRef,
   RecordingControl,
   Screenshot,
+  ScreenshotOptions,
+  Box,
+  FieldBoxes,
   TargetAdapter,
   TargetSession,
 } from './adapter/types.js';
@@ -101,6 +104,10 @@ export type { BenchCase, BenchRun, CaseBench, ManualVerdict, RunBench } from './
 // 判定を置く時点の画面（2026-09-11）。
 export { captureCaseShot } from './run/case-shot.js';
 export type { CaptureCaseShotOptions } from './run/case-shot.js';
+
+// 伏せる欄（`# 伏せる:`・2026-12-13）。欄の枠は相手が言い、絵を塗るのは core。
+export { MASK_KEY, sheetMaskedFields } from './run/mask.js';
+export { paintBoxes } from './run/png-paint.js';
 
 // 撮った絵の名乗りと中身を結ぶ（2026-09-11）。
 export { mimeTypeOf } from './adapter/shot-format.js';

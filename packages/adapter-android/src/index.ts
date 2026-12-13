@@ -20,5 +20,13 @@ export {
   screenText,
   secureWindowPackage,
   withSerial,
+  findFieldBounds,
 } from './adb.js';
-export type { AdbDevice, KeyboardFrame, Point, ResolvedAction, Wakefulness } from './adb.js';
+export type {
+  AdbDevice,
+  Bounds,
+  KeyboardFrame,
+  Point,
+  ResolvedAction,
+  Wakefulness,
+} from './adb.js';

@@ -190,6 +190,62 @@ export function findElementCenter(xml: string, ref: string): Point | undefined {
  * だから `findElementCenter` が当てにいく属性と**同じものだけ**を並べ、
  * **場所が取れないものは並べない**（列挙できても押せないなら、嘘になる）。
  */
+/** 絵の中の枠（画素）。core の `Box` と同じ形。 */
+export interface Bounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function parseBounds(bounds: string): Bounds | undefined {
+  const m = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(bounds.trim());
+  if (m === null) return undefined;
+  const [x1, y1, x2, y2] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}
+
+/**
+ * **その名前の欄が、画面のどこに在るか**（2026-12-13・`# 伏せる:`）。
+ *
+ * 名前（text / content-desc / resource-id）が一致したノードの枠を全部返す。
+ * 一致したのが入力欄でなければ（名札だけなら）、**そのあとに続く最初の入力欄（EditText）も枠に入れる**
+ * —— 名札だけ塗っても、値は隠れない。uiautomator の bounds は端末の画素なので、screencap の絵とそのまま合う。
+ * 無ければ空（画面にその名前が無い＝秘密は写っていない）。
+ */
+export function findFieldBounds(xml: string, ref: string): Bounds[] {
+  if (ref === '') return [];
+  const nodes = xml.match(/<node\b[^>]*\/?>/g) ?? [];
+  const found: Bounds[] = [];
+  const push = (bounds: Bounds | undefined): void => {
+    if (bounds === undefined || bounds.width <= 0 || bounds.height <= 0) return;
+    if (
+      found.some(
+        (b) =>
+          b.x === bounds.x &&
+          b.y === bounds.y &&
+          b.width === bounds.width &&
+          b.height === bounds.height,
+      )
+    )
+      return;
+    found.push(bounds);
+  };
+  const isField = (node: string): boolean =>
+    /EditText|AutoCompleteTextView/.test(ATTR(node, 'class'));
+  nodes.forEach((node, index) => {
+    const hit = ['text', 'content-desc', 'resource-id'].some(
+      (name) => unescapeXml(ATTR(node, name)) === ref,
+    );
+    if (!hit) return;
+    push(parseBounds(ATTR(node, 'bounds')));
+    if (isField(node)) return;
+    const field = nodes.slice(index + 1).find(isField);
+    if (field !== undefined) push(parseBounds(ATTR(field, 'bounds')));
+  });
+  return found;
+}
+
 export function listElementNames(xml: string): string[] {
   const found: string[] = [];
   for (const node of xml.match(/<node\b[^>]*\/?>/g) ?? []) {

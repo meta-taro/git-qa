@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   disabledElementMessage,
+  fieldBoxesScript,
   findElementScript,
   foundDisabledOnly,
   missingElementMessage,
+  parseFieldBoxes,
   parseFoundPoint,
 } from '../src/find.js';
 
@@ -272,5 +274,44 @@ describe('findElementScript — 種類で絞る', () => {
 
   it('種類を渡さなければ、絞らない', () => {
     expect(findElementScript('開く')).toContain('const kind = null');
+  });
+});
+
+/**
+ * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。名札だけ塗っても値は隠れないので、名札が指す入力欄も枠に入れる。
+ */
+describe('fieldBoxesScript', () => {
+  it('探す文字をそのまま埋め込まない', () => {
+    expect(fieldBoxesScript('ev"il')).toContain(JSON.stringify('ev"il'));
+    expect(fieldBoxesScript('ev"il')).not.toContain('"ev"il"');
+  });
+
+  it('絵の画素で返す（CSS 画素に devicePixelRatio を掛ける）・名札が指す入力欄も入れる', () => {
+    const script = fieldBoxesScript('氏名');
+    expect(script).toContain('devicePixelRatio');
+    expect(script).toContain('.control');
+    expect(script).toContain('htmlFor');
+    // 見えているものだけ
+    expect(script).toContain('visibility');
+  });
+});
+
+describe('parseFieldBoxes', () => {
+  it('枠の並びを読む', () => {
+    expect(parseFieldBoxes({ boxes: [{ x: 1, y: 2, width: 3, height: 4 }] })).toEqual({
+      state: 'found',
+      boxes: [{ x: 1, y: 2, width: 3, height: 4 }],
+    });
+  });
+
+  it('無ければ absent', () => {
+    expect(parseFieldBoxes({ absent: true })).toEqual({ state: 'absent' });
+  });
+
+  /** 形が違えば「無い」ではなく「読めない」—— 無いと言うと、伏せずに残す側へ倒れる。 */
+  it('形が違えば読めない（absent にしない）', () => {
+    expect(parseFieldBoxes(null)).toBeUndefined();
+    expect(parseFieldBoxes({ boxes: [] })).toBeUndefined();
+    expect(parseFieldBoxes({ boxes: [{ x: 'a' }] })).toBeUndefined();
   });
 });

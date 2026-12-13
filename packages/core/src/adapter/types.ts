@@ -102,7 +102,21 @@ export interface TargetSession {
    */
   locate?(ref: string): Promise<boolean>;
   observe(): Promise<Observation>;
-  screenshot(): Promise<Screenshot>;
+  /**
+   * 判定を置く時点の絵。`options.format` が `'png'` なら、**塗れる形で**撮る
+   * （伏せる欄があるとき・2026-12-13）。言われなければ、相手が出しやすい形でよい（ブラウザは webp）。
+   */
+  screenshot(options?: ScreenshotOptions): Promise<Screenshot>;
+  /**
+   * **その名前の欄が、絵のどこに在るか**（2026-12-13・伏せる）。
+   *
+   * `# 伏せる: 氏名` と書かれた欄を、残る絵で黒く塗るために要る。座標は**絵の画素**で言う
+   * （CSS 画素や論理座標との換算は、絵を撮る相手が自分で済ませる）。
+   * 欄の名札だけでなく、**その欄の値が入る所**（入力欄）も枠に入れる —— 名札だけ塗っても値は隠れない。
+   * 画面にその名前が無ければ `absent`（秘密は写っていない）。
+   * **持たない相手には伏せる欄のある絵を残させない**（core が断る）。
+   */
+  fieldBoxes?(ref: string): Promise<FieldBoxes>;
   /**
    * **相手が走行中に入れ替わっていないかを測る指紋**（外部レビュー meta-taro/git-qa#3）。
    *
@@ -197,6 +211,23 @@ export interface Observation {
    */
   readonly raw: unknown;
 }
+
+export interface ScreenshotOptions {
+  /** 塗るので png で。省けば相手の出しやすい形。 */
+  readonly format?: 'png';
+}
+
+/** 絵の中の枠（画素）。 */
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 欄の枠の返り。**見つかったのに枠が 0 個、は無い**（無ければ absent と言う）。 */
+export type FieldBoxes =
+  { readonly state: 'found'; readonly boxes: readonly Box[] } | { readonly state: 'absent' };
 
 export interface Screenshot {
   /**

@@ -23,11 +23,13 @@ export { listWebElements, readWebScreenText, readWebPageSource } from './screen-
 export type { WebObservation } from './screen-text.js';
 export {
   disabledElementMessage,
+  fieldBoxesScript,
   findElementScript,
   foundDisabledOnly,
   listElementsScript,
   missingElementMessage,
   parseElementNames,
+  parseFieldBoxes,
   parseFoundPoint,
   parseViewport,
   viewportScript,

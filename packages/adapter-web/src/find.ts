@@ -1,4 +1,4 @@
-import type { ElementKind } from '@git-qa/core';
+import type { ElementKind, Box, FieldBoxes } from '@git-qa/core';
 
 /**
  * 画面の文字から、触る場所を決める（Issue 015）。
@@ -334,4 +334,80 @@ export function parseViewport(value: unknown): { width: number; height: number }
   if (!Number.isFinite(size.width) || !Number.isFinite(size.height)) return undefined;
   if (size.width <= 0 || size.height <= 0) return undefined;
   return { width: Math.round(size.width), height: Math.round(size.height) };
+}
+
+/**
+ * **その名前の欄が、絵のどこに在るか**（2026-12-13・`# 伏せる:`）。
+ *
+ * 名乗り（aria-label / placeholder / title）か読める文字が**そのまま一致**する、見えている要素を全部集める。
+ * 名札（`<label>`）に当たったら、**その名札が指す入力欄**も枠に入れる —— 名札だけ塗っても値は隠れない。
+ * 入力欄でない要素に当たって指す欄が無ければ、**文書の順で次に来る入力欄**を 1 つ入れる。
+ *
+ * 枠は **絵の画素**で返す（`getBoundingClientRect` は CSS 画素なので `devicePixelRatio` を掛ける。
+ * `Page.captureScreenshot` は端末の画素で出る）。
+ */
+export function fieldBoxesScript(ref: string): string {
+  const want = JSON.stringify(ref);
+  return `(() => {
+  const want = ${want};
+  const ratio = window.devicePixelRatio || 1;
+  const visible = (el) => {
+    const box = el.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== 'hidden' && style.opacity !== '0';
+  };
+  const isField = (el) => {
+    const tag = el.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+  };
+  const rect = (el) => {
+    const box = el.getBoundingClientRect();
+    return { x: box.left * ratio, y: box.top * ratio, width: box.width * ratio, height: box.height * ratio };
+  };
+  const fields = Array.from(document.querySelectorAll('input, textarea, select, [contenteditable="true"]')).filter(visible);
+  const boxes = [];
+  const seen = new Set();
+  const push = (el) => {
+    if (!el || seen.has(el) || !visible(el)) return;
+    seen.add(el);
+    boxes.push(rect(el));
+  };
+  for (const el of document.querySelectorAll('*')) {
+    if (!visible(el)) continue;
+    const labels = [el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('title')]
+      .filter((v) => typeof v === 'string').map((v) => v.trim());
+    const text = (el.children.length === 0 ? (el.innerText || el.textContent || '') : '').trim();
+    if (!labels.includes(want) && text !== want) continue;
+    push(el);
+    if (isField(el)) continue;
+    const control = el.control || (el.htmlFor ? document.getElementById(el.htmlFor) : null);
+    if (control) { push(control); continue; }
+    const next = fields.find((f) => el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
+    push(next);
+  }
+  return boxes.length === 0 ? { absent: true } : { boxes };
+})()`;
+}
+
+/** 枠の返りを読む。**形が違えば「無い」ではなく「読めない」**（undefined）—— 無いと言うと、伏せずに残す側へ倒れる。 */
+export function parseFieldBoxes(value: unknown): FieldBoxes | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if ((value as { absent?: unknown }).absent === true) return { state: 'absent' };
+  const list = (value as { boxes?: unknown }).boxes;
+  if (!Array.isArray(list) || list.length === 0) return undefined;
+  const boxes: Box[] = [];
+  for (const item of list as unknown[]) {
+    if (typeof item !== 'object' || item === null) return undefined;
+    const b = item as Record<string, unknown>;
+    const numbers = [b['x'], b['y'], b['width'], b['height']];
+    if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n))) return undefined;
+    boxes.push({
+      x: b['x'] as number,
+      y: b['y'] as number,
+      width: b['width'] as number,
+      height: b['height'] as number,
+    });
+  }
+  return { state: 'found', boxes };
 }

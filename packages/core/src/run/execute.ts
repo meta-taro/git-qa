@@ -1,6 +1,7 @@
 import type { RecordingControl, TargetAdapter, TargetSession } from '../adapter/types.js';
 import type { ImageTools } from '../adapter/to-webp.js';
 import { captureCaseShot } from './case-shot.js';
+import { sheetMaskedFields } from './mask.js';
 import { saveRunProgress } from './save-progress.js';
 import { compareFingerprint } from './target-check.js';
 import { captureCaseUrl } from './case-url.js';
@@ -244,8 +245,14 @@ async function runOneCase(
   };
 
   const startedAt = now().toISOString();
+  /**
+   * **伏せる欄のあるシートは、動画を残さない**（2026-12-13・`# 伏せる:`）。
+   * 絵は塗れるが、動画は塗れない。塗れない証跡を残すと、伏せたつもりの値が残る。
+   */
+  const masks = sheetMaskedFields(options.sheet.meta);
   const recorder = options.recording ?? session.recording;
-  if (recorder.requested) {
+  const recordable = masks.length === 0;
+  if (recordable && recorder.requested) {
     await recorder.start(subject.no);
   }
 
@@ -258,7 +265,9 @@ async function runOneCase(
   }
 
   // 録画はケースの操作までで閉じる。人が考えている時間は動画に入れない。
-  const recording = await stopRecording(recorder);
+  const recording: CaseRecording = recordable
+    ? await stopRecording(recorder)
+    : { state: 'unsupported', reason: '伏せる欄が在るので動画は残さない（動画は塗れない）' };
 
   /**
    * **判定を置く時点の画面を残す**（2026-09-11）。
@@ -272,6 +281,7 @@ async function runOneCase(
     ...(options.imageTools === undefined ? {} : { tools: options.imageTools }),
     runId: options.runId,
     caseNo: subject.no,
+    ...(masks.length === 0 ? {} : { masks }),
   });
   /**
    * **判定した時点の URL**（#40）。絵と同じ時点で聞く。
