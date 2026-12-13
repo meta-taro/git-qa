@@ -350,3 +350,25 @@ describe('SessionState — 触ったのに届かなかった理由', () => {
     ).toBeUndefined();
   });
 });
+
+/**
+ * **黒いまま流れている理由**（FLAG_SECURE・2026-12-09）。
+ * 実行器は載せていたのに、ここで写していなかったので画面に出なかった（2026-12-13・エミュレータで実測）。
+ */
+describe('parseSessionState — 黒いまま流れている理由', () => {
+  const base = { runId: 'r', phase: 'waiting', cases: [] };
+
+  it('理由を持てる（人は黒い枠の前で止まる）', () => {
+    expect(parseSessionState({ ...base, liveBlocked: '撮影を禁じている' })).toMatchObject({
+      liveBlocked: '撮影を禁じている',
+    });
+  });
+
+  it('文字列でなければ受け取らない', () => {
+    expect(parseSessionState({ ...base, liveBlocked: 5 })).toBeUndefined();
+  });
+
+  it('無ければ付けない（映せたら消える）', () => {
+    expect(parseSessionState(base)).not.toHaveProperty('liveBlocked');
+  });
+});

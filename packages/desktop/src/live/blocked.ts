@@ -28,6 +28,14 @@ export function showLiveBlocked(root: HTMLElement, message: string | undefined):
   said.className = 'live-blocked';
   said.textContent = message;
   // 映像のすぐ下。**届かなかった理由や案内より上** —— 黒い枠を見ている目のいちばん近くに。
+  //
+  // **枠の直後に差す**（2026-12-13・エミュレータで実測）。列の末尾に足すと、文字を打ち込む帯の下
+  // ＝画面の外（流した先）に出て、人は黒い枠を見たまま理由に気づけなかった。
+  const stage = column.querySelector<HTMLElement>('.live-stage');
+  if (stage !== null) {
+    stage.after(said);
+    return;
+  }
   const below =
     column.querySelector<HTMLElement>('.live-input-error') ??
     column.querySelector<HTMLElement>('.live-note');

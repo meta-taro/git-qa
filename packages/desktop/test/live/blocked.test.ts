@@ -48,6 +48,22 @@ describe('showLiveBlocked', () => {
     expect(root.querySelector('.live-blocked')?.textContent).toContain('い');
   });
 
+  /**
+   * **枠の直後に差す**（2026-12-13・エミュレータで実測）。列の末尾に足すと、文字を打ち込む帯の下
+   * ＝画面の外（流した先）に出て、人は黒い枠を見たまま理由に気づけなかった（状態には載っていた）。
+   */
+  it('文字を打ち込む帯より上、映像の枠の直後に置く', () => {
+    const typing = root.ownerDocument.createElement('form');
+    typing.className = 'typing';
+    root.querySelector(`[data-column-id="${MAIN_COLUMN_ID}"]`)?.append(typing);
+
+    showLiveBlocked(root, '撮影を禁じている');
+
+    const stage = root.querySelector('.live-stage');
+    expect(stage?.nextElementSibling?.classList.contains('live-blocked')).toBe(true);
+    expect(typing.previousElementSibling?.classList.contains('live-blocked')).toBe(true);
+  });
+
   it('案内より上に置く（黒い枠を見ている目のいちばん近く）', () => {
     const note = root.ownerDocument.createElement('p');
     note.className = 'live-note';

@@ -406,6 +406,11 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
   const inputError = raw['inputError'];
   if (inputError !== undefined && typeof inputError !== 'string') return undefined;
 
+  // **黒いまま流れている理由**（FLAG_SECURE・2026-12-09）。実行器は載せていたのに、ここで写していなかった
+  // ので画面に出なかった（2026-12-13・エミュレータで実測）。
+  const liveBlocked = raw['liveBlocked'];
+  if (liveBlocked !== undefined && typeof liveBlocked !== 'string') return undefined;
+
   // **形が違えば、状態ごと捨てる。**当て推量で別の場所を指すと、人を誤らせる。
   let pointing: Pointing | undefined;
   if (raw['pointing'] !== undefined) {
@@ -433,6 +438,7 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
     ...(sheetPath === undefined ? {} : { sheetPath }),
     ...(liveError === undefined ? {} : { liveError }),
     ...(inputError === undefined ? {} : { inputError }),
+    ...(liveBlocked === undefined ? {} : { liveBlocked }),
     ...(pointing === undefined ? {} : { pointing }),
     ...(watch === undefined ? {} : { watch }),
     cases,
