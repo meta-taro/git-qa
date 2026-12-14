@@ -19,6 +19,11 @@ export interface PlannedAction {
    * 走らせる側は相手の報告（打ったあとの値を言う相手がいる）を足跡に書かない。
    */
   readonly secret?: true;
+  /**
+   * **押す先を、押す直前に画面の文字から決める**（2026-12-14・束 C）。`「テスト」で始まるボタンを押す`。
+   * この頭で始まる行が画面に 1 つだけ在れば、その行の文字を `ref` にして押す。無い・2 つ以上なら止まる。
+   */
+  readonly prefix?: string;
 }
 
 /**
@@ -121,6 +126,14 @@ const KIND_WORDS: Readonly<Record<string, ElementKind>> = {
   チェックボックス: 'checkbox',
   セル: 'cell',
 };
+
+/**
+ * **頭の文字で押す先を絞る**（2026-12-14・束 C）。`「テスト用」で始まるボタンを押す` / `「山田」で始まる行をタップする`。
+ * 同じ語がボタンと行の両方に在る・名前の後ろが日付や番号で毎回変わる、というときの書き方。
+ * 種類の語（ボタン等）は #42 と同じで、名乗る相手でだけ効く。行・項目・もの・文字・名前は絞らない語。
+ */
+const PREFIX_TAP =
+  /^「(?<prefix>[^」]+)」で始まる(?<kind>ボタン|リンク|メニュー|タブ|チェックボックス|セル|行|項目|もの|文字|名前)?を(?:(?:タップ|クリック)する?|押(?:す|下する))$/;
 
 /** `「X」をダブルクリックする` / `「X」セルをダブルクリックする`（#42）。**鉤括弧が要る。** */
 const DOUBLE_TAP =
@@ -348,6 +361,9 @@ function planOneStep(
       reason: `何が見えたら止まるかを鉤括弧で囲んでください（例: 「${what}」が見えるまで送る）`,
     };
   }
+
+  const prefixed = PREFIX_TAP.exec(text);
+  if (prefixed?.groups) return planPrefixTap(text, prefixed.groups, can.elementKinds);
 
   const kinded = TAP_KIND.exec(text);
   if (kinded?.groups) return planKindTap(text, kinded.groups, can.elementKinds);
@@ -858,6 +874,65 @@ function planKindTap(
     };
   }
   return { kind: 'action', text, action: { kind: 'tap', target: { at: 'element', ref, kind } } };
+}
+
+/**
+ * **頭の文字で押す**（束 C）。押す先の文字は押す直前に画面から決めるので、ここでは `prefix` を持たせて
+ * `ref` は空のまま返す（`resolvePrefix` が埋める）。種類の語は #42 と同じ扱い。
+ */
+function planPrefixTap(
+  text: string,
+  groups: Record<string, string | undefined>,
+  elementKinds: boolean,
+): PlannedStep {
+  const prefix = (groups['prefix'] ?? '').trim();
+  const word = groups['kind'] ?? '';
+  const kind = KIND_WORDS[word];
+  if (kind !== undefined && !elementKinds) {
+    return {
+      kind: 'hold',
+      text,
+      reason:
+        `この相手は種類（${word}）で絞れない。` +
+        `名前の頭だけで探すなら「${prefix}」で始まるものを押す、と書いてください`,
+    };
+  }
+  return {
+    kind: 'action',
+    text,
+    prefix,
+    action: {
+      kind: 'tap',
+      target: { at: 'element', ref: '', ...(kind === undefined ? {} : { kind }) },
+    },
+  };
+}
+
+/**
+ * **画面の文字から、その頭で始まる 1 行を決める**（束 C）。
+ *
+ * 行は画面の文字の 1 行（部品の名前・読めた文字）。**1 つに決まるときだけ押す** ——
+ * 無ければ無いと言い、2 つ以上なら候補を並べて人へ渡す（当てずっぽうで押さない）。
+ */
+export function resolvePrefix(
+  screenText: string,
+  prefix: string,
+): { readonly ref: string } | { readonly error: string } {
+  if (prefix === '') return { error: '頭の文字が空' };
+  const lines = screenText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith(prefix));
+  const distinct = [...new Set(lines)];
+  if (distinct.length === 1) return { ref: distinct[0] as string };
+  if (distinct.length === 0) return { error: `「${prefix}」で始まる文字が画面に無い` };
+  const shown = distinct.slice(0, 5).map((one) => `「${one}」`);
+  const more = distinct.length > 5 ? ` ほか ${String(distinct.length - 5)} 件` : '';
+  return {
+    error:
+      `「${prefix}」で始まる文字が画面に ${String(distinct.length)} つあり、どれを押すか決められない: ` +
+      `${shown.join('・')}${more}。頭をもう少し長く書いてください`,
+  };
 }
 
 /** 相手が名乗った、押し方の能力（#42）。 */

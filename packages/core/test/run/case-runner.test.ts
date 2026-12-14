@@ -1029,3 +1029,57 @@ describe('createSheetCaseRunner — 数で比べる', () => {
     expect(verdict.note).toContain('「N 件」の形の文字が現れなかった');
   });
 });
+
+/** **頭の文字で押す先を決める**（2026-12-14・束 C）。押す直前の画面の文字から 1 行に決めて押す。 */
+describe('createSheetCaseRunner — 「X」で始まる…を押す', () => {
+  const spyOn = (session: TargetSession, acted: unknown[]): TargetSession => ({
+    ...session,
+    act: (action) => {
+      acted.push(action);
+      return Promise.resolve();
+    },
+    get isClosed() {
+      return session.isClosed;
+    },
+  });
+
+  it('画面にその頭の行が 1 つなら、その文字で押し、足跡に残す', async () => {
+    const { session } = await connect();
+    const acted: unknown[] = [];
+    const notes: string[] = [];
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('一覧\nテスト用 2026-12-14\n保存'),
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+    const verdict = await run({
+      ...context(
+        spyOn(session, acted),
+        { [STEPS_COLUMN]: '1. 「テスト用」で始まる行をタップする', [EXPECTATION_COLUMN]: '' },
+        [],
+      ),
+      note: (said: string) => notes.push(said),
+    });
+    expect(acted).toEqual([{ kind: 'tap', target: { at: 'element', ref: 'テスト用 2026-12-14' } }]);
+    expect(notes.some((n) => n.includes('「テスト用」で始まる「テスト用 2026-12-14」'))).toBe(true);
+    expect(verdict.aiResult).toBe('BLOCKED');
+  });
+
+  it('無ければ押さずに止まる', async () => {
+    const { session } = await connect();
+    const acted: unknown[] = [];
+    const run = createSheetCaseRunner({
+      readScreenText: () => Promise.resolve('一覧\n保存'),
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+    const verdict = await run(
+      context(
+        spyOn(session, acted),
+        { [STEPS_COLUMN]: '1. 「テスト用」で始まる行をタップする', [EXPECTATION_COLUMN]: '' },
+        [],
+      ),
+    );
+    expect(acted).toEqual([]);
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('「テスト用」で始まる文字が画面に無い');
+  });
+});

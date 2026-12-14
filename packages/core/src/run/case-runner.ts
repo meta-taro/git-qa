@@ -1,4 +1,4 @@
-import type { TargetSession } from '../adapter/types.js';
+import type { Action, TargetSession } from '../adapter/types.js';
 import type { TestSpecSheet } from '../tsv/types.js';
 import type { AiResult } from './types.js';
 import type { CaseContext, CaseVerdict } from './execute.js';
@@ -13,6 +13,7 @@ import {
   planExpectation,
   planSteps,
   readNumber,
+  resolvePrefix,
   settlesExpectation,
   type NumberOp,
 } from './steps.js';
@@ -205,7 +206,11 @@ async function actAll(
           }),
         );
       } else {
-        const report = await ctx.session.act(step.action);
+        const action = await withPrefixResolved(step, ctx, options);
+        if (step.prefix !== undefined && action.kind === 'tap' && action.target.at === 'element') {
+          ctx.note?.(`「${step.prefix}」で始まる「${action.target.ref}」を押す先にした`);
+        }
+        const report = await ctx.session.act(action);
         // **何をどう押したか**を足跡へ（#42）。言えない相手は何も返さない。
         // **外から入れた値は、相手の報告ごと伏せる**（打ったあとの値を言う相手がいる・C113）。
         if (step.secret === true) ctx.note?.('値は外から入れた（証跡には書かない）');
@@ -218,6 +223,24 @@ async function actAll(
     await guard.remember(ctx.session);
   }
   return undefined;
+}
+
+/**
+ * **頭の文字で押す先を、押す直前に決める**（束 C）。いまの画面の文字から、その頭で始まる 1 行を探す。
+ * 決まらなければ投げる（`actAll` が「止まった」として人へ渡す）。
+ */
+async function withPrefixResolved(
+  step: PlannedAction,
+  ctx: CaseContext,
+  options: SheetCaseRunnerOptions,
+): Promise<Action> {
+  if (step.prefix === undefined) return step.action;
+  const action = step.action;
+  if (action.kind !== 'tap' || action.target.at !== 'element') return action;
+  const text = await options.readScreenText(ctx.session);
+  const found = resolvePrefix(text, step.prefix);
+  if ('error' in found) throw new Error(found.error);
+  return { kind: 'tap', target: { ...action.target, ref: found.ref } };
 }
 
 export function createSheetCaseRunner(

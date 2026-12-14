@@ -49,6 +49,7 @@ export {
   planExpectation,
   planSteps,
   readNumber,
+  resolvePrefix,
   settlesExpectation,
 } from './run/steps.js';
 export type {
