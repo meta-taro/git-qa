@@ -19,10 +19,16 @@ import { WORKSPACE_FILE } from '@git-qa/core';
  * **既にある印は上書きしない** —— 中に書いた設定を黙って消さない。
  */
 
-/** ワークスペースの印の中身。**これ自体が設定の置き場**になる（いまは名前だけ）。 */
+/** ワークスペースの印の中身。**これ自体が設定の置き場**になる。 */
 export interface WorkspaceMarker {
   readonly schemaVersion: 'git-qa/workspace/v1';
   readonly title: string;
+  /**
+   * 証跡（`runs/`）を置く場所（2026-12-14）。省けばこの印の隣の `runs/`。
+   * 相対なら印の在るフォルダから、絶対ならそのまま、`~/` は家から。
+   * 映像と絵を git の外へ置きたいときに人が書く（`ws:init` は書かない）。
+   */
+  readonly runs?: string;
 }
 
 export async function initWorkspace(dir: string, title?: string): Promise<string> {

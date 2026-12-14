@@ -1,4 +1,6 @@
-import { dirname, isAbsolute, join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 /**
  * **試験 1 本を、1 つのフォルダにまとめる**（2026-09-12・人の指示）。
@@ -51,8 +53,53 @@ export function findWorkspace(
 }
 
 /** 証跡の置き場。**シートと同じフォルダの下**に置く（まとめて渡せるように）。 */
-export function runsRootIn(workspace: string): string {
-  return join(workspace, 'runs');
+/** 印の中身を読む役。**無ければ `undefined`**（印の無い家は無いので、ふつうは在る）。検査では差し替える。 */
+export type MarkerReader = (path: string) => string | undefined;
+
+const readMarker: MarkerReader = (path) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    // 印が消えていた・読めない → 既定の runs/ へ（置き場の指定が無いのと同じ）。
+    return undefined;
+  }
+};
+
+/**
+ * 証跡の置き場。**既定はワークスペースの `runs/`。**
+ *
+ * **印（`git-qa.json`）の `runs` で、別の場所にできる**（2026-12-14・12 月の改善案）。
+ * 映像と絵は大きく、試験のフォルダを git で管理する人は証跡を git の外へ置きたい。
+ * 相対なら印の在るフォルダから、絶対ならそのまま、`~/` は家から。
+ *
+ * ```json
+ * { "schemaVersion": "git-qa/workspace/v1", "title": "…", "runs": "../git-qa-runs/この試験" }
+ * ```
+ *
+ * **書き間違いは黙って既定に倒さない**（人は「指定した所」に証跡を探しに行く）。
+ * 印が JSON として読めない・`runs` が文字でない・空なら、理由を言って止まる。
+ */
+export function runsRootIn(workspace: string, read: MarkerReader = readMarker): string {
+  const marker = join(workspace, WORKSPACE_FILE);
+  const text = read(marker);
+  if (text === undefined) return join(workspace, 'runs');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error: unknown) {
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(`試験の印が JSON として読めない: ${marker}（${why}）`);
+  }
+  const runs =
+    typeof parsed === 'object' && parsed !== null ? (parsed as { runs?: unknown }).runs : undefined;
+  if (runs === undefined) return join(workspace, 'runs');
+  if (typeof runs !== 'string' || runs.trim() === '') {
+    throw new Error(
+      `試験の印の "runs" は、証跡を置くフォルダの場所（文字）で書く: ${marker}（例 "../git-qa-runs"）`,
+    );
+  }
+  if (runs === '~' || runs.startsWith('~/')) return resolve(homedir(), runs.slice(2));
+  return isAbsolute(runs) ? resolve(runs) : resolve(workspace, runs);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -69,8 +70,44 @@ describe('findWorkspace', () => {
 });
 
 describe('runsRootIn', () => {
+  /** 印の中身を、検査から渡す。 */
+  const marker = (body: string | undefined) => (): string | undefined => body;
+
   it('証跡はワークスペースの runs/ に置く', () => {
-    expect(runsRootIn(at('/w'))).toBe(join(at('/w'), 'runs'));
+    expect(runsRootIn(at('/w'), marker('{"schemaVersion":"git-qa/workspace/v1"}'))).toBe(
+      join(at('/w'), 'runs'),
+    );
+  });
+
+  it('印が読めなくても既定の runs/（置き場の指定が無いのと同じ）', () => {
+    expect(runsRootIn(at('/w'), marker(undefined))).toBe(join(at('/w'), 'runs'));
+  });
+
+  /**
+   * **印の `runs` で別の場所へ**（2026-12-14・12 月の改善案）。
+   * 映像と絵は大きいので、試験を git で管理する人は証跡を git の外へ置きたい。
+   */
+  it('印の runs が相対なら、印の在るフォルダから数える', () => {
+    expect(runsRootIn(at('/w'), marker('{"runs":"../git-qa-runs/this"}'))).toBe(
+      at('/git-qa-runs/this'),
+    );
+  });
+
+  it('印の runs が絶対なら、そのまま', () => {
+    const abs = at('/var/evidence');
+    expect(runsRootIn(at('/w'), marker(JSON.stringify({ runs: abs })))).toBe(abs);
+  });
+
+  it('印の runs の ~/ は家から', () => {
+    expect(runsRootIn(at('/w'), marker('{"runs":"~/git-qa-runs"}'))).toBe(
+      resolve(homedir(), 'git-qa-runs'),
+    );
+  });
+
+  it('書き間違いは黙って既定に倒さず、理由を言う', () => {
+    expect(() => runsRootIn(at('/w'), marker('{"runs":'))).toThrow(/JSON として読めない/);
+    expect(() => runsRootIn(at('/w'), marker('{"runs":3}'))).toThrow(/証跡を置くフォルダの場所/);
+    expect(() => runsRootIn(at('/w'), marker('{"runs":"  "}'))).toThrow(/証跡を置くフォルダの場所/);
   });
 });
 

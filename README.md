@@ -176,6 +176,11 @@ path it wrote to, so the screenshot and video of each case are one click away.
 Nothing about your machine goes into the evidence: paths are relative to the
 workspace, so the same run reads the same way on anyone's machine.
 
+Videos and screenshots are large. To keep them out of the test's git repository,
+point `runs` in `git-qa.json` somewhere else: relative to the marker's folder,
+absolute, or `~/…` (for example `"runs": "../git-qa-runs/this-test"`). A broken
+value stops the run with the reason instead of silently falling back.
+
 ## Requirements
 
 - **Node 22 or newer** — required. The app starts a runner process **Node managed by fnm / nvm is only on your terminal's PATH** — an app launched from an icon or the Start menu does not see it, so install Node 22+ system-wide (the app tells you when the node it found is too old)
