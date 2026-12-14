@@ -267,10 +267,20 @@ export function fieldBoxesIn(
       return;
     found.push(box);
   };
+  const encloses = (outer: AxElement, inner: AxElement): boolean =>
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height;
   elements.forEach((el, index) => {
     if (el.name !== ref) return;
     push(el);
     if (isField(el)) return;
+    // **名札が欄の中に在る形**（検索欄の虫眼鏡・欄の中の薄い名前）は、その欄そのものを塗る
+    // （2026-12-14・システム設定の検索欄で実測：名札の 25×28 だけ塗れて、打った文字が残った）。
+    const around = elements.filter((other) => isField(other) && encloses(other, el));
+    around.forEach(push);
+    if (around.length > 0) return;
     const field = elements.slice(index + 1).find(isField);
     if (field !== undefined) push(field);
   });

@@ -302,6 +302,21 @@ describe('fieldBoxesIn — 伏せる欄の枠', () => {
     ]);
   });
 
+  /** システム設定の検索欄（2026-12-14 実測）：名札（虫眼鏡）が欄の中に在り、次の欄は無い。 */
+  it('名札が欄の中に在れば、その欄そのものを塗る（あとに続く欄は探さない）', () => {
+    const search = parseElements(
+      [
+        'AXTextField\t検索テキストフィールド\t110\t60\t200\t28',
+        'AXButton\t検索\t113\t61\t25\t26',
+        'AXTextField\t別の欄\t110\t200\t200\t28',
+      ].join('\n'),
+    );
+    expect(fieldBoxesIn(search, '検索', WINDOW, 1)).toEqual([
+      { x: 13, y: 11, width: 25, height: 26 },
+      { x: 10, y: 10, width: 200, height: 28 },
+    ]);
+  });
+
   it('伏せ字の欄・複数行の欄・組み合わせの欄も入力欄と数える', () => {
     const more = parseElements(
       [
