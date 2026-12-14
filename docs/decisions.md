@@ -4361,3 +4361,18 @@ iPhone（iOS 27・WebDriverAgent だけの形）で、`「回線の設定」を�
 
 - 地名で書く（`位置を「東京駅」にする`）：地名から座標を引くには外の口が要り、同じ地名が複数ある。座標で書けば証跡から再現できる。
 
+---
+
+### C128: 長押しを手順で送れるようにする（2026-12-14）
+
+## 決めたこと
+
+- 手順 `「X」を長押しする` / `「X」を N 秒長押しする`（既定 0.8 秒・上限 10 秒）を、`longPress` を名乗る相手にだけ回す。
+- Android は同じ点を `durationMs` かけてなぞる `input swipe`（端末に長押しの命令は無い）。iPhone は WebDriverAgent の W3C actions（pointerDown → pause → pointerUp）。Chrome 系は mousePressed → 待つ → mouseReleased。
+- デスクトップ（mac・Windows）・Firefox・Safari はまだ名乗らず、計画の段で人へ回す。
+
+## 根拠
+
+- 12 月の改善案（iPhone の席）：長押しで出る文脈メニュー・並べ替えの掴みが手順に書けず、その行で人の手に渡っていた。なぞる（swipe）は在ったが、長押しは別の操作（動かさない）。
+- 既定 0.8 秒は、Android（400〜500 ms）・iOS（500 ms）の長押しの成立時間に少し余らせた値。上限は打ち間違いで止まり続けないため。
+

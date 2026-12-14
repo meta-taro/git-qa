@@ -405,6 +405,9 @@ function createSession(deps: SessionDeps): TargetSession {
           KIND,
           'ダブルクリックはまだ送れない（この相手は名乗っていないので、ふつうはここへ来ない）',
         );
+      } else if (action.kind === 'longPress') {
+        // 名乗っていないので、計画の段で人へ回っている。
+        throw new AdapterError(KIND, 'Firefox では長押しをまだ送れない');
       } else if (action.kind === 'geolocation') {
         // 名乗っていないので、計画の段で人へ回っている（Firefox の位置の偽りはまだ持たない）。
         throw new AdapterError(KIND, 'Firefox では位置を偽れない（偽れるのは Chrome 系だけ）');

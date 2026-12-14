@@ -699,9 +699,14 @@ async function dispatch(
     );
   }
 
-  if (action.kind === 'geolocation') {
+  if (action.kind === 'geolocation' || action.kind === 'longPress') {
     // 名乗っていないので、計画の段で人へ回っている。
-    throw new AdapterError(KIND, 'デスクトップアプリでは位置を偽れない');
+    throw new AdapterError(
+      KIND,
+      action.kind === 'geolocation'
+        ? 'デスクトップアプリでは位置を偽れない'
+        : 'デスクトップアプリでは長押しをまだ送れない',
+    );
   }
 
   // swipe。デスクトップではスクロールとして送る（指でなぞる相手ではない）。

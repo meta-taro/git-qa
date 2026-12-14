@@ -1090,3 +1090,33 @@ describe('planSteps — 位置を偽る', () => {
     expect(planned?.kind === 'hold' && planned.reason).toContain('位置を偽れない');
   });
 });
+
+/** **長押し**（2026-12-14・12 月の改善案）。並べ替えの掴み・文脈メニュー・削除の確認に要る。 */
+describe('planSteps — 長押し', () => {
+  it('「X」を長押しする は、長押しとして読む（長さは相手の既定）', () => {
+    const [planned] = planSteps('1. 「写真」を長押しする', { longPress: true });
+    expect(planned?.kind === 'action' && planned.action).toEqual({
+      kind: 'longPress',
+      target: { at: 'element', ref: '写真' },
+    });
+  });
+
+  it('秒を添えれば、その長さで', () => {
+    const [planned] = planSteps('「写真」を 2 秒長押しする', { longPress: true });
+    expect(planned?.kind === 'action' && planned.action).toEqual({
+      kind: 'longPress',
+      target: { at: 'element', ref: '写真' },
+      durationMs: 2000,
+    });
+    expect(planSteps('「写真」を0.5秒ロングタップ', { longPress: true })[0]).toMatchObject({
+      action: { durationMs: 500 },
+    });
+  });
+
+  it('長すぎる・送れない相手は人に回す', () => {
+    const [tooLong] = planSteps('「写真」を 30 秒長押しする', { longPress: true });
+    expect(tooLong?.kind === 'hold' && tooLong.reason).toContain('10 秒まで');
+    const [cannot] = planSteps('「写真」を長押しする');
+    expect(cannot?.kind === 'hold' && cannot.reason).toContain('長押しを送れない');
+  });
+});

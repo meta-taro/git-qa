@@ -32,6 +32,10 @@ const fake = (scale = 3) => {
     },
     texts: () => Promise.resolve(''),
     fieldRects: () => Promise.resolve([]),
+    longPress: (at, ms) => {
+      done.push(`longPress ${String(at.x)},${String(at.y)} ${String(ms)}ms`);
+      return Promise.resolve();
+    },
     windowSize: () => Promise.resolve({ width: 402, height: 874 }),
     navigation: () => Promise.resolve({ width: 402, height: 874 }),
     activeApp: () => Promise.resolve('com.example.app'),
@@ -384,5 +388,27 @@ describe('iosAct — 棒の中の部品', () => {
 
     expect(done).toEqual(['tap 328,822']);
     expect(report.detail).not.toContain('棒');
+  });
+});
+
+/** **長押し**（2026-12-14）。押す所は tap と同じ道（文字から探してポイントへ）。 */
+describe('iosAct — 長押し', () => {
+  it('文字で指した所を、既定の 800 ms 押したまま止める', async () => {
+    const { done, deps } = fake(3);
+    const report = await iosAct(
+      { kind: 'longPress', target: { at: 'element', ref: '一般' } },
+      deps,
+    );
+    expect(done).toEqual(['longPress 100,200 800ms']);
+    expect(report.detail).toContain('800 ms 長押しした');
+  });
+
+  it('長さを言われれば、その長さで', async () => {
+    const { done, deps } = fake(3);
+    await iosAct(
+      { kind: 'longPress', target: { at: 'point', x: 300, y: 600 }, durationMs: 2000 },
+      deps,
+    );
+    expect(done).toEqual(['longPress 100,200 2000ms']);
   });
 });

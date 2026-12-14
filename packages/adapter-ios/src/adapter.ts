@@ -75,6 +75,8 @@ import { encodeFrames, mjpegFrames } from './frames.js';
 /** ホーム画面のアプリ（WDA の activeAppInfo がホームで返す Bundle ID）。 */
 const IOS_HOME_APP = 'com.apple.springboard';
 const KIND = 'ios' as const;
+/** 長押しの既定の長さ。iOS の文脈メニューは 500 ms ほどで開くので、少し余らせる（2026-12-14）。 */
+const DEFAULT_LONG_PRESS_MS = 800;
 
 /**
  * 端末の識別子を、**同じか違うかだけ分かる形**に潰す。
@@ -172,7 +174,14 @@ const BUNDLE_ID = /^[a-zA-Z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+)+$/;
 export function iosCapabilities(canPress: boolean): AdapterCapabilities {
   // 口があれば、打てる・キー（Enter / Home / Back）を送れる・**識別子（Bundle ID）で開ける**。
   return canPress
-    ? { ...IOS_CAPABILITIES, textInput: 'any', keyInput: true, appId: 'package-or-url' }
+    ? {
+        ...IOS_CAPABILITIES,
+        textInput: 'any',
+        keyInput: true,
+        appId: 'package-or-url',
+        // **長押しも口（W3C actions の pause）で送れる**（2026-12-14）。
+        longPress: true,
+      }
     : IOS_CAPABILITIES;
 }
 
@@ -443,6 +452,13 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       KIND,
       `iPhone / iPad には送れないキー（${action.key}）。送れるのは Enter・Home・Back だけ`,
     );
+  }
+
+  if (action.kind === 'longPress') {
+    const { pt, label, note } = await aim(action.target);
+    const ms = action.durationMs ?? DEFAULT_LONG_PRESS_MS;
+    await wda.longPress(pt, ms);
+    return { detail: `${label}を WebDriverAgent で ${String(ms)} ms 長押しした${at(pt)}${note}` };
   }
 
   if (action.kind === 'swipe') {

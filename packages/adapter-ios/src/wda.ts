@@ -61,6 +61,8 @@ export interface WdaClient {
    * 入力欄の枠を読み、倍率を掛けて**画素**で返す（`findFieldRects`）。無ければ空。
    */
   fieldRects(ref: string): Promise<Box[]>;
+  /** **長押し**（ポイントの座標で・`durationMs` 押したまま止めてから離す・2026-12-14）。 */
+  longPress(at: { x: number; y: number }, durationMs: number): Promise<void>;
   /** なぞる（ポイントの座標で・`durationMs` かけて動かす）。 */
   swipe(
     from: { x: number; y: number },
@@ -204,6 +206,19 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
           { type: 'pointerMove', duration: 0, x: Math.round(at.x), y: Math.round(at.y) },
           { type: 'pointerDown', button: 0 },
           { type: 'pause', duration: 80 },
+          { type: 'pointerUp', button: 0 },
+        ]),
+      );
+    },
+
+    async longPress(at, durationMs) {
+      await inSession(
+        'POST',
+        '/actions',
+        fingerMoves([
+          { type: 'pointerMove', duration: 0, x: Math.round(at.x), y: Math.round(at.y) },
+          { type: 'pointerDown', button: 0 },
+          { type: 'pause', duration: Math.round(durationMs) },
           { type: 'pointerUp', button: 0 },
         ]),
       );

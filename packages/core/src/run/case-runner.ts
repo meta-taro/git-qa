@@ -90,6 +90,8 @@ export interface SheetCaseRunnerOptions {
   readonly doubleClick?: boolean;
   /** **位置を偽れるか**（相手が名乗る・2026-12-14）。 */
   readonly geolocation?: boolean;
+  /** **長押しを送れるか**（相手が名乗る・2026-12-14）。 */
+  readonly longPress?: boolean;
   /**
    * **期待結果が出るまで、少し読み直す**（外部レビュー meta-taro/git-qa#12）。
    *
@@ -292,6 +294,7 @@ export function createSheetCaseRunner(
       ...(options.elementKinds === undefined ? {} : { elementKinds: options.elementKinds }),
       ...(options.doubleClick === undefined ? {} : { doubleClick: options.doubleClick }),
       ...(options.geolocation === undefined ? {} : { geolocation: options.geolocation }),
+      ...(options.longPress === undefined ? {} : { longPress: options.longPress }),
       ...(options.appId === undefined ? {} : { appId: options.appId }),
       // **シートに書けない値の取り口**（C113）。無ければ `$NAME` の行は保留になる。
       ...(options.values === undefined ? {} : { values: options.values }),

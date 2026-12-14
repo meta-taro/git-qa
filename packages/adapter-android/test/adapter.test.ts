@@ -255,6 +255,23 @@ describe('操作', () => {
     ).rejects.toThrow(/見つからない要素/);
   });
 
+  /** **長押し**（2026-12-14）。端末に命令が無いので、同じ点を時間をかけてなぞる。 */
+  it('長押しは、同じ点を 800 ms かけてなぞる input swipe になる', async () => {
+    const runner = fakeRunner();
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    await session.act({ kind: 'longPress', target: { at: 'point', x: 10, y: 20 } });
+    expect(runner.ran.at(-1)?.slice(-8)).toEqual([
+      'shell',
+      'input',
+      'swipe',
+      '10',
+      '20',
+      '10',
+      '20',
+      '800',
+    ]);
+  });
+
   it('swipe の所要時間を省くと既定値になる', async () => {
     const runner = fakeRunner();
     const session = await createAndroidAdapter({ build, runner }).connect();

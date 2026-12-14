@@ -123,6 +123,9 @@ const DEFAULT_SETTLE_MS = 300;
 /** 読み込みを待つ上限。**永久には待たない**（待ち続けると、止まった理由が分からない）。 */
 const DEFAULT_LOAD_TIMEOUT_MS = 15_000;
 
+/** 長押しの既定の長さ。文脈メニューや並べ替えの掴みは 500 ms ほどで成立する（2026-12-14）。 */
+const DEFAULT_LONG_PRESS_MS = 800;
+
 const capabilities: AdapterCapabilities = {
   // Web の画面の状態は DOM。アクセシビリティツリーとは別物なので潰さない（C24）。
   observation: 'dom',
@@ -136,6 +139,8 @@ const capabilities: AdapterCapabilities = {
   elementKinds: true,
   // **位置を偽れる**（2026-12-14）。CDP の Emulation.setGeolocationOverride。
   geolocation: true,
+  // **長押し**（2026-12-14）。押して、止めて、離す（mousePressed → 待つ → mouseReleased）。
+  longPress: true,
   // **ダブルクリックを送れる**（#42・clickCount 1 → 2）。
   doubleClick: true,
   // 行き先は URL。
@@ -706,6 +711,28 @@ async function dispatch(
 
   if (action.kind === 'geolocation') {
     await setGeolocation(cdp, action.at);
+    return;
+  }
+
+  if (action.kind === 'longPress') {
+    const point = await resolvePoint(cdp, action.target, onPointed);
+    const ms = action.durationMs ?? DEFAULT_LONG_PRESS_MS;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await new Promise<void>((resolve) => setTimeout(resolve, ms));
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
     return;
   }
 

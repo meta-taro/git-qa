@@ -56,6 +56,8 @@ export interface AdapterCapabilities {
   readonly doubleClick?: boolean;
   /** **位置を偽れるか**（2026-12-14）。Chrome 系のウェブだけ。無ければ `位置を「…」にする` は人へ回る。 */
   readonly geolocation?: boolean;
+  /** **長押しを送れるか**（2026-12-14）。Android・iPhone（WDA）・Chrome 系。無ければ人へ回る。 */
+  readonly longPress?: boolean;
   /**
    * 行き先（`# 対象:`）の書き方。**相手によって違うので、アダプタが名乗る。**
    *
@@ -262,6 +264,11 @@ export type Action =
    * 送れる相手だけが `doubleClick` を名乗る。
    */
   | { readonly kind: 'doubleTap'; readonly target: PointerRef }
+  /**
+   * **長押し**（2026-12-14・12 月の改善案）。押したまま `durationMs`（省けば 800 ms）止めてから離す。
+   * 並べ替えの掴み・文脈メニュー・削除の確認に要る。送れる相手だけが `longPress` を名乗る。
+   */
+  | { readonly kind: 'longPress'; readonly target: PointerRef; readonly durationMs?: number }
   | {
       readonly kind: 'swipe';
       readonly from: PointerRef;

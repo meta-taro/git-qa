@@ -23,6 +23,7 @@ const wda = (ready = true): WdaClient => ({
   swipe: () => Promise.resolve(),
   texts: () => Promise.resolve('一般\t300\t600\t120\t60'),
   fieldRects: () => Promise.resolve([]),
+  longPress: () => Promise.resolve(),
   navigation: () => Promise.resolve({ width: 402, height: 874 }),
   activeApp: () => Promise.resolve('com.apple.Preferences'),
   windowSize: () => Promise.resolve({ width: 402, height: 874 }),

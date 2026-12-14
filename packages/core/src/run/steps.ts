@@ -78,6 +78,8 @@ export interface PlanOptions {
   readonly doubleClick?: boolean;
   /** **位置を偽れるか**（`AdapterCapabilities.geolocation`）。無ければ `位置を「…」にする` は人へ回る。 */
   readonly geolocation?: boolean;
+  /** **長押しを送れるか**（`AdapterCapabilities.longPress`）。無ければ `「X」を長押しする` は人へ回る。 */
+  readonly longPress?: boolean;
   /**
    * 行き先の書き方。
    *
@@ -176,6 +178,39 @@ function planGeolocation(text: string, where: string, geolocation: boolean): Pla
     };
   }
   return { kind: 'action', text, action: { kind: 'geolocation', at: { lat, lng } } };
+}
+
+/** **長押し**（2026-12-14）。`「X」を長押しする` / `「X」を 2 秒長押しする`。**鉤括弧が要る**（キーの話と分ける）。 */
+const LONG_PRESS =
+  /^「(?<target>[^」]+)」を\s*(?:(?<secs>\d+(?:\.\d+)?)\s*秒)?\s*(?:長押し|ロングタップ|ロングプレス)(?:する)?$/;
+
+/** `AdapterCapabilities.longPress` を名乗る相手にだけ回す。長さの上限は 10 秒（打ち間違いで止まり続けない）。 */
+function planLongPress(
+  text: string,
+  groups: Record<string, string | undefined>,
+  longPress: boolean,
+): PlannedStep {
+  const ref = groups['target'] ?? '';
+  if (!longPress) {
+    return {
+      kind: 'hold',
+      text,
+      reason: `この相手は長押しを送れない（送れるのは Android・iPhone・Chrome 系のウェブ）: 「${ref}」`,
+    };
+  }
+  const secs = groups['secs'];
+  if (secs === undefined) {
+    return { kind: 'action', text, action: { kind: 'longPress', target: { at: 'element', ref } } };
+  }
+  const ms = Math.round(Number(secs) * 1000);
+  if (!Number.isFinite(ms) || ms <= 0 || ms > 10_000) {
+    return { kind: 'hold', text, reason: `長押しの長さは 0 より大きく 10 秒まで: ${secs} 秒` };
+  }
+  return {
+    kind: 'action',
+    text,
+    action: { kind: 'longPress', target: { at: 'element', ref }, durationMs: ms },
+  };
 }
 
 /** `「X」をダブルクリックする` / `「X」セルをダブルクリックする`（#42）。**鉤括弧が要る。** */
@@ -405,6 +440,9 @@ function planOneStep(
     };
   }
 
+  const long = LONG_PRESS.exec(text);
+  if (long?.groups) return planLongPress(text, long.groups, can.longPress);
+
   const geo = GEOLOCATION.exec(text);
   if (geo?.groups) return planGeolocation(text, geo.groups['where'] ?? '', can.geolocation);
 
@@ -517,6 +555,7 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
     elementKinds: options.elementKinds ?? false,
     doubleClick: options.doubleClick ?? false,
     geolocation: options.geolocation ?? false,
+    longPress: options.longPress ?? false,
   };
   return lines.map((line) =>
     planOneStep(line, options.app, textInput, appId, keyInput, can, options.values),
@@ -987,6 +1026,7 @@ interface Can {
   readonly elementKinds: boolean;
   readonly doubleClick: boolean;
   readonly geolocation: boolean;
+  readonly longPress: boolean;
 }
 
 /** ダブルクリック（#42）。**送れない相手・種類で絞れない相手には回さない。** */

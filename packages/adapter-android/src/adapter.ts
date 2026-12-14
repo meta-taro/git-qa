@@ -46,6 +46,8 @@ const DUMP_PATH = '/sdcard/git-qa-window-dump.xml';
 /** ドラッグにかける時間。**なぞりより長くかけて「掴んだ」と分からせる。** */
 const DRAG_MS = 1200;
 const DEFAULT_SWIPE_MS = 300;
+/** 長押しの既定の長さ。Android の長押しは 400〜500 ms で成立するので、少し余らせる（2026-12-14）。 */
+const DEFAULT_LONG_PRESS_MS = 800;
 /** 押してから画面が変わるまで。実機・エミュレータで測って決めた（2026-09-04）。 */
 const DEFAULT_SETTLE_MS = 500;
 /** 要素が出てくるのを待つ上限。これを超えたら「見つからない」と言う。 */
@@ -120,6 +122,8 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): TargetAdap
     keyInput: true,
     // どのパッケージかは端末と地域で変わる。**表示名からの推測はしない**（C40）。
     appId: 'package-or-url',
+    // **長押しは、同じ点を時間をかけてなぞる `input swipe`**で送れる（2026-12-14）。
+    longPress: true,
   };
 
   const adbRun = async (args: readonly string[], serial?: string): Promise<Uint8Array> => {
@@ -653,6 +657,14 @@ function createSession(deps: SessionDeps): TargetSession {
           KIND,
           'ダブルクリックはまだ送れない（この相手は名乗っていないので、ふつうはここへ来ない）',
         );
+      case 'longPress':
+        // **端末には長押しという命令が無い。**同じ点へ、その長さだけかけてなぞると長押しになる。
+        return {
+          kind: 'swipe',
+          from: await resolveClearOfKeyboard(action.target),
+          to: await resolveClearOfKeyboard(action.target),
+          durationMs: action.durationMs ?? DEFAULT_LONG_PRESS_MS,
+        };
       case 'geolocation':
         // 名乗っていないので、計画の段で人へ回っている（端末の位置は人が設定する）。
         throw new AdapterError(KIND, 'Android では位置を偽れない（端末の設定で人が行う）');
