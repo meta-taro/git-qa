@@ -1,4 +1,5 @@
 import { AdapterError } from '@git-qa/core';
+import type { ElementKind } from '@git-qa/core';
 
 /**
  * adb へ渡す引数の組み立てと、adb の出力の読み取り。
@@ -154,11 +155,12 @@ const ATTR = (node: string, name: string): string => {
  * **名前の頭で探す**（2026-12-14）。text / content-desc / resource-id のどれかがその頭で始まるノードの名前を、
  * 重ねずに並べる（場所の取れないものは数えない）。1 つに決まれば `findElementCenter` にその名前で聞く。
  */
-export function namesByPrefix(xml: string, prefix: string): string[] {
+export function namesByPrefix(xml: string, prefix: string, kind?: ElementKind): string[] {
   if (prefix === '') return [];
   const found: string[] = [];
-  for (const node of xml.match(/<node\b[^>]*>/g) ?? []) {
+  for (const { node, ancestors } of nodesWithAncestors(xml)) {
     if (boundsCenter(ATTR(node, 'bounds')) === undefined) continue;
+    if (kind !== undefined && !isKind(node, ancestors, kind)) continue;
     for (const name of ['text', 'content-desc', 'resource-id']) {
       const value = unescapeXml(ATTR(node, name));
       if (value.startsWith(prefix) && !found.includes(value)) found.push(value);
@@ -167,7 +169,65 @@ export function namesByPrefix(xml: string, prefix: string): string[] {
   return found;
 }
 
-export function findElementCenter(xml: string, ref: string): Point | undefined {
+/** 木の 1 つと、その上に重なる親のクラス名（近い順）。 */
+interface NodeInTree {
+  readonly node: string;
+  readonly ancestors: readonly string[];
+}
+
+/**
+ * **入れ子を保ったまま、ノードを上から順に並べる**（2026-12-15）。
+ * 種類（#42）のうち「セル」は、一覧の中に在るかで決まる —— ノードだけ見ても分からない。
+ * uiautomator の dump は `<node …/>`（子なし）と `<node …>…</node>`（子あり）の 2 つの形。
+ */
+function nodesWithAncestors(xml: string): NodeInTree[] {
+  const out: NodeInTree[] = [];
+  const stack: string[] = [];
+  for (const token of xml.match(/<node\b[^>]*>|<\/node>/g) ?? []) {
+    if (token === '</node>') {
+      stack.pop();
+      continue;
+    }
+    out.push({ node: token, ancestors: [...stack].reverse() });
+    if (!token.endsWith('/>')) stack.push(ATTR(token, 'class'));
+  }
+  return out;
+}
+
+/** 一覧として扱うクラス。この中に在るものが「セル」。 */
+const LIST_CLASS = /(RecyclerView|ListView|GridView|ViewPager|ExpandableListView)$/;
+
+/**
+ * **種類で見分ける**（2026-12-15・#42 を Android にも）。uiautomator の `class` と `checkable` と入れ子で決める。
+ *
+ * - ボタン：クラスが Button で終わる（`Button`・`ImageButton`・`MaterialButton`）。`RadioButton` は除く
+ * - チェックボックス：`checkable="true"`（`CheckBox`・`Switch`・`CheckedTextView` が名乗る）
+ * - タブ：クラス名に `Tab` が入る（`TabLayout$TabView`・`TabWidget` の子）
+ * - メニュー：クラス名が `MenuItemView` で終わる（`ListMenuItemView`・`ActionMenuItemView`）
+ * - セル：一覧（`RecyclerView`・`ListView`・`GridView`・`ViewPager`）の中に在るもの
+ * - リンク：**Android の部品の木には無い**（文字の中のリンクは dump に出ない）。絞ると見つからない
+ */
+function isKind(node: string, ancestors: readonly string[], kind: ElementKind): boolean {
+  const cls = ATTR(node, 'class');
+  switch (kind) {
+    case 'button':
+      return /Button$/.test(cls) && !/RadioButton$/.test(cls);
+    case 'checkbox':
+      return ATTR(node, 'checkable') === 'true';
+    case 'tab':
+      return /Tab/.test(cls);
+    case 'menuitem':
+      return /MenuItemView$/.test(cls);
+    case 'cell':
+      return ancestors.some((a) => LIST_CLASS.test(a));
+    case 'link':
+      return false;
+    default:
+      return false;
+  }
+}
+
+export function findElementCenter(xml: string, ref: string, kind?: ElementKind): Point | undefined {
   // 空の参照を許すと、resource-id や content-desc が空のノード（画面上に多数ある）に
   // 当たってしまう。しかも「最初に見つかった何か」を掴むので、間違いに気づけない。
   if (ref === '') return undefined;
@@ -183,12 +243,14 @@ export function findElementCenter(xml: string, ref: string): Point | undefined {
    * **持たない dump（古い端末）でも動くように、押せるものが無ければ今までどおり。**
    */
   let fallback: Point | undefined;
-  for (const node of xml.match(/<node\b[^>]*>/g) ?? []) {
+  for (const { node, ancestors } of nodesWithAncestors(xml)) {
     const hit =
       ATTR(node, 'resource-id') === ref ||
       ATTR(node, 'text') === ref ||
       ATTR(node, 'content-desc') === ref;
     if (!hit) continue;
+    // **種類が書かれていれば、その種類のものだけ**（#42）。名前だけで押すと、地の文の「開く」を押しかねない
+    if (kind !== undefined && !isKind(node, ancestors, kind)) continue;
     const center = boundsCenter(ATTR(node, 'bounds'));
     if (center === undefined) continue;
     if (ATTR(node, 'clickable') === 'true') return center;

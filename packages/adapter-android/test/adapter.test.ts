@@ -277,6 +277,30 @@ describe('操作', () => {
     ).rejects.toThrow(/2 つあり.*「受信する」・「受信履歴」/);
   });
 
+  /** **種類で絞る**（2026-12-15・#42 を Android にも）。地の文の「開く」が先に並んでも、ボタンと書けばボタンを押す。 */
+  it('種類を書けば、その種類のものだけを押し、無ければ種類を言って止まる', async () => {
+    const xml = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node text="開く" resource-id="" class="android.widget.TextView" content-desc="" bounds="[0,0][200,100]" clickable="true" />
+  <node text="開く" resource-id="" class="android.widget.Button" content-desc="" bounds="[0,100][200,200]" clickable="true" />
+</hierarchy>`;
+    const runner = fakeRunner({
+      'shell cat /sdcard/git-qa-window-dump.xml': {
+        code: 0,
+        stdout: new TextEncoder().encode(xml),
+        stderr: '',
+      },
+    });
+    const adapter = createAndroidAdapter({ build, runner });
+    expect(adapter.capabilities.elementKinds).toBe(true);
+    const session = await adapter.connect();
+    await session.act({ kind: 'tap', target: { at: 'element', ref: '開く', kind: 'button' } });
+    expect(runner.ran.at(-1)?.slice(-5)).toEqual(['shell', 'input', 'tap', '100', '150']);
+    await expect(
+      session.act({ kind: 'tap', target: { at: 'element', ref: '開く', kind: 'checkbox' } }),
+    ).rejects.toThrow(/チェックボックス.*「開く」/);
+  });
+
   /** **長押し**（2026-12-14）。端末に命令が無いので、同じ点を時間をかけてなぞる。 */
   it('長押しは、同じ点を 800 ms かけてなぞる input swipe になる', async () => {
     const runner = fakeRunner();

@@ -514,3 +514,58 @@ describe('namesByPrefix', () => {
     expect(namesByPrefix(XML, '')).toEqual([]);
   });
 });
+
+describe('種類で絞る（elementKinds・2026-12-15）', () => {
+  // 地の文の「開く」が押せるボタンの「開く」より先に並ぶ画面。クラスと入れ子で種類を見分ける
+  const XML = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.widget.FrameLayout" content-desc="" bounds="[0,0][1080,2220]">
+    <node text="開く" resource-id="" class="android.widget.TextView" content-desc="" bounds="[0,0][200,100]" clickable="true" />
+    <node text="開く" resource-id="" class="android.widget.Button" content-desc="" bounds="[0,100][200,200]" clickable="true" />
+    <node text="同意する" resource-id="" class="android.widget.CheckBox" content-desc="" bounds="[0,200][200,300]" checkable="true" clickable="true" />
+    <node text="設定" resource-id="" class="com.google.android.material.tabs.TabLayout$TabView" content-desc="" bounds="[0,300][200,400]" clickable="true" />
+    <node text="" resource-id="" class="androidx.recyclerview.widget.RecyclerView" content-desc="" bounds="[0,400][1080,1000]">
+      <node text="" resource-id="" class="android.widget.LinearLayout" content-desc="" bounds="[0,400][1080,500]" clickable="true">
+        <node text="山田 太郎" resource-id="" class="android.widget.TextView" content-desc="" bounds="[0,400][500,500]" />
+      </node>
+    </node>
+    <node text="その他" resource-id="" class="androidx.appcompat.view.menu.ListMenuItemView" content-desc="" bounds="[0,1000][200,1100]" clickable="true" />
+    <node text="開く" resource-id="" class="android.widget.ImageButton" content-desc="" bounds="[0,1100][200,1200]" clickable="true" />
+  </node>
+</hierarchy>`;
+
+  it('ボタンと書けば、同じ名前の地の文ではなくボタンを押す', () => {
+    expect(findElementCenter(XML, '開く', 'button')).toEqual({ x: 100, y: 150 });
+  });
+
+  it('その種類に無ければ、名前が合っていても押さない', () => {
+    expect(findElementCenter(XML, '開く', 'checkbox')).toBeUndefined();
+    expect(findElementCenter(XML, '同意する', 'button')).toBeUndefined();
+  });
+
+  it('チェックボックスは checkable で、タブとメニューはクラス名で見分ける', () => {
+    expect(findElementCenter(XML, '同意する', 'checkbox')).toEqual({ x: 100, y: 250 });
+    expect(findElementCenter(XML, '設定', 'tab')).toEqual({ x: 100, y: 350 });
+    expect(findElementCenter(XML, 'その他', 'menuitem')).toEqual({ x: 100, y: 1050 });
+  });
+
+  it('セルは一覧（RecyclerView・ListView）の中のもの', () => {
+    expect(findElementCenter(XML, '山田 太郎', 'cell')).toEqual({ x: 250, y: 450 });
+    // 一覧の外の文字はセルではない
+    expect(findElementCenter(XML, '開く', 'cell')).toBeUndefined();
+  });
+
+  it('リンクは Android の部品の木に種類が無いので、絞ると見つからない', () => {
+    expect(findElementCenter(XML, '開く', 'link')).toBeUndefined();
+  });
+
+  it('種類を書かなければ今までどおり（押せる最初のもの）', () => {
+    expect(findElementCenter(XML, '開く')).toEqual({ x: 100, y: 50 });
+  });
+
+  it('頭の文字で並べるときも種類で絞れる', () => {
+    expect(namesByPrefix(XML, '開', 'button')).toEqual(['開く']);
+    expect(namesByPrefix(XML, '山', 'cell')).toEqual(['山田 太郎']);
+    expect(namesByPrefix(XML, '山', 'button')).toEqual([]);
+  });
+});

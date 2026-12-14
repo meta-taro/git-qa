@@ -11,6 +11,7 @@ import type {
   Action,
   AdapterCapabilities,
   CaseRecording,
+  ElementKind,
   LiveView,
   Observation,
   PointerRef,
@@ -49,6 +50,16 @@ import type { CommandRunner, RunningProcess, StreamingProcess } from './command.
 import { createNodeCommandRunner } from './node-runner.js';
 
 const KIND = 'android';
+
+/** 種類の言い方（#42）。止まるときの文に使う。 */
+const KIND_LABEL: Readonly<Record<ElementKind, string>> = {
+  button: 'ボタン',
+  link: 'リンク',
+  menuitem: 'メニュー',
+  tab: 'タブ',
+  checkbox: 'チェックボックス',
+  cell: 'セル',
+};
 const DUMP_PATH = '/sdcard/git-qa-window-dump.xml';
 /** ドラッグにかける時間。**なぞりより長くかけて「掴んだ」と分からせる。** */
 const DRAG_MS = 1200;
@@ -131,6 +142,8 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): TargetAdap
     appId: 'package-or-url',
     // **長押しは、同じ点を時間をかけてなぞる `input swipe`**で送れる（2026-12-14）。
     longPress: true,
+    // **種類で絞れる**（2026-12-15・#42）。uiautomator の `class`・`checkable`・入れ子で見分ける（`isKind`）。
+    elementKinds: true,
   };
 
   const adbRun = async (args: readonly string[], serial?: string): Promise<Uint8Array> => {
@@ -478,21 +491,28 @@ function createSession(deps: SessionDeps): TargetSession {
       const dump = await dumpHierarchy();
       // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
       if (ref.match === 'prefix') {
-        const picked = pickByPrefix(namesByPrefix(dump, ref.ref), ref.ref);
+        const picked = pickByPrefix(namesByPrefix(dump, ref.ref, ref.kind), ref.ref);
         if (picked.state === 'many') {
           throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, picked.names));
         }
         if (picked.state === 'one') {
-          const found = findElementCenter(dump, picked.name);
+          const found = findElementCenter(dump, picked.name, ref.kind);
           if (found !== undefined) return found;
         }
       } else {
-        const found = findElementCenter(dump, ref.ref);
+        const found = findElementCenter(dump, ref.ref, ref.kind);
         if (found !== undefined) return found;
       }
       if (i + 1 < attempts) await sleep(settleMs);
     }
     if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+    // **種類を書いたのに無いときは、種類を言って止まる**（#42）。名前だけなら在ったかも知れない、と人が分かるように
+    if (ref.kind !== undefined) {
+      throw new AdapterError(
+        KIND,
+        `画面に「${ref.ref}」という${KIND_LABEL[ref.kind]}が見つからない（種類を書かずに「${ref.ref}」をタップする、と書けば名前だけで探す）`,
+      );
+    }
     throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
   };
 
