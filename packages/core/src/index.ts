@@ -49,7 +49,6 @@ export {
   planExpectation,
   planSteps,
   readNumber,
-  resolvePrefix,
   settlesExpectation,
 } from './run/steps.js';
 export type {
@@ -116,6 +115,8 @@ export type { CaptureCaseShotOptions } from './run/case-shot.js';
 // 伏せる欄（`# 伏せる:`・2026-12-13）。欄の枠は相手が言い、絵を塗るのは core。
 export { MASK_KEY, sheetMaskedFields } from './run/mask.js';
 export { paintBoxes } from './run/png-paint.js';
+export { manyByPrefixMessage, noneByPrefixMessage, pickByPrefix } from './adapter/prefix.js';
+export type { PrefixPick } from './adapter/prefix.js';
 
 // 撮った絵の名乗りと中身を結ぶ（2026-09-11）。
 export { mimeTypeOf } from './adapter/shot-format.js';

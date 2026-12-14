@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 
-import { AdapterError, encodeFrame } from '@git-qa/core';
+import { AdapterError, encodeFrame, manyByPrefixMessage } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -15,7 +15,13 @@ import type {
   TargetSession,
 } from '@git-qa/core';
 
-import { findElementScript, parseFoundPoint, parseViewport, viewportScript } from './find.js';
+import {
+  findElementScript,
+  foundAmbiguous,
+  parseFoundPoint,
+  parseViewport,
+  viewportScript,
+} from './find.js';
 import { createWebDriverClient, w3cDrag, w3cPointer, w3cType } from './webdriver.js';
 import type { WebDriverClient } from './webdriver.js';
 
@@ -192,7 +198,10 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
 
   const resolvePoint = async (ref: PointerRef): Promise<{ x: number; y: number }> => {
     if (ref.at === 'point') return { x: ref.x, y: ref.y };
-    const point = parseFoundPoint(await evaluate(findElementScript(ref.ref, ref.kind)));
+    const said = await evaluate(findElementScript(ref.ref, ref.kind, ref.match));
+    const many = foundAmbiguous(said);
+    if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
+    const point = parseFoundPoint(said);
     if (point === undefined) {
       throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
     }

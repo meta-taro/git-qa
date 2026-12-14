@@ -412,3 +412,23 @@ describe('iosAct — 長押し', () => {
     expect(done).toEqual(['longPress 100,200 2000ms']);
   });
 });
+
+/** **名前の頭で押す**（2026-12-14）。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。 */
+describe('iosAct — 名前の頭で押す', () => {
+  it('1 つに決まれば、その文字の所を押す', async () => {
+    const { done, deps } = fake(3);
+    await iosAct({ kind: 'tap', target: { at: 'element', ref: '一', match: 'prefix' } }, deps);
+    expect(done).toEqual(['tap 100,200']);
+  });
+
+  it('2 つ以上なら候補を言って止まる・無ければ無いと言う', async () => {
+    const { deps } = fake(3);
+    await expect(
+      iosAct({ kind: 'tap', target: { at: 'element', ref: '', match: 'prefix' } }, deps),
+    ).rejects.toThrow(/画面に無い/);
+    const two = { ...deps, look: () => Promise.resolve('設定A\t1\t2\t3\t4\n設定B\t5\t6\t7\t8') };
+    await expect(
+      iosAct({ kind: 'tap', target: { at: 'element', ref: '設定', match: 'prefix' } }, two),
+    ).rejects.toThrow(/2 つあり/);
+  });
+});

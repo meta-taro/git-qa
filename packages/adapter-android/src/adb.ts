@@ -150,6 +150,23 @@ const ATTR = (node: string, name: string): string => {
  * 参照は `resource-id` → `text` → `content-desc` の順に見る。**完全一致のみ。**
  * 部分一致にすると、画面が変わったときに別の要素を掴んで、しかも気づけない。
  */
+/**
+ * **名前の頭で探す**（2026-12-14）。text / content-desc / resource-id のどれかがその頭で始まるノードの名前を、
+ * 重ねずに並べる（場所の取れないものは数えない）。1 つに決まれば `findElementCenter` にその名前で聞く。
+ */
+export function namesByPrefix(xml: string, prefix: string): string[] {
+  if (prefix === '') return [];
+  const found: string[] = [];
+  for (const node of xml.match(/<node\b[^>]*>/g) ?? []) {
+    if (boundsCenter(ATTR(node, 'bounds')) === undefined) continue;
+    for (const name of ['text', 'content-desc', 'resource-id']) {
+      const value = unescapeXml(ATTR(node, name));
+      if (value.startsWith(prefix) && !found.includes(value)) found.push(value);
+    }
+  }
+  return found;
+}
+
 export function findElementCenter(xml: string, ref: string): Point | undefined {
   // 空の参照を許すと、resource-id や content-desc が空のノード（画面上に多数ある）に
   // 当たってしまう。しかも「最初に見つかった何か」を掴むので、間違いに気づけない。

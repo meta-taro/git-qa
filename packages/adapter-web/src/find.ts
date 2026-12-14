@@ -23,10 +23,12 @@ import type { ElementKind, Box, FieldBoxes } from '@git-qa/core';
  * 4. **名乗りに含まれる**（外部レビュー meta-taro/git-qa#28）。画面に文字が出ていない部品は
  *    名乗りでしか指せず、その名乗りは合成された 1 本（`2026-09-20 定休日`）のことが多い
  */
-export function findElementScript(ref: string, kind?: ElementKind): string {
+export function findElementScript(ref: string, kind?: ElementKind, match?: 'prefix'): string {
   const want = JSON.stringify(ref);
   return `(() => {
   const want = ${want};
+  // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す（2 つ以上は候補を返して止まる）。
+  const byPrefix = ${match === 'prefix' ? 'true' : 'false'};
   /**
    * **種類つきで押す**（meta-taro/git-qa#42）。\`「開く」ボタンをクリックする\` と書いたときだけ付く。
    * **その種類のものだけ**を候補にする。名前が同じ見出しや窓を押さない。
@@ -156,6 +158,17 @@ export function findElementScript(ref: string, kind?: ElementKind): string {
     const plain = ranked(list.filter((h) => !h.blocked));
     return plain.length > 0 ? point(plain[0]) : null;
   };
+
+  if (byPrefix) {
+    const squeeze = (v) => String(v).replace(/\\s+/g, '');
+    const head = squeeze(want);
+    const nameOf = (h) =>
+      squeeze(h.text).startsWith(head) ? h.text : (h.labels.find((v) => squeeze(v).startsWith(head)) || '');
+    const hits = seen.filter((h) => nameOf(h) !== '');
+    const names = [...new Set(hits.map(nameOf))];
+    if (names.length > 1) return { ambiguous: names.slice(0, 8) };
+    return pick(hits);
+  }
 
   // 1. 名乗りが完全に一致
   const byLabel = pick(seen.filter((h) => h.labels.includes(want)));
@@ -288,6 +301,14 @@ export function parseFoundPoint(value: unknown): FoundPoint | undefined {
 export function foundDisabledOnly(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false;
   return (value as { disabledOnly?: unknown }).disabledOnly === true;
+}
+
+/** **頭で探して 2 つ以上あった**（2026-12-14）。候補の名前。無ければ `undefined`。 */
+export function foundAmbiguous(value: unknown): string[] | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const names = (value as { ambiguous?: unknown }).ambiguous;
+  if (!Array.isArray(names)) return undefined;
+  return names.filter((one): one is string => typeof one === 'string');
 }
 
 /** 押せない状態のものしか無かったときの言い分。**次に何をすればよいかまで言う。** */

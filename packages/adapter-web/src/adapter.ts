@@ -1,5 +1,5 @@
 import { keyEvents } from './keys.js';
-import { AdapterError } from '@git-qa/core';
+import { AdapterError, manyByPrefixMessage, noneByPrefixMessage } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -34,6 +34,7 @@ import {
   parseFoundPoint,
   parseViewport,
   viewportScript,
+  foundAmbiguous,
 } from './find.js';
 import { deviceMetricsParams } from './emulation.js';
 import { browserLabel, httpOriginFromWs, parseBrowserVersion, pickPageTarget } from './launch.js';
@@ -554,12 +555,16 @@ async function resolvePoint(
   if (ref.at === 'point') return { x: ref.x, y: ref.y };
 
   const result = await cdp.send('Runtime.evaluate', {
-    expression: findElementScript(ref.ref, ref.kind),
+    expression: findElementScript(ref.ref, ref.kind, ref.match),
     returnByValue: true,
   });
   const said = (result['result'] as { value?: unknown } | undefined)?.value;
   const point = parseFoundPoint(said);
   if (point === undefined) {
+    // **頭で探して 2 つ以上**（2026-12-14）。当てずっぽうで押さず、候補を言う。
+    const many = foundAmbiguous(said);
+    if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
+    if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
     /**
      * **「見つからない」と「見つかったが押せない状態」を分ける**
      * （外部レビュー meta-taro/git-qa#41）。

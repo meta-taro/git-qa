@@ -19,11 +19,6 @@ export interface PlannedAction {
    * 走らせる側は相手の報告（打ったあとの値を言う相手がいる）を足跡に書かない。
    */
   readonly secret?: true;
-  /**
-   * **押す先を、押す直前に画面の文字から決める**（2026-12-14・束 C）。`「テスト」で始まるボタンを押す`。
-   * この頭で始まる行が画面に 1 つだけ在れば、その行の文字を `ref` にして押す。無い・2 つ以上なら止まる。
-   */
-  readonly prefix?: string;
 }
 
 /**
@@ -963,8 +958,10 @@ function planKindTap(
 }
 
 /**
- * **頭の文字で押す**（束 C）。押す先の文字は押す直前に画面から決めるので、ここでは `prefix` を持たせて
- * `ref` は空のまま返す（`resolvePrefix` が埋める）。種類の語は #42 と同じ扱い。
+ * **頭の文字で押す**（束 C）。押す先は相手（アダプタ）が自分の部品の名前の中から
+ * 「この頭で始まるもの」として探す（`match: 'prefix'`）。画面の文字の行で決めると、
+ * ウェブで 1 行に並んだボタン（「受信する 受信履歴」）を 1 つの名前と取り違えた（2026-12-14 実測）。
+ * 種類の語は #42 と同じ扱い。
  */
 function planPrefixTap(
   text: string,
@@ -986,38 +983,15 @@ function planPrefixTap(
   return {
     kind: 'action',
     text,
-    prefix,
     action: {
       kind: 'tap',
-      target: { at: 'element', ref: '', ...(kind === undefined ? {} : { kind }) },
+      target: {
+        at: 'element',
+        ref: prefix,
+        match: 'prefix',
+        ...(kind === undefined ? {} : { kind }),
+      },
     },
-  };
-}
-
-/**
- * **画面の文字から、その頭で始まる 1 行を決める**（束 C）。
- *
- * 行は画面の文字の 1 行（部品の名前・読めた文字）。**1 つに決まるときだけ押す** ——
- * 無ければ無いと言い、2 つ以上なら候補を並べて人へ渡す（当てずっぽうで押さない）。
- */
-export function resolvePrefix(
-  screenText: string,
-  prefix: string,
-): { readonly ref: string } | { readonly error: string } {
-  if (prefix === '') return { error: '頭の文字が空' };
-  const lines = screenText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith(prefix));
-  const distinct = [...new Set(lines)];
-  if (distinct.length === 1) return { ref: distinct[0] as string };
-  if (distinct.length === 0) return { error: `「${prefix}」で始まる文字が画面に無い` };
-  const shown = distinct.slice(0, 5).map((one) => `「${one}」`);
-  const more = distinct.length > 5 ? ` ほか ${String(distinct.length - 5)} 件` : '';
-  return {
-    error:
-      `「${prefix}」で始まる文字が画面に ${String(distinct.length)} つあり、どれを押すか決められない: ` +
-      `${shown.join('・')}${more}。頭をもう少し長く書いてください`,
   };
 }
 

@@ -1,6 +1,12 @@
 import { join } from 'node:path';
 
-import { AdapterError, caseDirName } from '@git-qa/core';
+import {
+  AdapterError,
+  caseDirName,
+  manyByPrefixMessage,
+  noneByPrefixMessage,
+  pickByPrefix,
+} from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -21,6 +27,7 @@ import type { AdbDevice } from './adb.js';
 import {
   findElementCenter,
   findFieldBounds,
+  namesByPrefix,
   focusedField,
   clearFieldCommands,
   coveredBy,
@@ -468,10 +475,24 @@ function createSession(deps: SessionDeps): TargetSession {
     // 時計で切ると止まらなくなる（実際にテストが無限に回った）。
     const attempts = Math.max(1, Math.ceil(findTimeoutMs / Math.max(1, settleMs)));
     for (let i = 0; i < attempts; i += 1) {
-      const found = findElementCenter(await dumpHierarchy(), ref.ref);
-      if (found !== undefined) return found;
+      const dump = await dumpHierarchy();
+      // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
+      if (ref.match === 'prefix') {
+        const picked = pickByPrefix(namesByPrefix(dump, ref.ref), ref.ref);
+        if (picked.state === 'many') {
+          throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, picked.names));
+        }
+        if (picked.state === 'one') {
+          const found = findElementCenter(dump, picked.name);
+          if (found !== undefined) return found;
+        }
+      } else {
+        const found = findElementCenter(dump, ref.ref);
+        if (found !== undefined) return found;
+      }
       if (i + 1 < attempts) await sleep(settleMs);
     }
+    if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
     throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
   };
 

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError } from '@git-qa/core';
+import { AdapterError, manyByPrefixMessage, noneByPrefixMessage, pickByPrefix } from '@git-qa/core';
 import type {
   Action,
   ActReport,
@@ -324,7 +324,17 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       found: NonNullable<ReturnType<typeof pickByText>>;
     }> => {
       const text = await stableLook();
-      const found = pickByText(text, target.ref);
+      // **名前の頭で探す**（2026-12-14）。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。
+      let ref = target.ref;
+      if (target.match === 'prefix') {
+        const picked = pickByPrefix(linesOf(text), target.ref);
+        if (picked.state === 'many') {
+          throw new AdapterError(KIND, manyByPrefixMessage(target.ref, picked.names));
+        }
+        if (picked.state === 'none') throw new AdapterError(KIND, noneByPrefixMessage(target.ref));
+        ref = picked.name;
+      }
+      const found = pickByText(text, ref);
       if (found === undefined) {
         throw new AdapterError(KIND, `画面に「${target.ref}」が見つからない（画面の文字で探した）`);
       }
@@ -471,6 +481,13 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
 
   throw new AdapterError(KIND, `iPhone / iPad には、まだ送れない操作（${action.kind}）`);
 }
+
+/** 画面の文字（`名前 \t x \t y …`）から名前だけを並べる（頭で探すときの候補）。 */
+const linesOf = (ocr: string): string[] =>
+  ocr
+    .split('\n')
+    .map((line) => line.split('\t')[0] ?? '')
+    .filter((name) => name !== '');
 
 const runTool = (toolPath: string, args: readonly string[]): Promise<string> =>
   new Promise((resolve, reject) => {

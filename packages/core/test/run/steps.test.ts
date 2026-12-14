@@ -5,7 +5,6 @@ import {
   planExpectation,
   planSteps,
   readNumber,
-  resolvePrefix,
   settlesExpectation,
 } from '../../src/run/steps.js';
 
@@ -1013,46 +1012,31 @@ describe('judgeExpectation — 数で比べる', () => {
 /**
  * **頭の文字で押す先を絞る**（2026-12-14・束 C）。同じ語がボタンと行の両方に在る・
  * 名前の後ろが毎回変わる（日付・番号）ときに、`「テスト用」で始まる行をタップする` と書ける。
+ * 探すのは相手（部品の名前の中から）。画面の文字の行で決めると、ウェブで 1 行に並んだ
+ * ボタンを 1 つの名前と取り違えた（実測）。
  */
 describe('planSteps — 「X」で始まる…を押す', () => {
-  it('頭の文字を持ち、押す先は空のまま（押す直前に画面から決める）', () => {
+  it('頭の文字を、頭で探す印つきの押す先にする', () => {
     expect(planSteps('1. 「テスト用」で始まる行をタップする')).toEqual([
       {
         kind: 'action',
         text: '「テスト用」で始まる行をタップする',
-        prefix: 'テスト用',
-        action: { kind: 'tap', target: { at: 'element', ref: '' } },
+        action: { kind: 'tap', target: { at: 'element', ref: 'テスト用', match: 'prefix' } },
       },
     ]);
-    expect(planSteps('「山田」で始まるものを押す')[0]).toMatchObject({ prefix: '山田' });
-    expect(planSteps('「山田」で始まるをクリックする')[0]).toMatchObject({ prefix: '山田' });
+    expect(planSteps('「山田」で始まるものを押す')[0]).toMatchObject({
+      action: { target: { ref: '山田', match: 'prefix' } },
+    });
   });
 
   it('種類の語は、名乗る相手でだけ効く（#42 と同じ）', () => {
     expect(planSteps('「保存」で始まるボタンを押す', { elementKinds: true })[0]).toMatchObject({
-      prefix: '保存',
-      action: { kind: 'tap', target: { at: 'element', ref: '', kind: 'button' } },
+      action: {
+        kind: 'tap',
+        target: { at: 'element', ref: '保存', match: 'prefix', kind: 'button' },
+      },
     });
     expect(planSteps('「保存」で始まるボタンを押す')[0]).toMatchObject({ kind: 'hold' });
-  });
-});
-
-describe('resolvePrefix — 画面の文字から 1 行に決める', () => {
-  const screen = '一覧\n  テスト用 2026-12-14  \n山田 太郎\n保存';
-
-  it('その頭で始まる行が 1 つなら、その行の文字', () => {
-    expect(resolvePrefix(screen, 'テスト用')).toEqual({ ref: 'テスト用 2026-12-14' });
-  });
-
-  it('無ければ無いと言う', () => {
-    expect(resolvePrefix(screen, '鈴木')).toEqual({ error: '「鈴木」で始まる文字が画面に無い' });
-  });
-
-  it('2 つ以上なら候補を並べて止まる（当てずっぽうで押さない）', () => {
-    const two = resolvePrefix('山田 太郎\n山田 花子\n山田 太郎', '山田');
-    const said = 'error' in two ? two.error : '';
-    expect(said).toContain('2 つあり');
-    expect(said).toContain('「山田 太郎」・「山田 花子」');
   });
 });
 

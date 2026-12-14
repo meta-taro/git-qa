@@ -255,7 +255,17 @@ export type ElementKind = 'button' | 'link' | 'menuitem' | 'tab' | 'checkbox' | 
 
 export type PointerRef =
   | { readonly at: 'point'; readonly x: number; readonly y: number }
-  | { readonly at: 'element'; readonly ref: string; readonly kind?: ElementKind };
+  | {
+      readonly at: 'element';
+      readonly ref: string;
+      readonly kind?: ElementKind;
+      /**
+       * **名前の頭で探す**（2026-12-14・12 月の改善案）。`ref` で始まる名前の部品を押す。
+       * 後ろが毎回変わる名前（日付・番号）や、同じ語がボタンと行に在るときの書き方。
+       * **1 つに決まるときだけ押す**：無ければ「無い」、2 つ以上なら候補を並べて止まる（当てずっぽうで押さない）。
+       */
+      readonly match?: 'prefix';
+    };
 
 export type Action =
   | { readonly kind: 'tap'; readonly target: PointerRef }

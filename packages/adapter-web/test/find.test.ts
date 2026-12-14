@@ -10,6 +10,7 @@ import {
   missingElementMessage,
   parseFieldBoxes,
   parseFoundPoint,
+  foundAmbiguous,
 } from '../src/find.js';
 
 /**
@@ -313,5 +314,29 @@ describe('parseFieldBoxes', () => {
     expect(parseFieldBoxes(null)).toBeUndefined();
     expect(parseFieldBoxes({ boxes: [] })).toBeUndefined();
     expect(parseFieldBoxes({ boxes: [{ x: 'a' }] })).toBeUndefined();
+  });
+});
+
+/** **名前の頭で探す**（2026-12-14）。ウェブは 1 行に複数のボタンが並ぶので、部品ごとの名前で探す。 */
+describe('findElementScript — 名前の頭で探す', () => {
+  it('印があれば、頭で探す道に入る（2 つ以上は ambiguous を返す）', () => {
+    const script = findElementScript('受信', undefined, 'prefix');
+    expect(script).toContain('const byPrefix = true;');
+    expect(script).toContain('ambiguous');
+  });
+
+  it('印が無ければ今までどおり', () => {
+    expect(findElementScript('受信')).toContain('const byPrefix = false;');
+  });
+});
+
+describe('foundAmbiguous', () => {
+  it('候補の名前を返す。無ければ undefined', () => {
+    expect(foundAmbiguous({ ambiguous: ['受信する', '受信履歴'] })).toEqual([
+      '受信する',
+      '受信履歴',
+    ]);
+    expect(foundAmbiguous({ x: 1, y: 2 })).toBeUndefined();
+    expect(foundAmbiguous(null)).toBeUndefined();
   });
 });

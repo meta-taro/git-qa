@@ -255,6 +255,28 @@ describe('操作', () => {
     ).rejects.toThrow(/見つからない要素/);
   });
 
+  /** **名前の頭で押す**（2026-12-14）。1 つに決まるときだけ押し、2 つ以上は候補を言って止まる。 */
+  it('頭で指した名前が 1 つなら押し、2 つ以上なら候補を言って止まる', async () => {
+    const xml = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node text="受信する" resource-id="" class="android.widget.Button" content-desc="" bounds="[0,0][200,100]" clickable="true" />
+  <node text="受信履歴" resource-id="" class="android.widget.Button" content-desc="" bounds="[200,0][400,100]" clickable="true" />
+</hierarchy>`;
+    const runner = fakeRunner({
+      'shell cat /sdcard/git-qa-window-dump.xml': {
+        code: 0,
+        stdout: new TextEncoder().encode(xml),
+        stderr: '',
+      },
+    });
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    await session.act({ kind: 'tap', target: { at: 'element', ref: '受信す', match: 'prefix' } });
+    expect(runner.ran.at(-1)?.slice(-5)).toEqual(['shell', 'input', 'tap', '100', '50']);
+    await expect(
+      session.act({ kind: 'tap', target: { at: 'element', ref: '受信', match: 'prefix' } }),
+    ).rejects.toThrow(/2 つあり.*「受信する」・「受信履歴」/);
+  });
+
   /** **長押し**（2026-12-14）。端末に命令が無いので、同じ点を時間をかけてなぞる。 */
   it('長押しは、同じ点を 800 ms かけてなぞる input swipe になる', async () => {
     const runner = fakeRunner();

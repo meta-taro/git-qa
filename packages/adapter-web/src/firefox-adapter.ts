@@ -3,7 +3,7 @@ import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError, encodeFrame } from '@git-qa/core';
+import { AdapterError, encodeFrame, manyByPrefixMessage } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -19,7 +19,7 @@ import type {
 
 import { createBidiClient, fromRemoteValue } from './bidi.js';
 import type { BidiClient } from './bidi.js';
-import { findElementScript, parseFoundPoint } from './find.js';
+import { findElementScript, foundAmbiguous, parseFoundPoint } from './find.js';
 import {
   FIREFOX_CANDIDATES,
   dragActions,
@@ -353,7 +353,10 @@ function createSession(deps: SessionDeps): TargetSession {
 
   const resolvePoint = async (ref: PointerRef): Promise<{ x: number; y: number }> => {
     if (ref.at === 'point') return { x: ref.x, y: ref.y };
-    const point = parseFoundPoint(await evaluate(findElementScript(ref.ref, ref.kind)));
+    const said = await evaluate(findElementScript(ref.ref, ref.kind, ref.match));
+    const many = foundAmbiguous(said);
+    if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
+    const point = parseFoundPoint(said);
     if (point === undefined) {
       throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
     }

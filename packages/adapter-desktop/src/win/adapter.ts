@@ -3,7 +3,13 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError, encodeFrame } from '@git-qa/core';
+import {
+  AdapterError,
+  encodeFrame,
+  manyByPrefixMessage,
+  noneByPrefixMessage,
+  pickByPrefix,
+} from '@git-qa/core';
 import type {
   Action,
   ActReport,
@@ -520,7 +526,7 @@ interface Aimed {
 /** 指す先を画面の座標に直し、**触った場所を画面へ知らせる**（要望シート No.1）。 */
 async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
   const window = deps.window();
-  const found = at.at === 'point' ? undefined : await byText(at.ref, deps, at.kind);
+  const found = at.at === 'point' ? undefined : await byText(at.ref, deps, at.kind, at.match);
   const point = found?.point ?? {
     x: window.x + (at.at === 'point' ? at.x : 0),
     y: window.y + (at.at === 'point' ? at.y : 0),
@@ -538,11 +544,24 @@ async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
 
 /** 文字で指された所を探す。**見つからないものを、当てずっぽうで押さない。** */
 async function byText(
-  text: string,
+  said: string,
   deps: DispatchDeps,
   kind?: ElementKind,
+  match?: 'prefix',
 ): Promise<{ point: { x: number; y: number }; candidates: readonly OcrLine[] }> {
-  const lines = deps.settle === true ? await settled(text, deps) : await deps.read();
+  const lines = deps.settle === true ? await settled(said, deps) : await deps.read();
+  // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ、その名前で今までどおり探す。
+  let text = said;
+  if (match === 'prefix') {
+    const picked = pickByPrefix(
+      lines.map((line) => line.text),
+      said,
+    );
+    if (picked.state === 'many')
+      throw new AdapterError(KIND, manyByPrefixMessage(said, picked.names));
+    if (picked.state === 'none') throw new AdapterError(KIND, noneByPrefixMessage(said));
+    text = picked.name;
+  }
   const candidates =
     kind === undefined
       ? pressableFirst(matchesInOcr(lines, text), text)

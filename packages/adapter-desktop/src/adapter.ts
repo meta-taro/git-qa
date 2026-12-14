@@ -3,7 +3,13 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError, encodeFrame } from '@git-qa/core';
+import {
+  AdapterError,
+  encodeFrame,
+  manyByPrefixMessage,
+  noneByPrefixMessage,
+  pickByPrefix,
+} from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -562,7 +568,33 @@ async function resolvePoint(
 
   const seen = await look();
 
-  const byAx = findInElements(seen.elements, ref.ref);
+  /**
+   * **名前の頭で探す**（2026-12-14）。段 1 の名前、無ければ段 2 の行から、その頭で始まるものが
+   * 1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
+   */
+  let name = ref.ref;
+  if (ref.match === 'prefix') {
+    const inAx = pickByPrefix(
+      seen.elements.map((el) => el.name),
+      ref.ref,
+    );
+    if (inAx.state === 'many')
+      throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, inAx.names));
+    if (inAx.state === 'one') name = inAx.name;
+    else {
+      const inOcr = pickByPrefix(
+        seen.ocr.map((line) => line.text),
+        ref.ref,
+      );
+      if (inOcr.state === 'many') {
+        throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, inOcr.names));
+      }
+      if (inOcr.state === 'none') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+      name = inOcr.name;
+    }
+  }
+
+  const byAx = findInElements(seen.elements, name);
   if (byAx !== undefined) {
     // **窓の左上を 0 とした座標で知らせる**（映像の中の座標と同じ数え方）。
     onPointed?.({
@@ -575,7 +607,7 @@ async function resolvePoint(
     return byAx;
   }
 
-  const byOcr = findInOcr(seen.ocr, ref.ref);
+  const byOcr = findInOcr(seen.ocr, name);
   if (byOcr !== undefined) {
     // 絵の画素 → 窓の中 → 画面。**Retina では絵が 2 倍の大きさで返る。**
     const inWindow = { x: Math.round(byOcr.x / seen.scale), y: Math.round(byOcr.y / seen.scale) };

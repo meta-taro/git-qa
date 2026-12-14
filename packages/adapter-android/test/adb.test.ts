@@ -5,6 +5,7 @@ import {
   escapeInputText,
   findElementCenter,
   findFieldBounds,
+  namesByPrefix,
   focusedField,
   inputCommands,
   keycode,
@@ -493,5 +494,23 @@ describe('findFieldBounds', () => {
       { x: 40, y: 300, width: 260, height: 60 },
       { x: 40, y: 360, width: 1000, height: 100 },
     ]);
+  });
+});
+
+/** **名前の頭で探す**（2026-12-14）。場所の取れるノードの text / content-desc / resource-id から。 */
+describe('namesByPrefix', () => {
+  const XML = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node text="受信する" resource-id="" class="android.widget.Button" content-desc="" bounds="[0,0][200,100]" clickable="true" />
+  <node text="受信履歴" resource-id="" class="android.widget.Button" content-desc="" bounds="[200,0][400,100]" clickable="true" />
+  <node text="" resource-id="" class="android.widget.TextView" content-desc="受信箱" bounds="" />
+  <node text="テスト用 2026-12-14" resource-id="" class="android.widget.TextView" content-desc="" bounds="[0,100][400,200]" />
+</hierarchy>`;
+
+  it('その頭で始まる名前を、場所の取れるものだけ並べる', () => {
+    expect(namesByPrefix(XML, '受信')).toEqual(['受信する', '受信履歴']);
+    expect(namesByPrefix(XML, 'テスト用')).toEqual(['テスト用 2026-12-14']);
+    expect(namesByPrefix(XML, '鈴木')).toEqual([]);
+    expect(namesByPrefix(XML, '')).toEqual([]);
   });
 });
