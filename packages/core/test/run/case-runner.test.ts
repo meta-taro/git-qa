@@ -918,3 +918,114 @@ describe('createSheetCaseRunner — HTML の中身（C123）', () => {
     expect(verdict.note).toContain('ウェブ');
   });
 });
+
+/**
+ * **押す前から在る文字でも、「新しく出た」なら確かめられる**（2026-12-14・束 C）。
+ * 押す前の数と押したあとの数を比べる。押す前が読めなければ比べる元が無いので止める。
+ */
+describe('createSheetCaseRunner — 「X」が新しく出る', () => {
+  it('押す前より増えていれば PASS。注記に数を残す', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '未読 未読 既読',
+      '未読 既読',
+    )(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 受信をタップする', [EXPECTATION_COLUMN]: '「未読」が新しく出る' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('押す前 1 → 2');
+  });
+
+  it('同じ数のままなら FAIL（押す前から在っただけで止めない・増えなかったと言う）', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '未読 既読',
+      '未読 既読',
+    )(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 受信をタップする', [EXPECTATION_COLUMN]: '「未読」が新しく出る' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('新しく出なかった');
+    expect(verdict.note).toContain('押す前 1 → 1');
+  });
+
+  it('押す前の画面が読めなければ、在るだけで「新しく出た」と言わない', async () => {
+    const { session } = await connect();
+    let asked = 0;
+    const run = createSheetCaseRunner({
+      readScreenText: () => {
+        asked += 1;
+        return asked === 1 ? Promise.reject(new Error('読めない')) : Promise.resolve('未読');
+      },
+      expectation: { waitMs: 0, stepMs: 1 },
+    });
+    const verdict = await run(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 受信をタップする', [EXPECTATION_COLUMN]: '「未読」が新しく出る' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('押す前の画面の文字が読めなかった');
+  });
+});
+
+/** **数で比べる**（2026-12-14・束 C）。`「N 件」の N が 3 以上`。 */
+describe('createSheetCaseRunner — 数で比べる', () => {
+  it('その形の数を読んで比べ、読んだ数を注記に残す', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '検索結果 12 件',
+      '読み込み中',
+    )(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 検索をタップする', [EXPECTATION_COLUMN]: '「N 件」の N が 3 以上' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('N は 12（3 以上）');
+  });
+
+  it('足りなければ FAIL。読んだ数と比べた値を書く', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '検索結果 2 件',
+      '読み込み中',
+    )(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 検索をタップする', [EXPECTATION_COLUMN]: '「N 件」の N が 3 以上' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('N は 2 で、3 以上ではない');
+  });
+
+  it('その形が現れなければ FAIL で、そう書く', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '読み込み中',
+      '',
+    )(
+      context(
+        session,
+        { [STEPS_COLUMN]: '1. 検索をタップする', [EXPECTATION_COLUMN]: '「N 件」の N が 3 以上' },
+        [],
+      ),
+    );
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('「N 件」の形の文字が現れなかった');
+  });
+});

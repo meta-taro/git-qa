@@ -7,7 +7,24 @@ import { seekUntilVisible } from './seek.js';
 import { expandDates } from './dates.js';
 import { alreadyThereMessage, wasAlreadyThere } from './already-there.js';
 import { createForegroundGuard, type ForegroundGuard } from './foreground-guard.js';
-import { judgeExpectation, planExpectation, planSteps, settlesExpectation } from './steps.js';
+import {
+  countOf,
+  judgeExpectation,
+  planExpectation,
+  planSteps,
+  readNumber,
+  settlesExpectation,
+  type NumberOp,
+} from './steps.js';
+
+/** 比べ方を、人の言葉で。 */
+const NUMBER_WORDS: Readonly<Record<NumberOp, string>> = {
+  '>=': '以上',
+  '<=': '以下',
+  '>': 'より多い',
+  '<': '未満',
+  '==': 'と等しい',
+};
 import { rowWait } from './wait.js';
 
 /**
@@ -298,13 +315,25 @@ export function createSheetCaseRunner(
      * **HTML の口が無い相手では判断保留** —— 黙って画面の文字で代用すると、
      * head の中身を「無い」と言うことになる。
      */
-    const readsHtml = expectation.source === 'html';
+    const readsHtml = 'source' in expectation && expectation.source === 'html';
     if (readsHtml && options.readPageSource === undefined) {
       return withDates({
         aiResult: 'BLOCKED',
         note:
           'この相手には HTML が無い（HTML の中身を見られるのはウェブだけ）。' +
           `画面の文字で見るなら「…」と表示される、と書く: ${expectedText.text.trim()}`,
+      });
+    }
+    /**
+     * **「新しく出る」は、押す前の画面と比べて言う**（束 C）。押す前が読めなかったなら
+     * 比べる元が無い —— 在るだけで「新しく出た」と言わない（読めないことを合格にしない・C20）。
+     */
+    if (expectation.kind === 'more' && before === undefined) {
+      return withDates({
+        aiResult: 'BLOCKED',
+        note:
+          `押す前の画面の文字が読めなかったので、「${expectation.text}」が新しく出たかは言えない` +
+          '（在るかだけなら「…」と表示される、と書く）',
       });
     }
     const read = readsHtml
@@ -339,7 +368,7 @@ export function createSheetCaseRunner(
         });
       }
       tries += 1;
-      aiResult = judgeExpectation(expectation, screenText);
+      aiResult = judgeExpectation(expectation, screenText, before);
       /**
        * **「在る」は出た瞬間に、「無い」は出た瞬間にだけ決まる**（C123）。
        * 無いまま、は待ち切るまで決まらないので、ここでは抜けずに読み続ける。
@@ -382,7 +411,7 @@ export function createSheetCaseRunner(
      * **持たない相手もある**（口が任意）。
      */
     // **指せるのは、画面に在る文字だけ。**無いもの・HTML の中は指さない。
-    if (expectation.kind === 'contains' && !readsHtml) {
+    if ((expectation.kind === 'contains' || expectation.kind === 'more') && !readsHtml) {
       await ctx.session.locate?.(expectation.text).catch(() => false);
     }
 
@@ -410,6 +439,39 @@ export function createSheetCaseRunner(
         note:
           `${waited}${where}に「${expectation.text}」が現れなかったことだけを見た` +
           `（それより後は見ていない）${beforeNote}`,
+      });
+    }
+
+    /** **数を比べた注記**（束 C）。読んだ数と、何と比べたかを残す（人が追えるように）。 */
+    if (expectation.kind === 'number') {
+      const n = readNumber(expectation, screenText);
+      const against = `${String(expectation.value)} ${NUMBER_WORDS[expectation.op]}`;
+      if (aiResult === 'PASS') {
+        return withDates({
+          aiResult,
+          note: `${where}の「${expectation.text}」の N は ${String(n ?? '?')}（${against}）`,
+        });
+      }
+      return withDates({
+        aiResult,
+        note:
+          n === undefined
+            ? `${waited}${where}に「${expectation.text}」の形の文字が現れなかった`
+            : `${waited}${where}の「${expectation.text}」の N は ${String(n)} で、${against}ではない`,
+      });
+    }
+
+    /** **新しく出たかの注記**（束 C）。押す前と押したあとの数を残す。 */
+    if (expectation.kind === 'more') {
+      const was = countOf(before ?? '', expectation.text);
+      const now = countOf(screenText, expectation.text);
+      const counts = `押す前 ${String(was)} → ${String(now)}`;
+      return withDates({
+        aiResult,
+        note:
+          aiResult === 'PASS'
+            ? `${where}に「${expectation.text}」が新しく出た（${counts}）`
+            : `${waited}${where}に「${expectation.text}」は新しく出なかった（${counts}）`,
       });
     }
 

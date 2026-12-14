@@ -483,16 +483,46 @@ export interface ExpectationAbsent {
   readonly source?: 'html';
 }
 
+/**
+ * **新しく出る**（2026-12-14・12 月の改善案の束 C）。`「未読」が新しく出る`。
+ *
+ * 「在る」は、押す前から在る文字だと何も確かめていない（`wasAlreadyThere` が止める）。
+ * **同じ文字が 1 つ増える**こと（一覧に 1 行増えた・通知が 1 つ足された）は、
+ * 押す前の数と押したあとの数を比べて言える。
+ */
+export interface ExpectationMore {
+  readonly kind: 'more';
+  readonly text: string;
+}
+
+/** 数の比べ方。 */
+export type NumberOp = '>=' | '<=' | '>' | '<' | '==';
+
+/**
+ * **数で比べる**（2026-12-14・束 C）。`「N 件」の N が 3 以上`。
+ *
+ * 鉤括弧の中の `N` が数の置き場。画面の文字からその形を探し、N を `value` と比べる。
+ */
+export interface ExpectationNumber {
+  readonly kind: 'number';
+  /** `N` を含む形（`N 件`）。 */
+  readonly text: string;
+  readonly op: NumberOp;
+  readonly value: number;
+}
+
 /** 機械では決められない期待結果。**人が見るしかない。** */
 export interface ExpectationHold {
   readonly kind: 'hold';
   readonly reason: string;
 }
 
-export type ExpectationCheck = ExpectationContains | ExpectationAbsent | ExpectationHold;
+export type ExpectationCheck =
+  ExpectationContains | ExpectationAbsent | ExpectationMore | ExpectationNumber | ExpectationHold;
 
 /** 機械で見られる期待結果（判断保留でないもの）。 */
-export type ExpectationLookup = ExpectationContains | ExpectationAbsent;
+export type ExpectationLookup =
+  ExpectationContains | ExpectationAbsent | ExpectationMore | ExpectationNumber;
 
 const QUOTED = /「([^」]*)」/g;
 
@@ -581,6 +611,73 @@ function screenReading(whole: string, after: string): 'contains' | 'absent' | un
 }
 
 /**
+ * **新しく出る言い方**（2026-12-14・束 C）。鉤括弧の直後だけを見る。打ち消しが続けば採らない
+ * （「新しく出ない」は、言っていることの逆を判定しないために人へ渡す）。
+ */
+const NEW_AFTER: readonly string[] = [
+  'が新しく表示され',
+  'が新たに表示され',
+  'が新しく出',
+  'が新たに出',
+  'が新しく現れ',
+  'が新たに現れ',
+  'が増え',
+  'も増え',
+];
+
+function newReading(after: string): 'more' | undefined {
+  const rest = after.trimStart();
+  for (const word of NEW_AFTER) {
+    if (!rest.startsWith(word)) continue;
+    return NOT_SHOWN.test(rest.slice(word.length)) ? undefined : 'more';
+  }
+  return undefined;
+}
+
+/**
+ * **数で比べる言い方**（2026-12-14・束 C）。`「N 件」の N が 3 以上`。
+ * 鉤括弧の中に `N` が**ちょうど 1 つ**。無ければ数の置き場が無く、2 つ以上ならどれを比べるか決められない。
+ */
+const NUMBER_AFTER =
+  /^\s*の\s*N\s*(?:が|は)\s*(\d+(?:\.\d+)?)\s*(以上|以下|より多い|より大きい|を超える|より少ない|より小さい|未満|と等しい|と同じ|に等しい)/;
+
+const NUMBER_OPS: Readonly<Record<string, NumberOp>> = {
+  以上: '>=',
+  以下: '<=',
+  より多い: '>',
+  より大きい: '>',
+  を超える: '>',
+  より少ない: '<',
+  より小さい: '<',
+  未満: '<',
+  と等しい: '==',
+  と同じ: '==',
+  に等しい: '==',
+};
+
+function numberReading(
+  text: string,
+  after: string,
+): ExpectationNumber | ExpectationHold | undefined {
+  const hit = NUMBER_AFTER.exec(after);
+  if (hit === null) return undefined;
+  const op = NUMBER_OPS[hit[2] ?? ''];
+  if (op === undefined) return undefined;
+  const places = (text.match(/N/g) ?? []).length;
+  // **数を比べると言っているのに、数の置き場が決まらない**なら、文字探しに化けさせず人へ渡す。
+  if (places !== 1) {
+    return {
+      kind: 'hold',
+      reason:
+        places === 0
+          ? `数で比べるには、鉤括弧の中に数の置き場 N を 1 つ書く（例 「N 件」の N が 3 以上）: 「${text}」`
+          : `鉤括弧の中に N が ${String(places)} つあり、どれを比べるか決められない: 「${text}」`,
+    };
+  }
+  return { kind: 'number', text, op, value: Number(hit[1]) };
+}
+
+/**
  * **HTML を見る言い方**（2026-11-27・C123）。`HTML に「…」が含まれる` / `ページの HTML に「…」が在る`。
  *
  * 画面に出ない head の中身（`<meta name="robots" content="noindex">`）は、画面の文字では見えない。
@@ -629,6 +726,12 @@ export function planExpectation(expectedText: string): ExpectationCheck {
     const html = htmlReading(before, after);
     if (html !== undefined) return { kind: html, text, source: 'html' };
 
+    // **新しく出る・数で比べる**（束 C）。どちらも鉤括弧の直後の言い方で決まる。
+    const more = newReading(after);
+    if (more !== undefined) return { kind: more, text };
+    const number = numberReading(text, after);
+    if (number !== undefined) return number;
+
     const screen = screenReading(expectedText, after);
     if (screen !== undefined) return { kind: screen, text };
     /**
@@ -662,10 +765,65 @@ export function planExpectation(expectedText: string): ExpectationCheck {
  * **見ているのは「在るか」だけ。**「〜だけが残る」のような排他は確かめられないので、
  * 呼び出し側が証跡へその旨を残す。
  */
-export function judgeExpectation(check: ExpectationLookup, text: string): 'PASS' | 'FAIL' {
+export function judgeExpectation(
+  check: ExpectationLookup,
+  text: string,
+  /** 押す前の画面の文字。**「新しく出る」の比べる元**（読めなければ呼び側が止める）。 */
+  before = '',
+): 'PASS' | 'FAIL' {
+  if (check.kind === 'more')
+    return countOf(text, check.text) > countOf(before, check.text) ? 'PASS' : 'FAIL';
+  if (check.kind === 'number') {
+    const n = readNumber(check, text);
+    return n !== undefined && compare(n, check.op, check.value) ? 'PASS' : 'FAIL';
+  }
   const found = text.includes(check.text);
   if (check.kind === 'absent') return found ? 'FAIL' : 'PASS';
   return found ? 'PASS' : 'FAIL';
+}
+
+/** その文字が何回出ているか（重ならずに数える）。 */
+export function countOf(text: string, needle: string): number {
+  if (needle === '') return 0;
+  let count = 0;
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * **その形の数を画面の文字から読む**（`「N 件」` → `12 件` の 12）。無ければ `undefined`。
+ * 桁区切り（`1,204`）は読む。形の中の空白は、画面側で詰まっていても離れていてもよい。
+ */
+export function readNumber(check: ExpectationNumber, text: string): number | undefined {
+  const [head = '', tail = ''] = check.text.split('N');
+  const literal = (part: string): string =>
+    part
+      .trim()
+      .split(/\s+/)
+      .map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s*');
+  const pattern = new RegExp(`${literal(head)}\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*${literal(tail)}`);
+  const hit = pattern.exec(text);
+  if (hit === null) return undefined;
+  const n = Number((hit[1] ?? '').replace(/,/g, ''));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function compare(n: number, op: NumberOp, value: number): boolean {
+  switch (op) {
+    case '>=':
+      return n >= value;
+    case '<=':
+      return n <= value;
+    case '>':
+      return n > value;
+    case '<':
+      return n < value;
+    case '==':
+      return n === value;
+  }
 }
 
 /**

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { judgeExpectation, planExpectation, planSteps } from '../../src/run/steps.js';
+import {
+  judgeExpectation,
+  planExpectation,
+  planSteps,
+  readNumber,
+  settlesExpectation,
+} from '../../src/run/steps.js';
 
 /**
  * 検証シートの日本語の手順を、操作へ落とす所。
@@ -907,5 +913,98 @@ describe('judgeExpectation — 無いこと', () => {
 
   it('在れば FAIL', () => {
     expect(judgeExpectation(check, 'ヘッダー 本文')).toBe('FAIL');
+  });
+});
+
+/**
+ * **押す前から在る文字でも、「新しく出た」なら確かめられる**（2026-12-14・12 月の改善案の束 C）。
+ *
+ * いままでは、押す前の画面に同じ文字が在ると BLOCKED で止めるだけで、
+ * 「一覧に 1 行増えた」のように**同じ文字が増える**ことを書く言い方が無かった。
+ */
+describe('planExpectation — 「X」が新しく出る（増える）', () => {
+  it('「X」が新しく出る／新しく表示される／増える は、数が増えたかの検査', () => {
+    expect(planExpectation('「未読」が新しく出る')).toEqual({ kind: 'more', text: '未読' });
+    expect(planExpectation('一覧に「テスト用」が新しく表示される')).toEqual({
+      kind: 'more',
+      text: 'テスト用',
+    });
+    expect(planExpectation('「山田」が新たに出る')).toEqual({ kind: 'more', text: '山田' });
+    expect(planExpectation('「下書き」が増える')).toEqual({ kind: 'more', text: '下書き' });
+  });
+
+  it('打ち消しが付けば今までどおり人が見る', () => {
+    expect(planExpectation('「未読」が新しく出ない')).toMatchObject({ kind: 'hold' });
+  });
+});
+
+describe('judgeExpectation — 新しく出る', () => {
+  const check = { kind: 'more', text: '未読' } as const;
+
+  it('押す前より数が増えていれば PASS', () => {
+    expect(judgeExpectation(check, '未読 未読 既読', '未読 既読')).toBe('PASS');
+  });
+
+  it('同じ数なら FAIL（押す前から在っただけ）', () => {
+    expect(judgeExpectation(check, '未読 既読', '未読 既読')).toBe('FAIL');
+  });
+
+  it('押す前に無く、押したあとに在れば PASS', () => {
+    expect(judgeExpectation(check, '未読', '既読')).toBe('PASS');
+  });
+
+  it('出た瞬間に決まる（PASS で読み直しを止める）', () => {
+    expect(settlesExpectation(check, 'PASS')).toBe(true);
+    expect(settlesExpectation(check, 'FAIL')).toBe(false);
+  });
+});
+
+/**
+ * **数で比べる**（2026-12-14・束 C）。`「N 件」の N が 3 以上`。
+ * 鉤括弧の中の N が数の置き場。画面の文字からその形を探し、N を比べる。
+ */
+describe('planExpectation — 数で比べる', () => {
+  it('「N 件」の N が 3 以上 は、数の検査', () => {
+    expect(planExpectation('「N 件」の N が 3 以上')).toEqual({
+      kind: 'number',
+      text: 'N 件',
+      op: '>=',
+      value: 3,
+    });
+    expect(planExpectation('「残り N 人」の N は 0 と等しい')).toEqual({
+      kind: 'number',
+      text: '残り N 人',
+      op: '==',
+      value: 0,
+    });
+    expect(planExpectation('「N件」の N が 10 未満')).toMatchObject({ op: '<', value: 10 });
+    expect(planExpectation('「N 件」の N が 2 以下')).toMatchObject({ op: '<=', value: 2 });
+    expect(planExpectation('「N 件」の N が 5 より多い')).toMatchObject({ op: '>', value: 5 });
+  });
+
+  it('N が無い・2 つある鉤括弧は数の検査にしない', () => {
+    expect(planExpectation('「件」の N が 3 以上')).toMatchObject({ kind: 'hold' });
+    expect(planExpectation('「N 件中 N 件」の N が 3 以上')).toMatchObject({ kind: 'hold' });
+  });
+});
+
+describe('judgeExpectation — 数で比べる', () => {
+  const check = { kind: 'number', text: 'N 件', op: '>=', value: 3 } as const;
+
+  it('その形の数を画面から読んで比べる（桁区切りも読む）', () => {
+    expect(judgeExpectation(check, '検索結果 12 件')).toBe('PASS');
+    expect(judgeExpectation(check, '検索結果 1,204 件')).toBe('PASS');
+    expect(judgeExpectation(check, '検索結果 2 件')).toBe('FAIL');
+  });
+
+  it('その形が無ければ FAIL（まだ出ていないかもしれないので読み直す）', () => {
+    expect(judgeExpectation(check, '読み込み中')).toBe('FAIL');
+    expect(settlesExpectation(check, 'FAIL')).toBe(false);
+    expect(settlesExpectation(check, 'PASS')).toBe(true);
+  });
+
+  it('読んだ数を取り出せる（証跡の注記に書く）', () => {
+    expect(readNumber(check, '検索結果 1,204 件')).toBe(1204);
+    expect(readNumber(check, '読み込み中')).toBeUndefined();
   });
 });

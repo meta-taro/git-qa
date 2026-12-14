@@ -43,7 +43,14 @@ export {
 } from './run/case-runner.js';
 export type { SheetCaseRunnerOptions } from './run/case-runner.js';
 export { HANDLE_RULE, isValidHandle } from './run/handle.js';
-export { judgeExpectation, planExpectation, planSteps, settlesExpectation } from './run/steps.js';
+export {
+  countOf,
+  judgeExpectation,
+  planExpectation,
+  planSteps,
+  readNumber,
+  settlesExpectation,
+} from './run/steps.js';
 export type {
   ExpectationAbsent,
   ExpectationCheck,
