@@ -1055,3 +1055,38 @@ describe('resolvePrefix — 画面の文字から 1 行に決める', () => {
     expect(said).toContain('「山田 太郎」・「山田 花子」');
   });
 });
+
+/**
+ * **位置を偽る**（2026-12-14・12 月の改善案）。地図のサービスを、別の街に居るつもりで確かめる。
+ * 偽れるのは Chrome 系のウェブだけなので、名乗らない相手では人へ回す。
+ */
+describe('planSteps — 位置を偽る', () => {
+  it('位置を「緯度,経度」にする は、偽る位置として読む', () => {
+    const [planned] = planSteps('1. 位置を「35.68,139.76」にする', { geolocation: true });
+    expect(planned?.kind === 'action' && planned.action).toEqual({
+      kind: 'geolocation',
+      at: { lat: 35.68, lng: 139.76 },
+    });
+    expect(planSteps('現在地を「-33.87、151.21」にする', { geolocation: true })[0]).toMatchObject({
+      action: { kind: 'geolocation', at: { lat: -33.87, lng: 151.21 } },
+    });
+  });
+
+  it('位置を「測れない」にする は、座標なし', () => {
+    const [planned] = planSteps('位置を「測れない」にする', { geolocation: true });
+    expect(planned?.kind === 'action' && planned.action).toEqual({ kind: 'geolocation' });
+  });
+
+  it('読めない位置・範囲の外は人に回す', () => {
+    const [named] = planSteps('位置を「東京」にする', { geolocation: true });
+    expect(named?.kind === 'hold' && named.reason).toContain('緯度,経度');
+    const [outside] = planSteps('位置を「95,10」にする', { geolocation: true });
+    expect(outside?.kind === 'hold' && outside.reason).toContain('範囲');
+  });
+
+  it('偽れない相手なら、人に回す', () => {
+    const [planned] = planSteps('位置を「35.68,139.76」にする');
+    expect(planned?.kind).toBe('hold');
+    expect(planned?.kind === 'hold' && planned.reason).toContain('位置を偽れない');
+  });
+});

@@ -653,6 +653,9 @@ function createSession(deps: SessionDeps): TargetSession {
           KIND,
           'ダブルクリックはまだ送れない（この相手は名乗っていないので、ふつうはここへ来ない）',
         );
+      case 'geolocation':
+        // 名乗っていないので、計画の段で人へ回っている（端末の位置は人が設定する）。
+        throw new AdapterError(KIND, 'Android では位置を偽れない（端末の設定で人が行う）');
     }
   };
 

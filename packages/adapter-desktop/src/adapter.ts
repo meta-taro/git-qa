@@ -699,6 +699,11 @@ async function dispatch(
     );
   }
 
+  if (action.kind === 'geolocation') {
+    // 名乗っていないので、計画の段で人へ回っている。
+    throw new AdapterError(KIND, 'デスクトップアプリでは位置を偽れない');
+  }
+
   // swipe。デスクトップではスクロールとして送る（指でなぞる相手ではない）。
   const from = await resolvePoint(action.from, look, lookWindow, onPointed);
   const to = await resolvePoint(action.to, look, lookWindow, onPointed);

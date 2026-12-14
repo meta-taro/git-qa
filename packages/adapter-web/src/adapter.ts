@@ -134,6 +134,8 @@ const capabilities: AdapterCapabilities = {
   keyInput: true,
   // **種類で絞れる**（#42）。要素の tag と role を見る。
   elementKinds: true,
+  // **位置を偽れる**（2026-12-14）。CDP の Emulation.setGeolocationOverride。
+  geolocation: true,
   // **ダブルクリックを送れる**（#42・clickCount 1 → 2）。
   doubleClick: true,
   // 行き先は URL。
@@ -702,6 +704,11 @@ async function dispatch(
     return;
   }
 
+  if (action.kind === 'geolocation') {
+    await setGeolocation(cdp, action.at);
+    return;
+  }
+
   // swipe。ブラウザではスクロールとして送る（指でなぞる相手ではない）。
   const from = await resolvePoint(cdp, action.from, onPointed);
   const to = await resolvePoint(cdp, action.to, onPointed);
@@ -712,4 +719,23 @@ async function dispatch(
     deltaX: from.x - to.x,
     deltaY: from.y - to.y,
   });
+}
+
+/**
+ * **位置を偽る**（2026-12-14・12 月の改善案）。
+ *
+ * 位置の許可を先に与える（与えないと、ページが位置を聞いたときにブラウザの確認が出て止まる）。
+ * 座標が無ければ「測れない」 —— `setGeolocationOverride` を座標なしで送ると、
+ * ページの `getCurrentPosition` は POSITION_UNAVAILABLE になる（CDP の仕様）。
+ * 精度は 10 m（地図のサービスが「おおよそ」と扱わない程度）。
+ */
+export async function setGeolocation(
+  cdp: Pick<CdpClient, 'send'>,
+  at: { readonly lat: number; readonly lng: number } | undefined,
+): Promise<void> {
+  await cdp.send('Browser.grantPermissions', { permissions: ['geolocation'] });
+  await cdp.send(
+    'Emulation.setGeolocationOverride',
+    at === undefined ? {} : { latitude: at.lat, longitude: at.lng, accuracy: 10 },
+  );
 }

@@ -54,6 +54,8 @@ export interface AdapterCapabilities {
   readonly elementKinds?: boolean;
   /** **ダブルクリックを送れるか**（#42）。無ければ送れない（人へ回す）。 */
   readonly doubleClick?: boolean;
+  /** **位置を偽れるか**（2026-12-14）。Chrome 系のウェブだけ。無ければ `位置を「…」にする` は人へ回る。 */
+  readonly geolocation?: boolean;
   /**
    * 行き先（`# 対象:`）の書き方。**相手によって違うので、アダプタが名乗る。**
    *
@@ -279,7 +281,12 @@ export type Action =
    * アプリを起動する。**`app` は対象側の識別子そのまま**（Android ならパッケージ名）。
    * 表示名からの推測はしない。どのアプリかは、シートに書いてあるものだけを使う。
    */
-  | { readonly kind: 'launch'; readonly app: string };
+  | { readonly kind: 'launch'; readonly app: string }
+  /**
+   * **位置を偽る**（2026-12-14・12 月の改善案）。地図のサービスを、別の街に居るつもりで確かめる。
+   * `at` が無ければ「測れない」（位置情報が取れない状態）。送れる相手（Chrome 系）だけが `geolocation` を名乗る。
+   */
+  | { readonly kind: 'geolocation'; readonly at?: { readonly lat: number; readonly lng: number } };
 
 /**
  * 録画は実行開始時の設定であって、モードには紐づかない（C11）。

@@ -76,6 +76,8 @@ export interface PlanOptions {
   readonly elementKinds?: boolean;
   /** **ダブルクリックを送れるか**（`AdapterCapabilities.doubleClick`・#42）。 */
   readonly doubleClick?: boolean;
+  /** **位置を偽れるか**（`AdapterCapabilities.geolocation`）。無ければ `位置を「…」にする` は人へ回る。 */
+  readonly geolocation?: boolean;
   /**
    * 行き先の書き方。
    *
@@ -134,6 +136,47 @@ const KIND_WORDS: Readonly<Record<string, ElementKind>> = {
  */
 const PREFIX_TAP =
   /^「(?<prefix>[^」]+)」で始まる(?<kind>ボタン|リンク|メニュー|タブ|チェックボックス|セル|行|項目|もの|文字|名前)?を(?:(?:タップ|クリック)する?|押(?:す|下する))$/;
+
+/**
+ * **位置を偽る**（2026-12-14）。`位置を「35.68,139.76」にする`（緯度,経度）／ `位置を「測れない」にする`。
+ * 現在地で変わる画面（地図・周りの店）を、別の街に居るつもりで確かめる。
+ */
+const GEOLOCATION = /^(?:現在地|位置|位置情報)を「(?<where>[^」]+)」にする$/;
+const LAT_LNG = /^\s*(-?\d+(?:\.\d+)?)\s*[,、]\s*(-?\d+(?:\.\d+)?)\s*$/;
+const UNAVAILABLE = /^(?:測れない|取れない|不明|無し|なし|取得できない)$/;
+
+/** `AdapterCapabilities.geolocation` を名乗る相手にだけ回す。 */
+function planGeolocation(text: string, where: string, geolocation: boolean): PlannedStep {
+  if (!geolocation) {
+    return {
+      kind: 'hold',
+      text,
+      reason:
+        'この相手は位置を偽れない（偽れるのは Chrome 系のウェブだけ）。人が端末の位置を設定してください',
+    };
+  }
+  if (UNAVAILABLE.test(where.trim())) {
+    return { kind: 'action', text, action: { kind: 'geolocation' } };
+  }
+  const hit = LAT_LNG.exec(where);
+  if (hit === null) {
+    return {
+      kind: 'hold',
+      text,
+      reason: `位置は「緯度,経度」（例 35.68,139.76）か「測れない」で書く: 「${where}」`,
+    };
+  }
+  const lat = Number(hit[1]);
+  const lng = Number(hit[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return {
+      kind: 'hold',
+      text,
+      reason: `位置の範囲が外れている（緯度は -90〜90・経度は -180〜180）: 「${where}」`,
+    };
+  }
+  return { kind: 'action', text, action: { kind: 'geolocation', at: { lat, lng } } };
+}
 
 /** `「X」をダブルクリックする` / `「X」セルをダブルクリックする`（#42）。**鉤括弧が要る。** */
 const DOUBLE_TAP =
@@ -362,6 +405,9 @@ function planOneStep(
     };
   }
 
+  const geo = GEOLOCATION.exec(text);
+  if (geo?.groups) return planGeolocation(text, geo.groups['where'] ?? '', can.geolocation);
+
   const prefixed = PREFIX_TAP.exec(text);
   if (prefixed?.groups) return planPrefixTap(text, prefixed.groups, can.elementKinds);
 
@@ -470,6 +516,7 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
   const can: Can = {
     elementKinds: options.elementKinds ?? false,
     doubleClick: options.doubleClick ?? false,
+    geolocation: options.geolocation ?? false,
   };
   return lines.map((line) =>
     planOneStep(line, options.app, textInput, appId, keyInput, can, options.values),
@@ -939,6 +986,7 @@ export function resolvePrefix(
 interface Can {
   readonly elementKinds: boolean;
   readonly doubleClick: boolean;
+  readonly geolocation: boolean;
 }
 
 /** ダブルクリック（#42）。**送れない相手・種類で絞れない相手には回さない。** */

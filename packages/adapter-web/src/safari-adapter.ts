@@ -317,6 +317,9 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
           KIND,
           'ダブルクリックはまだ送れない（この相手は名乗っていないので、ふつうはここへ来ない）',
         );
+      } else if (action.kind === 'geolocation') {
+        // 名乗っていないので、計画の段で人へ回っている（Safari の位置の偽りはまだ持たない）。
+        throw new AdapterError(KIND, 'Safari では位置を偽れない（偽れるのは Chrome 系だけ）');
       } else {
         const from = await resolvePoint(action.from);
         const to = await resolvePoint(action.to);
