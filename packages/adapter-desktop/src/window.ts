@@ -137,8 +137,12 @@ export function parseWindow(stdout: string): WindowRef | undefined {
  * **`-R x,y,w,h`（画面の四角）を使わない。**2026-09-04、`app_screenshot` が四角で撮っていて、
  * 手前に重なった別アプリが写った。**同じ間違いをここで繰り返さない。**
  */
-export function captureArgs(windowId: number, path: string): string[] {
-  return ['-x', '-o', '-t', 'jpg', '-l', String(windowId), path];
+export function captureArgs(
+  windowId: number,
+  path: string,
+  format: 'jpg' | 'png' = 'jpg',
+): string[] {
+  return ['-x', '-o', '-t', format, '-l', String(windowId), path];
 }
 
 /**

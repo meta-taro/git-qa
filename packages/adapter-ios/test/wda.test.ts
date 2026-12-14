@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { createWdaClient, findBack, pickByText, sourceToLines, toPoints } from '../src/wda.js';
+import {
+  createWdaClient,
+  findBack,
+  findFieldRects,
+  pickByText,
+  sourceToLines,
+  toPoints,
+} from '../src/wda.js';
 
 /**
  * **iPhone / iPad を押す口**（WebDriverAgent・2026-10-06 に作ると決めた・C99）。
@@ -423,5 +430,109 @@ describe('createWdaClient — 前面のアプリ', () => {
     const { fetchImpl } = fakeWda();
     const wda = createWdaClient('http://127.0.0.1:8100', fetchImpl);
     expect(await wda.activeApp()).toBeUndefined();
+  });
+});
+
+describe('findFieldRects — 伏せる欄の枠', () => {
+  /** 部品の木の見本：名札（StaticText）と、そのあとの入力欄。座標はポイント・倍率 3。 */
+  const FORM = {
+    type: 'Application',
+    rect: { x: 0, y: 0, width: 402, height: 874 },
+    children: [
+      {
+        type: 'Other',
+        rect: { x: 0, y: 100, width: 402, height: 400 },
+        children: [
+          { type: 'StaticText', label: '氏名', rect: { x: 20, y: 120, width: 80, height: 20 } },
+          {
+            type: 'TextField',
+            label: '',
+            value: '山田 太郎',
+            rect: { x: 20, y: 150, width: 362, height: 44 },
+          },
+          { type: 'StaticText', label: 'メール', rect: { x: 20, y: 220, width: 80, height: 20 } },
+          {
+            type: 'TextField',
+            label: '',
+            placeholderValue: 'メールアドレス',
+            rect: { x: 20, y: 250, width: 362, height: 44 },
+          },
+          { type: 'Button', label: '保存', rect: { x: 20, y: 320, width: 362, height: 44 } },
+          {
+            type: 'StaticText',
+            label: '氏名',
+            isVisible: '0',
+            rect: { x: 20, y: 900, width: 80, height: 20 },
+          },
+        ],
+      },
+    ],
+  };
+
+  it('名札に当たったら、名札と、そのあとに続く入力欄の両方を、画素で返す', () => {
+    expect(findFieldRects(FORM, '氏名', 3)).toEqual([
+      { x: 60, y: 360, width: 240, height: 60 },
+      { x: 60, y: 450, width: 1086, height: 132 },
+    ]);
+  });
+
+  it('入力欄そのもの（案内文）に当たったら、その枠だけ', () => {
+    expect(findFieldRects(FORM, 'メールアドレス', 3)).toEqual([
+      { x: 60, y: 750, width: 1086, height: 132 },
+    ]);
+  });
+
+  it('画面に無ければ空（秘密は写っていない）。見えていない部品は数えない', () => {
+    expect(findFieldRects(FORM, '電話番号', 3)).toEqual([]);
+    expect(findFieldRects(FORM, '', 3)).toEqual([]);
+    expect(findFieldRects(undefined, '氏名', 3)).toEqual([]);
+  });
+
+  it('倍率が読めなければ 1 として扱う（ポイントのまま）', () => {
+    expect(findFieldRects(FORM, 'メールアドレス', 0)).toEqual([
+      { x: 20, y: 250, width: 362, height: 44 },
+    ]);
+  });
+
+  it('同じ枠は 1 つに数える（名札と欄が同じ部品）', () => {
+    const one = {
+      type: 'Application',
+      rect: { x: 0, y: 0, width: 402, height: 874 },
+      children: [
+        { type: 'TextField', label: '氏名', rect: { x: 20, y: 150, width: 362, height: 44 } },
+      ],
+    };
+    expect(findFieldRects(one, '氏名', 2)).toEqual([{ x: 40, y: 300, width: 724, height: 88 }]);
+  });
+});
+
+describe('createWdaClient — 伏せる欄の枠', () => {
+  it('部品の木を読んで、倍率を掛けた枠を返す', async () => {
+    const { sent, fetchImpl } = fakeWda(3);
+    const client = createWdaClient('http://127.0.0.1:8100', (url, init) => {
+      if (new URL(url).pathname.endsWith('/source')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              value: {
+                type: 'Application',
+                rect: { x: 0, y: 0, width: 402, height: 874 },
+                children: [
+                  {
+                    type: 'TextField',
+                    label: '氏名',
+                    rect: { x: 10, y: 20, width: 100, height: 40 },
+                  },
+                ],
+              },
+            }),
+        });
+      }
+      return fetchImpl(url, init);
+    });
+    expect(await client.fieldRects('氏名')).toEqual([{ x: 30, y: 60, width: 300, height: 120 }]);
+    expect(sent.some((s) => s.path.endsWith('/wda/screen'))).toBe(true);
   });
 });

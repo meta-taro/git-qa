@@ -8,6 +8,8 @@
  * **映像は画素、WDA はポイント**を受け取る。押す前に倍率で割る（iPhone はふつう 3 倍）。
  */
 
+import type { Box } from '@git-qa/core';
+
 /** 試験で差し替えるための、`fetch` の要るところだけ。 */
 export type WdaFetch = (
   url: string,
@@ -54,6 +56,11 @@ export interface WdaClient {
    * `「X」が見えるまで送る` が、なぞる所を決めるのに要る（2026-11-10・iPhone 17 の席で踏んだ）。
    */
   windowSize(): Promise<{ width: number; height: number }>;
+  /**
+   * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。部品の木から名札と
+   * 入力欄の枠を読み、倍率を掛けて**画素**で返す（`findFieldRects`）。無ければ空。
+   */
+  fieldRects(ref: string): Promise<Box[]>;
   /** なぞる（ポイントの座標で・`durationMs` かけて動かす）。 */
   swipe(
     from: { x: number; y: number },
@@ -237,6 +244,11 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       return sourceToLines(said.value, await this.scale());
     },
 
+    async fieldRects(ref) {
+      const said = (await call('GET', '/source?format=json')) as { value?: unknown };
+      return findFieldRects(said.value, ref, await this.scale());
+    },
+
     async navigation() {
       const said = (await call('GET', '/source?format=json')) as { value?: unknown };
       const front = (await call('GET', '/wda/activeAppInfo')) as { value?: { bundleId?: unknown } };
@@ -339,6 +351,68 @@ export function sourceToLines(root: unknown, scale: number): string {
   };
   if (typeof root === 'object' && root !== null) walk(root, false);
   return out.join('\n');
+}
+
+/**
+ * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+ *
+ * 名前（label）か案内文（placeholderValue）が一致した、見えている部品の枠を全部返す。
+ * 一致したのが入力欄でなければ（名札だけなら）、**そのあとに続く最初の入力欄も枠に入れる**
+ * —— 名札だけ塗っても、値は隠れない（Android の `findFieldBounds` と同じ決め）。
+ * 木はポイントなので、倍率を掛けて**画素**にする（WDA の `/screenshot` の絵と合う）。
+ * 無ければ空（画面にその名前が無い＝秘密は写っていない）。
+ */
+export function findFieldRects(root: unknown, ref: string, scale: number): Box[] {
+  if (ref === '' || typeof root !== 'object' || root === null) return [];
+  const by = scale > 0 ? scale : 1;
+  const shown: SourceNode[] = [];
+  const walk = (node: SourceNode): void => {
+    const { rect } = node;
+    if (
+      isShown(node) &&
+      node.type !== 'Application' &&
+      rect !== undefined &&
+      rect.width > 0 &&
+      rect.height > 0
+    ) {
+      shown.push(node);
+    }
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(root);
+
+  const said = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+  const isField = (node: SourceNode): boolean => node.type !== undefined && FIELDS.has(node.type);
+  const toBox = (rect: NonNullable<SourceNode['rect']>): Box => {
+    const x = Math.round(rect.x * by);
+    const y = Math.round(rect.y * by);
+    return {
+      x,
+      y,
+      width: Math.round((rect.x + rect.width) * by) - x,
+      height: Math.round((rect.y + rect.height) * by) - y,
+    };
+  };
+  const found: Box[] = [];
+  const push = (node: SourceNode): void => {
+    if (node.rect === undefined) return;
+    const box = toBox(node.rect);
+    if (
+      found.some(
+        (b) => b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height,
+      )
+    )
+      return;
+    found.push(box);
+  };
+  shown.forEach((node, index) => {
+    if (said(node.label) !== ref && said(node.placeholderValue) !== ref) return;
+    push(node);
+    if (isField(node)) return;
+    const field = shown.slice(index + 1).find(isField);
+    if (field !== undefined) push(field);
+  });
+  return found;
 }
 
 /** 人が文字を打ち込む部品。**伏せ字の欄（SecureTextField）は入れない。** */

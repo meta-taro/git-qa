@@ -8,6 +8,7 @@ import type {
   Action,
   ActReport,
   AdapterCapabilities,
+  FieldBoxes,
   LiveView,
   Observation,
   RecordingControl,
@@ -756,6 +757,17 @@ function createIosSession(deps: SessionDeps): TargetSession {
               height: Math.round(size.height * by),
             };
             return cachedScreen;
+          },
+
+          /**
+           * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+           * 部品の木（ポイント）に倍率を掛けた画素なので、`/screenshot` の絵（png）とそのまま合う。
+           * 名札の次の入力欄も入れる（`findFieldRects`）。
+           */
+          async fieldBoxes(ref: string): Promise<FieldBoxes> {
+            ensureOpen();
+            const boxes = await wda.fieldRects(ref);
+            return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
           },
 
           /**

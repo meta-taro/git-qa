@@ -28,6 +28,7 @@ const fake = (opts: { back?: { x: number; y: number }; app?: string; screens: st
     launch: () => Promise.resolve(),
     home: () => Promise.resolve(),
     texts: () => Promise.resolve(''),
+    fieldRects: () => Promise.resolve([]),
     swipe: (from, to, ms) => {
       done.push(
         `swipe ${String(from.x)},${String(from.y)}→${String(to.x)},${String(to.y)} ${String(ms)}ms`,

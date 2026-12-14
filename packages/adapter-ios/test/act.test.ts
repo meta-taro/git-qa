@@ -31,6 +31,7 @@ const fake = (scale = 3) => {
       return Promise.resolve();
     },
     texts: () => Promise.resolve(''),
+    fieldRects: () => Promise.resolve([]),
     windowSize: () => Promise.resolve({ width: 402, height: 874 }),
     navigation: () => Promise.resolve({ width: 402, height: 874 }),
     activeApp: () => Promise.resolve('com.example.app'),

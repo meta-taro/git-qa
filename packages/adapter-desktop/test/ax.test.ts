@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEPTH_CUT,
   axScript,
+  fieldBoxesIn,
   findInElements,
   missingElementMessage,
   axTreeArgs,
@@ -261,5 +262,56 @@ describe('parseElements — 開いている選択肢（#32）', () => {
     );
 
     expect(found).toMatchObject({ width: 160, height: 22 });
+  });
+});
+
+describe('fieldBoxesIn — 伏せる欄の枠', () => {
+  /** 段 1 の見本。座標は画面のポイント。窓は (100, 50) から。倍率 2（Retina）。 */
+  const WINDOW = { x: 100, y: 50 };
+  const ELEMENTS = parseElements(
+    [
+      'AXStaticText\t氏名\t120\t100\t80\t20',
+      'AXTextField\t山田 太郎\t120\t130\t400\t28',
+      'AXStaticText\tメール\t120\t180\t80\t20',
+      'AXTextField\tメールアドレス\t120\t210\t400\t28',
+      'AXButton\t保存\t120\t260\t100\t32',
+    ].join('\n'),
+  );
+
+  it('名札に当たったら、名札と、そのあとに続く入力欄の両方を、絵の画素（窓の左上が 0）で返す', () => {
+    expect(fieldBoxesIn(ELEMENTS, '氏名', WINDOW, 2)).toEqual([
+      { x: 40, y: 100, width: 160, height: 40 },
+      { x: 40, y: 160, width: 800, height: 56 },
+    ]);
+  });
+
+  it('入力欄そのものに当たったら、その枠だけ', () => {
+    expect(fieldBoxesIn(ELEMENTS, 'メールアドレス', WINDOW, 2)).toEqual([
+      { x: 40, y: 320, width: 800, height: 56 },
+    ]);
+  });
+
+  it('画面に無ければ空（秘密は写っていない）', () => {
+    expect(fieldBoxesIn(ELEMENTS, '電話番号', WINDOW, 2)).toEqual([]);
+    expect(fieldBoxesIn(ELEMENTS, '', WINDOW, 2)).toEqual([]);
+  });
+
+  it('倍率 1 の画面ではポイントがそのまま画素', () => {
+    expect(fieldBoxesIn(ELEMENTS, '保存', WINDOW, 1)).toEqual([
+      { x: 20, y: 210, width: 100, height: 32 },
+    ]);
+  });
+
+  it('伏せ字の欄・複数行の欄・組み合わせの欄も入力欄と数える', () => {
+    const more = parseElements(
+      [
+        'AXStaticText\t暗証番号\t120\t100\t80\t20',
+        'AXSecureTextField\t••••\t120\t130\t400\t28',
+      ].join('\n'),
+    );
+    expect(fieldBoxesIn(more, '暗証番号', WINDOW, 1)).toEqual([
+      { x: 20, y: 50, width: 80, height: 20 },
+      { x: 20, y: 80, width: 400, height: 28 },
+    ]);
   });
 });

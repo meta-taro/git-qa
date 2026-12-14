@@ -8,10 +8,12 @@ import type {
   Action,
   AdapterCapabilities,
   LiveView,
+  FieldBoxes,
   Observation,
   PointerRef,
   RecordingControl,
   Screenshot,
+  ScreenshotOptions,
   TargetAdapter,
   TargetBuild,
   TargetSession,
@@ -20,6 +22,7 @@ import type {
 import {
   axScript,
   axTreeArgs,
+  fieldBoxesIn,
   findInElements,
   manualAccessibilityScript,
   missingElementMessage,
@@ -257,28 +260,31 @@ function createSession(deps: SessionDeps): TargetSession {
    * **返るより速く頼むと積み上がる** —— 実測で `load averages: 297.98`、
    * `osascript` が常時 28 個。**遅い機械ほど積み上がる**ので、速い機械では出ない。
    */
-  const shoot = oneAtATime(
-    async (): Promise<{ bytes: Uint8Array; scale: number; window: WindowRef }> => {
-      /*
-       * **撮るのに要るのは窓の番号だけ**（位置は要らない・`screencapture -l`）。
-       * 1 枚ごとに取り直すと、判定待ちの間も 1 秒に最大 8 回 `osascript` が立っていた（#34・2026-09-30）。
-       * **2 秒に 1 回**にする。大きさが変わった・閉じられたのに気づくのが、最大 2 秒遅れる。
-       */
-      const target = Date.now() - windowAt < FRAME_WINDOW_FRESH_MS ? window : await refreshWindow();
-      const dir = await mkdtemp(join(tmpdir(), 'git-qa-desktop-'));
-      const path = join(dir, 'frame.jpg');
-      try {
-        await run('screencapture', captureArgs(target.id, path));
-        const bytes = new Uint8Array(await readFile(path));
-        const sized = await run('sips', ['-g', 'pixelWidth', path]).catch(() => '');
-        const pixels = Number(/pixelWidth:\s*(\d+)/.exec(sized)?.[1] ?? target.width);
-        return { bytes, scale: pixels > 0 ? pixels / target.width : 1, window: target };
-      } finally {
-        // 撮った絵は残さない。**人の temp に溜まり続けるのは、頼まれていない。**
-        await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-      }
-    },
-  );
+  const capture = async (
+    format: 'jpg' | 'png',
+  ): Promise<{ bytes: Uint8Array; scale: number; window: WindowRef }> => {
+    /*
+     * **撮るのに要るのは窓の番号だけ**（位置は要らない・`screencapture -l`）。
+     * 1 枚ごとに取り直すと、判定待ちの間も 1 秒に最大 8 回 `osascript` が立っていた（#34・2026-09-30）。
+     * **2 秒に 1 回**にする。大きさが変わった・閉じられたのに気づくのが、最大 2 秒遅れる。
+     */
+    const target = Date.now() - windowAt < FRAME_WINDOW_FRESH_MS ? window : await refreshWindow();
+    const dir = await mkdtemp(join(tmpdir(), 'git-qa-desktop-'));
+    const path = join(dir, `frame.${format}`);
+    try {
+      await run('screencapture', captureArgs(target.id, path, format));
+      const bytes = new Uint8Array(await readFile(path));
+      const sized = await run('sips', ['-g', 'pixelWidth', path]).catch(() => '');
+      const pixels = Number(/pixelWidth:\s*(\d+)/.exec(sized)?.[1] ?? target.width);
+      return { bytes, scale: pixels > 0 ? pixels / target.width : 1, window: target };
+    } finally {
+      // 撮った絵は残さない。**人の temp に溜まり続けるのは、頼まれていない。**
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  };
+  const shoot = oneAtATime(() => capture('jpg'));
+  /** png は塗るときだけ。**jpg の 1 本に相乗りさせない**（相乗りすると jpg の絵を png と名乗る）。 */
+  const shootPng = oneAtATime(() => capture('png'));
 
   /**
    * 段 1 を読む。**道具が在れば道具で読む**（osascript を通さない）。
@@ -446,12 +452,28 @@ function createSession(deps: SessionDeps): TargetSession {
       };
     },
 
-    async screenshot(): Promise<Screenshot> {
+    async screenshot(options?: ScreenshotOptions): Promise<Screenshot> {
       ensureOpen();
-      const shot = await shoot();
       // **`screencapture -t jpg` で撮っている**（`window.ts` の `captureArgs`）。
       // png と名乗っていた時期があり、MCP がそれを image/png として渡していた。
-      return { format: 'jpg', bytes: shot.bytes, capturedAt: now().toISOString() };
+      // 塗るとき（`# 伏せる:`）だけ png で撮る（jpg は塗った縁がにじみ、塗り直しも劣化する）。
+      const format = options?.format ?? 'jpg';
+      const shot = format === 'png' ? await shootPng() : await shoot();
+      return { format, bytes: shot.bytes, capturedAt: now().toISOString() };
+    },
+
+    /**
+     * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+     * 段 1（AX）の枠を、窓の左上を 0 にして倍率を掛けた画素で返す（`fieldBoxesIn`）。
+     * 段 2（OCR）は使わない —— 名札の文字は読めても、値の入る所の枠が分からない。
+     * 段 1 が空のアプリ（自分で絵を描く）では `absent` になり、core は「その欄は無い」と記す。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const shot = await shoot();
+      const elements = parseElements(await readAx());
+      const boxes = fieldBoxesIn(elements, ref, shot.window, shot.scale);
+      return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
     },
 
     /**

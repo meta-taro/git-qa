@@ -26,6 +26,8 @@ export function manualAccessibilityScript(app: string): string {
 }
 
 /** 画面に出ている部品 1 つ。位置と大きさは、触る場所を決めるのに要る。 */
+import type { Box } from '@git-qa/core';
+
 export interface AxElement {
   readonly role: string;
   readonly name: string;
@@ -216,4 +218,61 @@ export function findInElements(elements: readonly AxElement[], ref: string): Poi
     .filter((el) => el.name.includes(ref))
     .sort((a, b) => a.width * a.height - b.width * b.height);
   return partial[0] === undefined ? undefined : center(partial[0]);
+}
+
+/** 値の入る部品（段 1 の role）。名札に当たったとき、このあとに続く最初のものも塗る。 */
+const FIELD_ROLES: ReadonlySet<string> = new Set([
+  'AXTextField',
+  'AXTextArea',
+  'AXSecureTextField',
+  'AXComboBox',
+  'AXSearchField',
+]);
+
+/**
+ * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+ *
+ * 名前が一致した部品の枠を全部返す。一致したのが値の入る部品でなければ（名札だけなら）、
+ * **そのあとに続く最初の値の入る部品も枠に入れる** —— 名札だけ塗っても、値は隠れない
+ * （Android・iPhone と同じ決め）。段 1 の座標は**画面のポイント**なので、窓の左上を 0 にして
+ * 倍率（Retina は 2）を掛け、`screencapture -l` の絵の**画素**にする。無ければ空。
+ */
+export function fieldBoxesIn(
+  elements: readonly AxElement[],
+  ref: string,
+  window: { readonly x: number; readonly y: number },
+  scale: number,
+): Box[] {
+  if (ref === '') return [];
+  const by = scale > 0 ? scale : 1;
+  const isField = (el: AxElement): boolean => FIELD_ROLES.has(el.role);
+  const toBox = (el: AxElement): Box => {
+    const x = Math.round((el.x - window.x) * by);
+    const y = Math.round((el.y - window.y) * by);
+    return {
+      x,
+      y,
+      width: Math.round((el.x - window.x + el.width) * by) - x,
+      height: Math.round((el.y - window.y + el.height) * by) - y,
+    };
+  };
+  const found: Box[] = [];
+  const push = (el: AxElement): void => {
+    const box = toBox(el);
+    if (
+      found.some(
+        (b) => b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height,
+      )
+    )
+      return;
+    found.push(box);
+  };
+  elements.forEach((el, index) => {
+    if (el.name !== ref) return;
+    push(el);
+    if (isField(el)) return;
+    const field = elements.slice(index + 1).find(isField);
+    if (field !== undefined) push(field);
+  });
+  return found;
 }

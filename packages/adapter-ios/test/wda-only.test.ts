@@ -22,6 +22,7 @@ const wda = (ready = true): WdaClient => ({
   home: () => Promise.resolve(),
   swipe: () => Promise.resolve(),
   texts: () => Promise.resolve('一般\t300\t600\t120\t60'),
+  fieldRects: () => Promise.resolve([]),
   navigation: () => Promise.resolve({ width: 402, height: 874 }),
   activeApp: () => Promise.resolve('com.apple.Preferences'),
   windowSize: () => Promise.resolve({ width: 402, height: 874 }),
@@ -45,6 +46,29 @@ describe('createIosAdapter — WebDriverAgent だけで', () => {
     }).connect();
 
     expect(session.target.device).toBe('iPhone（iOS 17.5.1）');
+    await session.close();
+  });
+
+  /** `# 伏せる:` の枠は口（部品の木）から。口の返りがそのまま found / absent になる（2026-12-14）。 */
+  it('伏せる欄の枠を口から読む。無ければ absent', async () => {
+    const client = wda();
+    const asked: string[] = [];
+    client.fieldRects = (ref) => {
+      asked.push(ref);
+      return Promise.resolve(ref === '氏名' ? [{ x: 60, y: 450, width: 1086, height: 132 }] : []);
+    };
+    const session = await createIosAdapter({
+      wdaUrl: 'http://192.0.2.10:8100',
+      wda: client,
+      build: { source: 'ios', label: 'test' },
+    }).connect();
+
+    expect(await session.fieldBoxes?.('氏名')).toEqual({
+      state: 'found',
+      boxes: [{ x: 60, y: 450, width: 1086, height: 132 }],
+    });
+    expect(await session.fieldBoxes?.('電話番号')).toEqual({ state: 'absent' });
+    expect(asked).toEqual(['氏名', '電話番号']);
     await session.close();
   });
 

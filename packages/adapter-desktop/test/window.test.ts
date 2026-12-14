@@ -93,6 +93,18 @@ describe('captureArgs', () => {
   it('画面の四角で切らない（手前に重なった窓を写さない）', () => {
     expect(captureArgs(217, '/tmp/a.jpg')).not.toContain('-R');
   });
+
+  it('塗るときは png で撮る（jpg は塗った縁がにじむ）', () => {
+    expect(captureArgs(217, '/tmp/a.png', 'png')).toEqual([
+      '-x',
+      '-o',
+      '-t',
+      'png',
+      '-l',
+      '217',
+      '/tmp/a.png',
+    ]);
+  });
 });
 
 /**
