@@ -177,3 +177,44 @@ describe('createForegroundGuard — 始める前に空いているかを見る',
     expect(await guard.check(session, '保存を押す')).toBeDefined();
   });
 });
+
+/**
+ * **起動の直後は、前面がまだホームのことがある**（2026-12-15・iPhone 17 の実機で踏んだ）。
+ * 「アプリを起動する」のあとに覚えた前面がホームのままで、次の手順の前に相手のアプリが出て
+ * 「別の人が使っている」と止まった（4 件とも BLOCKED）。**検証する相手が前面に出たのは、
+ * 別の人ではない。**止めずに、そこから覚え直す。
+ */
+describe('createForegroundGuard — 相手のアプリが前面に出たのは、別の人ではない', () => {
+  it('起動のあとホームのまま覚えても、次に相手のアプリが居れば止めない', async () => {
+    const guard = createForegroundGuard({ app: 'com.example.app' });
+    const session = await connect(
+      ['com.apple.springboard', 'com.apple.springboard', 'com.example.app', 'com.example.app'],
+      'com.apple.springboard',
+    );
+    expect(await guard.check(session, 'アプリを起動する')).toBeUndefined();
+    await guard.remember(session); // まだホーム
+    expect(await guard.check(session, '「ライセンスキー」に入力する')).toBeUndefined();
+    // そこから覚え直しているので、次も相手のアプリなら進める
+    expect(await guard.check(session, '「次へ」を押す')).toBeUndefined();
+  });
+
+  it('相手のアプリから別のアプリへ替わっていれば、今までどおり止める', async () => {
+    const guard = createForegroundGuard({ app: 'com.example.app' });
+    const session = await connect(['com.example.app', 'com.example.app', 'com.other.app']);
+    await guard.check(session, 'アプリを起動する');
+    await guard.remember(session);
+    expect(await guard.check(session, '「次へ」を押す')).toMatch(/替わっていた/);
+  });
+
+  it('相手を知らなければ、今までどおり替わりで止める', async () => {
+    const guard = createForegroundGuard();
+    const session = await connect([
+      'com.apple.springboard',
+      'com.apple.springboard',
+      'com.example.app',
+    ]);
+    await guard.check(session, 'アプリを起動する');
+    await guard.remember(session);
+    expect(await guard.check(session, '「次へ」を押す')).toMatch(/替わっていた/);
+  });
+});

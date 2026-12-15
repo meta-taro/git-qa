@@ -9,6 +9,7 @@ import type { TargetSession } from '../adapter/types.js';
  * **操作のあとに前面のアプリを覚え、次の操作の前にもう一度読む。違っていれば、
  * 誰かが端末を使い始めたと見て、触らずに止める**（判断保留で人へ渡す）。
  * 自分の操作で替わった分（起動・別アプリへ飛ぶリンク）は、操作のあとに覚えるので追い付く。
+ * **検証する相手のアプリが前面に出た分は、いつでも「替わった」に数えない**（起動は返事より遅れて前面に出る）。
  *
  * **止めたあとも、覚えているものは替えない。**相手が使い終えて前面が戻れば次の操作へ進める。
  * 戻らないうちは、次の件でも触らない —— 人が使っているアプリの上で、こちらの手順を押さない。
@@ -90,6 +91,13 @@ export function createForegroundGuard(options: ForegroundGuardOptions = {}): For
         const busy = busyBeforeStartReason(options.app, now, await readHome(session));
         if (busy !== undefined) return busy;
         // 初めて見たとき（と、前が読めていなかったとき）は覚えるだけ。
+        last = now;
+        return undefined;
+      }
+      // **検証する相手が前面に出たのは、別の人ではない**（2026-12-15・iPhone 17 の実機で踏んだ）。
+      // 「アプリを起動する」の直後は前面がまだホームのことがあり、覚えたものがホームのまま
+      // 次の手順で相手のアプリが居て「替わった」になった（4 件とも止まった）。そこから覚え直す。
+      if (options.app !== undefined && now === options.app) {
         last = now;
         return undefined;
       }
