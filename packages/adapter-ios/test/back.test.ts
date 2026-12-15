@@ -28,6 +28,7 @@ const fake = (opts: { back?: { x: number; y: number }; app?: string; screens: st
     launch: () => Promise.resolve(),
     home: () => Promise.resolve(),
     texts: () => Promise.resolve(''),
+    kindTexts: () => Promise.resolve(''),
     fieldRects: () => Promise.resolve([]),
     longPress: () => Promise.resolve(),
     swipe: (from, to, ms) => {

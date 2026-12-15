@@ -4,6 +4,7 @@ import {
   AdapterError,
   caseDirName,
   manyByPrefixMessage,
+  noneByKindMessage,
   noneByPrefixMessage,
   pickByPrefix,
 } from '@git-qa/core';
@@ -11,7 +12,6 @@ import type {
   Action,
   AdapterCapabilities,
   CaseRecording,
-  ElementKind,
   LiveView,
   Observation,
   PointerRef,
@@ -51,15 +51,6 @@ import { createNodeCommandRunner } from './node-runner.js';
 
 const KIND = 'android';
 
-/** 種類の言い方（#42）。止まるときの文に使う。 */
-const KIND_LABEL: Readonly<Record<ElementKind, string>> = {
-  button: 'ボタン',
-  link: 'リンク',
-  menuitem: 'メニュー',
-  tab: 'タブ',
-  checkbox: 'チェックボックス',
-  cell: 'セル',
-};
 const DUMP_PATH = '/sdcard/git-qa-window-dump.xml';
 /** ドラッグにかける時間。**なぞりより長くかけて「掴んだ」と分からせる。** */
 const DRAG_MS = 1200;
@@ -508,10 +499,7 @@ function createSession(deps: SessionDeps): TargetSession {
     if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
     // **種類を書いたのに無いときは、種類を言って止まる**（#42）。名前だけなら在ったかも知れない、と人が分かるように
     if (ref.kind !== undefined) {
-      throw new AdapterError(
-        KIND,
-        `画面に「${ref.ref}」という${KIND_LABEL[ref.kind]}が見つからない（種類を書かずに「${ref.ref}」をタップする、と書けば名前だけで探す）`,
-      );
+      throw new AdapterError(KIND, noneByKindMessage(ref.ref, ref.kind));
     }
     throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
   };

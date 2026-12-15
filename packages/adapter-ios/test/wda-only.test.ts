@@ -22,6 +22,7 @@ const wda = (ready = true): WdaClient => ({
   home: () => Promise.resolve(),
   swipe: () => Promise.resolve(),
   texts: () => Promise.resolve('一般\t300\t600\t120\t60'),
+  kindTexts: () => Promise.resolve(''),
   fieldRects: () => Promise.resolve([]),
   longPress: () => Promise.resolve(),
   navigation: () => Promise.resolve({ width: 402, height: 874 }),

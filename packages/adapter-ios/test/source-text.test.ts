@@ -169,3 +169,143 @@ describe('sourceToLines — 欄の案内文（placeholderValue）', () => {
     );
   });
 });
+
+/**
+ * **部品の種類で絞る**（2026-12-15・`「開く」ボタンをタップする` を iPhone でも）。
+ * 種類は WDA の部品の木の `type` から。名前が子の StaticText に在る部品も、親の種類で拾う。
+ */
+describe('sourceToLines — 種類で絞る', () => {
+  const kinds = {
+    type: 'Application',
+    label: 'App',
+    isVisible: '1',
+    rect: { x: 0, y: 0, width: 400, height: 800 },
+    children: [
+      {
+        type: 'StaticText',
+        label: '開く',
+        isVisible: '1',
+        rect: { x: 0, y: 0, width: 100, height: 20 },
+      },
+      {
+        type: 'Button',
+        label: '開く',
+        isVisible: '1',
+        rect: { x: 0, y: 100, width: 100, height: 40 },
+        children: [
+          {
+            type: 'StaticText',
+            label: '開く',
+            isVisible: '1',
+            rect: { x: 10, y: 110, width: 80, height: 20 },
+          },
+        ],
+      },
+      {
+        type: 'Link',
+        label: 'くわしく',
+        isVisible: '1',
+        rect: { x: 0, y: 200, width: 100, height: 20 },
+      },
+      {
+        type: 'Switch',
+        label: '同意する',
+        isVisible: '1',
+        rect: { x: 0, y: 300, width: 100, height: 30 },
+      },
+      {
+        type: 'TabBar',
+        label: '',
+        isVisible: '1',
+        rect: { x: 0, y: 700, width: 400, height: 80 },
+        children: [
+          {
+            type: 'Button',
+            label: '設定',
+            isVisible: '1',
+            rect: { x: 300, y: 710, width: 100, height: 60 },
+          },
+        ],
+      },
+      {
+        type: 'Table',
+        label: '',
+        isVisible: '1',
+        rect: { x: 0, y: 400, width: 400, height: 200 },
+        children: [
+          {
+            type: 'Cell',
+            label: '',
+            isVisible: '1',
+            rect: { x: 0, y: 400, width: 400, height: 50 },
+            children: [
+              {
+                type: 'StaticText',
+                label: '山田 太郎',
+                isVisible: '1',
+                rect: { x: 10, y: 410, width: 200, height: 30 },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'Menu',
+        label: '',
+        isVisible: '1',
+        rect: { x: 0, y: 600, width: 200, height: 100 },
+        children: [
+          {
+            type: 'MenuItem',
+            label: 'その他',
+            isVisible: '1',
+            rect: { x: 0, y: 600, width: 200, height: 40 },
+          },
+          {
+            type: 'Button',
+            label: '削除',
+            isVisible: '1',
+            rect: { x: 0, y: 640, width: 200, height: 40 },
+          },
+        ],
+      },
+    ],
+  };
+  const names = (kind: Parameters<typeof sourceToLines>[2]): string[] =>
+    sourceToLines(kinds, 1, kind)
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => line.split('\t')[0] ?? '');
+
+  it('種類を書かなければ、今までどおり全部', () => {
+    expect(names(undefined)).toEqual([
+      '開く',
+      '開く',
+      '開く',
+      'くわしく',
+      '同意する',
+      '設定',
+      '山田 太郎',
+      'その他',
+      '削除',
+    ]);
+  });
+
+  it('ボタン＝Button とその中の文字。地の文の「開く」は入らない・タブバーの項目もボタン', () => {
+    expect(names('button')).toEqual(['開く', '開く', '設定', '削除']);
+    // 押す所は、いちばん小さい「開く」（ボタンの中の文字・y=120）
+    expect(pickByText(sourceToLines(kinds, 1, 'button'), '開く')).toMatchObject({ x: 50, y: 120 });
+  });
+
+  it('リンク・チェックボックス（Switch）・タブ（TabBar の中）・セル（Cell の中）・メニュー（Menu の中）', () => {
+    expect(names('link')).toEqual(['くわしく']);
+    expect(names('checkbox')).toEqual(['同意する']);
+    expect(names('tab')).toEqual(['設定']);
+    expect(names('cell')).toEqual(['山田 太郎']);
+    expect(names('menuitem')).toEqual(['その他', '削除']);
+  });
+
+  it('その種類に無い名前は空（当てずっぽうで押さない）', () => {
+    expect(pickByText(sourceToLines(kinds, 1, 'checkbox'), '開く')).toBeUndefined();
+  });
+});

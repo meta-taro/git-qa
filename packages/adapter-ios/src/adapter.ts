@@ -3,7 +3,14 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError, manyByPrefixMessage, noneByPrefixMessage, pickByPrefix } from '@git-qa/core';
+import {
+  AdapterError,
+  kindLabel,
+  manyByPrefixMessage,
+  noneByKindMessage,
+  noneByPrefixMessage,
+  pickByPrefix,
+} from '@git-qa/core';
 import type {
   Action,
   ActReport,
@@ -181,6 +188,8 @@ export function iosCapabilities(canPress: boolean): AdapterCapabilities {
         appId: 'package-or-url',
         // **長押しも口（W3C actions の pause）で送れる**（2026-12-14）。
         longPress: true,
+        // **種類（ボタン・セル等）で絞れる**（2026-12-15）。口の部品の木の型から。絵からは読めない。
+        elementKinds: true,
       }
     : IOS_CAPABILITIES;
 }
@@ -319,11 +328,13 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       return { pt: toPoints(target, scale), label: '座標', note: '' };
     }
     const by = scale > 0 ? scale : 1;
+    const kind = target.kind;
     const find = async (): Promise<{
       text: string;
       found: NonNullable<ReturnType<typeof pickByText>>;
     }> => {
-      const text = await stableLook();
+      // **種類を書いたときは、口の部品の木からその種類だけ**（2026-12-15）。絵から読んだ文字に種類は無い。
+      const text = kind === undefined ? await stableLook() : await wda.kindTexts(kind);
       // **名前の頭で探す**（2026-12-14）。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。
       let ref = target.ref;
       if (target.match === 'prefix') {
@@ -331,12 +342,24 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
         if (picked.state === 'many') {
           throw new AdapterError(KIND, manyByPrefixMessage(target.ref, picked.names));
         }
-        if (picked.state === 'none') throw new AdapterError(KIND, noneByPrefixMessage(target.ref));
+        if (picked.state === 'none') {
+          throw new AdapterError(
+            KIND,
+            kind === undefined
+              ? noneByPrefixMessage(target.ref)
+              : noneByKindMessage(target.ref, kind),
+          );
+        }
         ref = picked.name;
       }
       const found = pickByText(text, ref);
       if (found === undefined) {
-        throw new AdapterError(KIND, `画面に「${target.ref}」が見つからない（画面の文字で探した）`);
+        throw new AdapterError(
+          KIND,
+          kind === undefined
+            ? `画面に「${target.ref}」が見つからない（画面の文字で探した）`
+            : noneByKindMessage(target.ref, kind),
+        );
       }
       return { text, found };
     };
@@ -393,7 +416,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
     // **足跡から原因を追える形で残す**：見つけた部品の大きさ（ポイント）と、同じ文字が何件あったか。
     const size = `幅 ${String(Math.round(found.width / by))} × 高さ ${String(Math.round(found.height / by))} pt`;
     const reasons = [
-      `画面の文字から`,
+      kind === undefined ? `画面の文字から` : `部品の木の${kindLabel(kind)}から`,
       size,
       `同じ文字 ${String(countByText(text, target.ref))} 件`,
     ];

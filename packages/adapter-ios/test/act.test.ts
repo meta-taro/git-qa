@@ -31,6 +31,7 @@ const fake = (scale = 3) => {
       return Promise.resolve();
     },
     texts: () => Promise.resolve(''),
+    kindTexts: () => Promise.resolve(''),
     fieldRects: () => Promise.resolve([]),
     longPress: (at, ms) => {
       done.push(`longPress ${String(at.x)},${String(at.y)} ${String(ms)}ms`);
@@ -430,5 +431,60 @@ describe('iosAct — 名前の頭で押す', () => {
     await expect(
       iosAct({ kind: 'tap', target: { at: 'element', ref: '設定', match: 'prefix' } }, two),
     ).rejects.toThrow(/2 つあり/);
+  });
+});
+
+/**
+ * **種類で絞って押す**（2026-12-15・`「開く」ボタンをタップする` を iPhone でも）。
+ * 絵から読んだ文字には種類が無いので、種類を書いたときだけ口（WDA）の部品の木から探す。
+ */
+describe('iosAct — 種類で絞る', () => {
+  it('口があれば種類で絞れると名乗る。無ければ名乗らない', () => {
+    expect(iosCapabilities(true).elementKinds).toBe(true);
+    expect(iosCapabilities(false).elementKinds).toBeUndefined();
+  });
+
+  it('種類を書けば、その種類の部品の中から探して押す', async () => {
+    const { done, deps } = fake(2);
+    const asked: string[] = [];
+    const wda = {
+      ...deps.wda,
+      kindTexts: (kind: string) => {
+        asked.push(kind);
+        return Promise.resolve('開く\t100\t300\t80\t40');
+      },
+    };
+    // 絵から読んだ文字では「開く」は別の所（地の文）に在る
+    const look = () => Promise.resolve('開く\t100\t50\t80\t20');
+    await iosAct(
+      { kind: 'tap', target: { at: 'element', ref: '開く', kind: 'button' } },
+      { ...deps, wda, look },
+    );
+    expect(asked).toEqual(['button']);
+    expect(done).toEqual(['tap 50,150']);
+  });
+
+  it('名前の頭と種類を合わせて絞れる', async () => {
+    const { done, deps } = fake(1);
+    const wda = {
+      ...deps.wda,
+      kindTexts: () => Promise.resolve('保存して閉じる\t10\t20\t30\t40\n保存\t50\t60\t70\t80'),
+    };
+    await iosAct(
+      { kind: 'tap', target: { at: 'element', ref: '保存し', match: 'prefix', kind: 'button' } },
+      { ...deps, wda },
+    );
+    expect(done).toEqual(['tap 10,20']);
+  });
+
+  it('その種類に無ければ、種類を言って止まり、名前だけで探す書き方を案内する', async () => {
+    const { deps } = fake(1);
+    const wda = { ...deps.wda, kindTexts: () => Promise.resolve('') };
+    await expect(
+      iosAct(
+        { kind: 'tap', target: { at: 'element', ref: '開く', kind: 'checkbox' } },
+        { ...deps, wda },
+      ),
+    ).rejects.toThrow(/「開く」というチェックボックスが見つからない.*種類を書かずに/);
   });
 });

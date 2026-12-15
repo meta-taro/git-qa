@@ -8,7 +8,7 @@
  * **映像は画素、WDA はポイント**を受け取る。押す前に倍率で割る（iPhone はふつう 3 倍）。
  */
 
-import type { Box } from '@git-qa/core';
+import type { Box, ElementKind } from '@git-qa/core';
 
 /** 試験で差し替えるための、`fetch` の要るところだけ。 */
 export type WdaFetch = (
@@ -61,6 +61,11 @@ export interface WdaClient {
    * 入力欄の枠を読み、倍率を掛けて**画素**で返す（`findFieldRects`）。無ければ空。
    */
   fieldRects(ref: string): Promise<Box[]>;
+  /**
+   * **その種類の部品だけ**を、`texts()` と同じ形で返す（2026-12-15・`「開く」ボタンをタップする`）。
+   * 絵から読んだ文字には種類が無いので、種類を書いたときは部品の木から探す。
+   */
+  kindTexts(kind: ElementKind): Promise<string>;
   /** **長押し**（ポイントの座標で・`durationMs` 押したまま止めてから離す・2026-12-14）。 */
   longPress(at: { x: number; y: number }, durationMs: number): Promise<void>;
   /** なぞる（ポイントの座標で・`durationMs` かけて動かす）。 */
@@ -264,6 +269,11 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       return findFieldRects(said.value, ref, await this.scale());
     },
 
+    async kindTexts(kind) {
+      const said = (await call('GET', '/source?format=json')) as { value?: unknown };
+      return sourceToLines(said.value, await this.scale(), kind);
+    },
+
     async navigation() {
       const said = (await call('GET', '/source?format=json')) as { value?: unknown };
       const front = (await call('GET', '/wda/activeAppInfo')) as { value?: { bundleId?: unknown } };
@@ -315,13 +325,14 @@ interface SourceNode {
  * - **見えていない部品は入れない**（画面の外の行を「在る」と言わない）
  * - **アプリそのもの（画面全体）は入れない**（アプリ名が画面に出ていなくても「在る」になる）
  * - 同じ名前が親子で重なっても入れる。押す所はいちばん小さいもの（文字そのもの）が選ばれる
+ * - `kind` を渡すと、**その種類の部品（と、その中の文字）だけ**（2026-12-15・`isKind`）
  */
-export function sourceToLines(root: unknown, scale: number): string {
+export function sourceToLines(root: unknown, scale: number, kind?: ElementKind): string {
   const by = scale > 0 ? scale : 1;
   const out: string[] = [];
   // **棒（タブバー等）の中の部品は、棒に隠れているのではなく棒そのもの**（2026-11-12・iPhone 17 の席）。
   // C118 の判定に使えるよう、6 つ目の欄に印を付ける。
-  const walk = (node: SourceNode, inBar: boolean): void => {
+  const walk = (node: SourceNode, inBar: boolean, ancestors: readonly string[]): void => {
     const { rect } = node;
     const bar = inBar || (node.type !== undefined && BARS.has(node.type) && isShown(node));
     const placed =
@@ -329,7 +340,8 @@ export function sourceToLines(root: unknown, scale: number): string {
       node.type !== 'Application' &&
       rect !== undefined &&
       rect.width > 0 &&
-      rect.height > 0;
+      rect.height > 0 &&
+      (kind === undefined || isKind(node, ancestors, kind));
     if (placed) {
       const label = typeof node.label === 'string' ? node.label.trim() : '';
       // **欄に打たれた文字は名前ではなく値に在る**（2026-10-20・実機の iPhone 17）。
@@ -362,10 +374,34 @@ export function sourceToLines(root: unknown, scale: number): string {
         );
       }
     }
-    for (const child of node.children ?? []) walk(child, bar);
+    const below = node.type === undefined ? ancestors : [node.type, ...ancestors];
+    for (const child of node.children ?? []) walk(child, bar, below);
   };
-  if (typeof root === 'object' && root !== null) walk(root, false);
+  if (typeof root === 'object' && root !== null) walk(root, false, []);
   return out.join('\n');
+}
+
+/** 種類ごとの、WDA の部品の `type`（`XCUIElementType` の名前から頭を取ったもの）。 */
+const KIND_TYPES: Readonly<Record<ElementKind, ReadonlySet<string>>> = {
+  button: new Set(['Button']),
+  link: new Set(['Link']),
+  // 文脈メニューの項目は `MenuItem`。`Menu` の中の `Button` もメニューの項目として扱う。
+  menuitem: new Set(['MenuItem', 'Menu']),
+  // タブバーの項目は `Button` で来る（`Tab` は iPad のタブ）。`TabBar` の中なら「タブ」。
+  tab: new Set(['Tab', 'TabBar']),
+  // iPhone の「チェックボックス」はスイッチ（`Switch`・SwiftUI の `Toggle`）。
+  checkbox: new Set(['Switch', 'Toggle', 'CheckBox']),
+  cell: new Set(['Cell']),
+};
+
+/**
+ * **その部品が、その種類か**（2026-12-15）。部品そのものの型か、**先祖の型**で見る —— 名前（label）は
+ * ボタンの子の `StaticText` に在ることが多く、セルの中の文字はセルの種類で拾いたい。
+ */
+function isKind(node: SourceNode, ancestors: readonly string[], kind: ElementKind): boolean {
+  const types = KIND_TYPES[kind];
+  if (node.type !== undefined && types.has(node.type)) return true;
+  return ancestors.some((type) => types.has(type));
 }
 
 /**
