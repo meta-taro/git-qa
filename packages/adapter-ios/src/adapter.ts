@@ -370,7 +370,35 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       height: found.height / by,
     });
 
-    let { text, found } = await find();
+    /**
+     * **キーボードの下に隠れた欄は、キーボードを閉じてから探す**（2026-12-15・iPhone 17 の実機で踏んだ）。
+     * 「名前」に打ったあと「ID」を探すと、キーボードが下半分を覆っていて見つからず、その件が止まった。
+     * 見つからないときにキーボードが出ていれば、閉じて（完了・Done・次へ…のキーを押して）1 回だけ探し直す。
+     * 閉じられなければ、元の「見つからない」にその旨を添えて止まる。
+     */
+    let closedKeyboard = false;
+    const findOrCloseKeyboard = async (): ReturnType<typeof find> => {
+      try {
+        return await find();
+      } catch (error) {
+        if (!(error instanceof AdapterError) || !(await wda.keyboardShown().catch(() => false))) {
+          throw error;
+        }
+        try {
+          await wda.dismissKeyboard();
+        } catch {
+          throw new AdapterError(
+            KIND,
+            `${error.message}。キーボードが出ていて、その下に隠れているかもしれない（閉じるキーが見つからなかった）。` +
+              'シートで、先に「「X」が見えるまで送る」を入れるか、キーボードを閉じる手順を入れてください',
+          );
+        }
+        await settle();
+        closedKeyboard = true;
+        return find();
+      }
+    };
+    let { text, found } = await findOrCloseKeyboard();
     /**
      * **文字が読めても、棒と重なった所は押せる場所ではない**（C118・2026-11-11・iPhone 17 の席）。
      * タブバーの裏に半分隠れた行の真ん中を押して、タブバーに当たっていた。
@@ -421,6 +449,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       `同じ文字 ${String(countByText(text, target.ref))} 件`,
     ];
     if (moved !== '') reasons.push(moved);
+    if (closedKeyboard) reasons.push('出ていたキーボードを閉じてから押した');
     let pt = toPoints(found, scale);
     if (shown.kind === 'partial') {
       const seen = shown.rect;

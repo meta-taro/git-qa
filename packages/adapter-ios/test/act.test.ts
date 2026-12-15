@@ -32,6 +32,8 @@ const fake = (scale = 3) => {
     },
     texts: () => Promise.resolve(''),
     kindTexts: () => Promise.resolve(''),
+    keyboardShown: () => Promise.resolve(false),
+    dismissKeyboard: () => Promise.resolve(),
     fieldRects: () => Promise.resolve([]),
     longPress: (at, ms) => {
       done.push(`longPress ${String(at.x)},${String(at.y)} ${String(ms)}ms`);
@@ -486,5 +488,56 @@ describe('iosAct — 種類で絞る', () => {
         { ...deps, wda },
       ),
     ).rejects.toThrow(/「開く」というチェックボックスが見つからない.*種類を書かずに/);
+  });
+});
+
+/**
+ * **キーボードの下に隠れた欄は、キーボードを閉じてから探す**（2026-12-15・iPhone 17 の実機で踏んだ）。
+ * 「名前」に打ったあと「ID」を探すと、キーボードが下半分を覆っていて見つからず、その件が止まった。
+ */
+describe('iosAct — キーボードの下に隠れた欄', () => {
+  const withKeyboard = (shown: boolean, canClose = true) => {
+    const { done, deps } = fake(1);
+    let looks = 0;
+    const wda = {
+      ...deps.wda,
+      keyboardShown: () => Promise.resolve(shown),
+      dismissKeyboard: () => {
+        done.push('dismissKeyboard');
+        return canClose
+          ? Promise.resolve()
+          : Promise.reject(new Error('Did not know how to dismiss'));
+      },
+    };
+    // 1 回目はキーボードが覆っていて「ID」が無い。閉じたあと（2 回目以降）は在る。
+    const look = () => {
+      looks += 1;
+      return Promise.resolve(
+        looks <= 3 ? '名前\t100\t100\t80\t20' : '名前\t100\t100\t80\t20\nID\t100\t300\t80\t20',
+      );
+    };
+    return { done, deps: { ...deps, wda, look } };
+  };
+
+  it('見つからないときにキーボードが出ていれば、閉じてから探し直して押す', async () => {
+    const { done, deps } = withKeyboard(true);
+    const report = await iosAct({ kind: 'tap', target: { at: 'element', ref: 'ID' } }, deps);
+    expect(done).toEqual(['dismissKeyboard', 'tap 100,300']);
+    expect(report.detail).toContain('出ていたキーボードを閉じてから押した');
+  });
+
+  it('キーボードが出ていなければ、今までどおり見つからないと言う（閉じようとしない）', async () => {
+    const { done, deps } = withKeyboard(false);
+    await expect(
+      iosAct({ kind: 'tap', target: { at: 'element', ref: 'ID' } }, deps),
+    ).rejects.toThrow(/画面に「ID」が見つからない/);
+    expect(done).toEqual([]);
+  });
+
+  it('閉じられなければ、隠れているかもしれないと添えて止まる', async () => {
+    const { deps } = withKeyboard(true, false);
+    await expect(
+      iosAct({ kind: 'tap', target: { at: 'element', ref: 'ID' } }, deps),
+    ).rejects.toThrow(/見つからない.*キーボードが出ていて.*見えるまで送る/);
   });
 });

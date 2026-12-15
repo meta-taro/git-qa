@@ -4,6 +4,7 @@ import {
   createWdaClient,
   findBack,
   findFieldRects,
+  hasKeyboard,
   pickByText,
   sourceToLines,
   toPoints,
@@ -534,5 +535,35 @@ describe('createWdaClient — 伏せる欄の枠', () => {
     });
     expect(await client.fieldRects('氏名')).toEqual([{ x: 30, y: 60, width: 300, height: 120 }]);
     expect(sent.some((s) => s.path.endsWith('/wda/screen'))).toBe(true);
+  });
+});
+
+/** **キーボードを閉じる口**（2026-12-15）。iPhone には閉じるキーが無いので、閉じる意味のキーの名前を渡す。 */
+describe('createWdaClient — キーボード', () => {
+  it('閉じるときは、完了・Done などのキーの名前を渡す（改行は渡さない）', async () => {
+    const { sent, fetchImpl } = fakeWda();
+    const wda = createWdaClient('http://127.0.0.1:8100', fetchImpl);
+    await wda.dismissKeyboard();
+    const asked = sent.find((one) => one.path === '/session/S1/wda/keyboard/dismiss');
+    expect(asked?.method).toBe('POST');
+    const names = (asked?.body as { keyNames: string[] }).keyNames;
+    expect(names[0]).toBe('完了');
+    expect(names).toContain('Done');
+    expect(names).not.toContain('改行');
+    expect(names).not.toContain('return');
+  });
+
+  it('出ているかは、部品の木に見えている Keyboard が在るかで見る', () => {
+    const tree = (shown: string) => ({
+      type: 'Application',
+      isVisible: '1',
+      rect: { x: 0, y: 0, width: 400, height: 800 },
+      children: [
+        { type: 'Keyboard', isVisible: shown, rect: { x: 0, y: 500, width: 400, height: 300 } },
+      ],
+    });
+    expect(hasKeyboard(tree('1'))).toBe(true);
+    expect(hasKeyboard(tree('0'))).toBe(false);
+    expect(hasKeyboard({ type: 'Application', children: [] })).toBe(false);
   });
 });

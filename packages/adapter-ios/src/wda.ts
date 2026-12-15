@@ -66,6 +66,13 @@ export interface WdaClient {
    * 絵から読んだ文字には種類が無いので、種類を書いたときは部品の木から探す。
    */
   kindTexts(kind: ElementKind): Promise<string>;
+  /** **キーボードが出ているか**（部品の木に見えている `Keyboard` が在るか・2026-12-15）。 */
+  keyboardShown(): Promise<boolean>;
+  /**
+   * **キーボードを閉じる**（2026-12-15）。iPhone には閉じるキーが無いので、返すキー（完了・Done・次へ…）を
+   * 順に押してもらう（`/wda/keyboard/dismiss` の `keyNames`）。閉じられなければ投げる。
+   */
+  dismissKeyboard(): Promise<void>;
   /** **長押し**（ポイントの座標で・`durationMs` 押したまま止めてから離す・2026-12-14）。 */
   longPress(at: { x: number; y: number }, durationMs: number): Promise<void>;
   /** なぞる（ポイントの座標で・`durationMs` かけて動かす）。 */
@@ -274,6 +281,15 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       return sourceToLines(said.value, await this.scale(), kind);
     },
 
+    async keyboardShown() {
+      const said = (await call('GET', '/source?format=json')) as { value?: unknown };
+      return hasKeyboard(said.value);
+    },
+
+    async dismissKeyboard() {
+      await inSession('POST', '/wda/keyboard/dismiss', { keyNames: [...KEYBOARD_CLOSE_KEYS] });
+    },
+
     async navigation() {
       const said = (await call('GET', '/source?format=json')) as { value?: unknown };
       const front = (await call('GET', '/wda/activeAppInfo')) as { value?: { bundleId?: unknown } };
@@ -379,6 +395,35 @@ export function sourceToLines(root: unknown, scale: number, kind?: ElementKind):
   };
   if (typeof root === 'object' && root !== null) walk(root, false, []);
   return out.join('\n');
+}
+
+/**
+ * **キーボードを閉じるのに押すキーの名前**（2026-12-15）。iPhone のキーボードには閉じるキーが無く、
+ * 欄の種類で右下のキーの名前が変わる。閉じる意味のものを先に、次の欄へ移るものをあとに。
+ * **改行は入れない**（複数行の欄では文字が増える）。
+ */
+export const KEYBOARD_CLOSE_KEYS: readonly string[] = [
+  '完了',
+  'Done',
+  'done',
+  '閉じる',
+  'Hide keyboard',
+  '次へ',
+  'Next',
+  'next',
+  '開く',
+  'Go',
+  'go',
+  '検索',
+  'Search',
+  'search',
+];
+
+/** 部品の木に、見えているキーボードが在るか。 */
+export function hasKeyboard(root: unknown): boolean {
+  const walk = (node: SourceNode): boolean =>
+    (node.type === 'Keyboard' && isShown(node)) || (node.children ?? []).some(walk);
+  return typeof root === 'object' && root !== null && walk(root);
 }
 
 /** 種類ごとの、WDA の部品の `type`（`XCUIElementType` の名前から頭を取ったもの）。 */
