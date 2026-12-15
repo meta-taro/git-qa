@@ -26,7 +26,7 @@ export function manualAccessibilityScript(app: string): string {
 }
 
 /** 画面に出ている部品 1 つ。位置と大きさは、触る場所を決めるのに要る。 */
-import type { Box } from '@git-qa/core';
+import type { Box, ElementKind } from '@git-qa/core';
 
 export interface AxElement {
   readonly role: string;
@@ -218,6 +218,26 @@ export function findInElements(elements: readonly AxElement[], ref: string): Poi
     .filter((el) => el.name.includes(ref))
     .sort((a, b) => a.width * a.height - b.width * b.height);
   return partial[0] === undefined ? undefined : center(partial[0]);
+}
+
+/**
+ * 種類ごとの、段 1（アクセシビリティ）の role（2026-12-15・`「開く」ボタンをクリックする` を mac でも）。
+ * **タブは `AXRadioButton`**（AppKit のタブ・ブラウザのタブは、タブの集まりの中のラジオボタンとして来る。
+ * 一覧は平らなので親は見られない）。セルは表の `AXCell` と、一覧の行 `AXRow`。
+ */
+const ROLES_OF: Readonly<Record<ElementKind, ReadonlySet<string>>> = {
+  button: new Set(['AXButton', 'AXPopUpButton', 'AXMenuButton']),
+  link: new Set(['AXLink']),
+  menuitem: new Set(['AXMenuItem', 'AXMenuBarItem']),
+  tab: new Set(['AXRadioButton', 'AXTab']),
+  checkbox: new Set(['AXCheckBox']),
+  cell: new Set(['AXCell', 'AXRow']),
+};
+
+/** **その種類の部品だけ**。絵から読んだ文字（段 2）に種類は無いので、種類を書いたときは段 1 だけで探す。 */
+export function ofKind(elements: readonly AxElement[], kind: ElementKind): AxElement[] {
+  const roles = ROLES_OF[kind];
+  return elements.filter((el) => roles.has(el.role));
 }
 
 /** 値の入る部品（段 1 の role）。名札に当たったとき、このあとに続く最初のものも塗る。 */

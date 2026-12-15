@@ -5,6 +5,7 @@ import {
   axScript,
   fieldBoxesIn,
   findInElements,
+  ofKind,
   missingElementMessage,
   axTreeArgs,
   parseElements,
@@ -328,5 +329,47 @@ describe('fieldBoxesIn — 伏せる欄の枠', () => {
       { x: 20, y: 50, width: 80, height: 20 },
       { x: 20, y: 80, width: 400, height: 28 },
     ]);
+  });
+});
+
+/**
+ * **部品の種類で絞る**（2026-12-15・`「開く」ボタンをクリックする` を mac のデスクトップでも）。
+ * 段 1（AX）の role から。絵から読んだ文字（段 2）に種類は無いので、種類を書いたときは段 1 だけ。
+ */
+describe('ofKind — 種類で絞る', () => {
+  const elements = [
+    { role: 'AXStaticText', name: '開く', x: 0, y: 0, width: 100, height: 20 },
+    { role: 'AXButton', name: '開く', x: 0, y: 100, width: 100, height: 40 },
+    { role: 'AXLink', name: 'くわしく', x: 0, y: 200, width: 100, height: 20 },
+    { role: 'AXCheckBox', name: '同意する', x: 0, y: 300, width: 100, height: 30 },
+    { role: 'AXRadioButton', name: '一般', x: 0, y: 400, width: 100, height: 30 },
+    { role: 'AXMenuItem', name: 'その他', x: 0, y: 500, width: 100, height: 30 },
+    { role: 'AXCell', name: '山田 太郎', x: 0, y: 600, width: 300, height: 30 },
+    { role: 'AXRow', name: '佐藤 花子', x: 0, y: 650, width: 300, height: 30 },
+    { role: 'AXPopUpButton', name: '並べ替え', x: 0, y: 700, width: 100, height: 30 },
+  ];
+  const names = (kind: Parameters<typeof ofKind>[1]): string[] =>
+    ofKind(elements, kind).map((el) => el.name);
+
+  it('ボタン＝AXButton と AXPopUpButton。地の文の「開く」は入らない', () => {
+    expect(names('button')).toEqual(['開く', '並べ替え']);
+    expect(findInElements(ofKind(elements, 'button'), '開く')).toEqual({
+      x: 50,
+      y: 120,
+      width: 100,
+      height: 40,
+    });
+  });
+
+  it('リンク・チェックボックス・タブ（AXRadioButton）・メニュー・セル（AXCell と AXRow）', () => {
+    expect(names('link')).toEqual(['くわしく']);
+    expect(names('checkbox')).toEqual(['同意する']);
+    expect(names('tab')).toEqual(['一般']);
+    expect(names('menuitem')).toEqual(['その他']);
+    expect(names('cell')).toEqual(['山田 太郎', '佐藤 花子']);
+  });
+
+  it('その種類に無ければ空（当てずっぽうで押さない）', () => {
+    expect(findInElements(ofKind(elements, 'checkbox'), '開く')).toBeUndefined();
   });
 });

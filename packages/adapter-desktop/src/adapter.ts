@@ -7,6 +7,7 @@ import {
   AdapterError,
   encodeFrame,
   manyByPrefixMessage,
+  noneByKindMessage,
   noneByPrefixMessage,
   pickByPrefix,
 } from '@git-qa/core';
@@ -32,6 +33,7 @@ import {
   findInElements,
   manualAccessibilityScript,
   missingElementMessage,
+  ofKind,
   parseElements,
   wasCutOff,
 } from './ax.js';
@@ -97,6 +99,8 @@ const capabilities: AdapterCapabilities = {
   keyInput: true,
   // 窓の持ち主の名前そのもの。**パッケージ名は無い。**
   appId: 'name',
+  // **種類（ボタン・セル等）で絞れる**（2026-12-15）。段 1 の role から。絵から読んだ文字では絞れない。
+  elementKinds: true,
 };
 
 export interface DesktopAdapterOptions {
@@ -567,6 +571,36 @@ async function resolvePoint(
   }
 
   const seen = await look();
+
+  /**
+   * **種類を書いたときは、段 1 のその種類だけで探す**（2026-12-15）。絵から読んだ文字に種類は無い。
+   * 無ければ種類を言って止まり、名前だけで探す書き方を案内する（段 2 へは降りない）。
+   */
+  if (ref.kind !== undefined) {
+    const same = ofKind(seen.elements, ref.kind);
+    let name = ref.ref;
+    if (ref.match === 'prefix') {
+      const picked = pickByPrefix(
+        same.map((el) => el.name),
+        ref.ref,
+      );
+      if (picked.state === 'many')
+        throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, picked.names));
+      if (picked.state === 'none')
+        throw new AdapterError(KIND, noneByKindMessage(ref.ref, ref.kind));
+      name = picked.name;
+    }
+    const byKind = findInElements(same, name);
+    if (byKind === undefined) throw new AdapterError(KIND, noneByKindMessage(ref.ref, ref.kind));
+    onPointed?.({
+      x: byKind.x - seen.window.x,
+      y: byKind.y - seen.window.y,
+      ...(byKind.width === undefined ? {} : { width: byKind.width }),
+      ...(byKind.height === undefined ? {} : { height: byKind.height }),
+      label: ref.ref,
+    });
+    return byKind;
+  }
 
   /**
    * **名前の頭で探す**（2026-12-14）。段 1 の名前、無ければ段 2 の行から、その頭で始まるものが
