@@ -45,7 +45,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # **README と配布ページが出す版に追いついていなければ、建てない**（2026-12-15・docs/release-checklist.md）。
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: 版の揃い・リンク・入れ方・人の確かめの行を見る
+        run: node scripts/release-check.mjs
+
   macos:
+    needs: [check]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -230,6 +239,7 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: [check]
     # **x64 と ARM64 を、それぞれの機械で建てる**（2026-10-05）。
     # x64 は Intel・AMD の両方で動く（AMD64 と同じもの）。ARM の Windows（Snapdragon など）には arm64 が要る。
     # 交差で建てるより、その機械で建てるほうが手堅い（Rust の道具 git-qa-win もその機械の形で建つ）。

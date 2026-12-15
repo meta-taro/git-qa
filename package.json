@@ -34,6 +34,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check:assets": "pnpm --filter @git-qa/host exec vite-node ../desktop/scripts/check-assets.ts",
+    "release:check": "node scripts/release-check.mjs",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build"
   },
   "devDependencies": {
