@@ -367,11 +367,14 @@ export function parseViewport(value: unknown): { width: number; height: number }
  * 枠は **絵の画素**で返す（`getBoundingClientRect` は CSS 画素なので `devicePixelRatio` を掛ける。
  * `Page.captureScreenshot` は端末の画素で出る）。
  */
-export function fieldBoxesScript(ref: string): string {
+export function fieldBoxesScript(ref: string, unit: 'device' | 'css' = 'device'): string {
   const want = JSON.stringify(ref);
+  // **絵の画素で返すか、CSS の px で返すか**（2026-12-15）。Chrome の絵は端末の画素（devicePixelRatio 倍）。
+  // Firefox・Safari の絵は口によって倍率が違うので、CSS の px のまま返し、撮った絵の幅で合わせる（`fieldBoxesInImage`）。
+  const ratioExpr = unit === 'css' ? '1' : '(window.devicePixelRatio || 1)';
   return `(() => {
   const want = ${want};
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = ${ratioExpr};
   const visible = (el) => {
     const box = el.getBoundingClientRect();
     if (box.width <= 0 || box.height <= 0) return false;
@@ -407,8 +410,45 @@ export function fieldBoxesScript(ref: string): string {
     const next = fields.find((f) => el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
     push(next);
   }
-  return boxes.length === 0 ? { absent: true } : { boxes };
+  return boxes.length === 0 ? { absent: true } : { boxes, viewport: window.innerWidth };
 })()`;
+}
+
+/** PNG の幅（IHDR から）。PNG でなければ `undefined`。 */
+export function pngWidth(bytes: Uint8Array): number | undefined {
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (bytes.byteLength < 24 || signature.some((b, i) => bytes[i] !== b)) return undefined;
+  if (String.fromCharCode(...bytes.subarray(12, 16)) !== 'IHDR') return undefined;
+  const width = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(16);
+  return width > 0 ? width : undefined;
+}
+
+/**
+ * **CSS の px で返った枠を、撮った絵の画素に合わせる**（2026-12-15・Firefox・Safari）。
+ *
+ * 口が返す絵の倍率（CSS の px に対して何倍か）は、Firefox（BiDi）と Safari（WebDriver）で保証が無い。
+ * 枠を `fieldBoxesScript(ref, 'css')` で CSS の px のまま取り、**絵の幅 ÷ 見える幅**を掛ける。
+ * 絵の幅か見える幅が読めなければ `undefined`（「無い」ではなく「読めない」。無いと言うと伏せずに残る）。
+ */
+export function fieldBoxesInImage(
+  value: unknown,
+  imageWidth: number | undefined,
+): FieldBoxes | undefined {
+  const said = parseFieldBoxes(value);
+  if (said === undefined || said.state === 'absent') return said;
+  const viewport = (value as { viewport?: unknown }).viewport;
+  if (typeof viewport !== 'number' || !Number.isFinite(viewport) || viewport <= 0) return undefined;
+  if (imageWidth === undefined || !Number.isFinite(imageWidth) || imageWidth <= 0) return undefined;
+  const by = imageWidth / viewport;
+  return {
+    state: 'found',
+    boxes: said.boxes.map((b) => ({
+      x: Math.round(b.x * by),
+      y: Math.round(b.y * by),
+      width: Math.round(b.width * by),
+      height: Math.round(b.height * by),
+    })),
+  };
 }
 
 /** 枠の返りを読む。**形が違えば「無い」ではなく「読めない」**（undefined）—— 無いと言うと、伏せずに残す側へ倒れる。 */

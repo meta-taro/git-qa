@@ -24,6 +24,8 @@ export type { WebObservation } from './screen-text.js';
 export {
   disabledElementMessage,
   fieldBoxesScript,
+  fieldBoxesInImage,
+  pngWidth,
   findElementScript,
   foundDisabledOnly,
   listElementsScript,

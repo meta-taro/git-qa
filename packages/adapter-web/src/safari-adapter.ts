@@ -13,13 +13,18 @@ import type {
   TargetAdapter,
   TargetBuild,
   TargetSession,
+  FieldBoxes,
 } from '@git-qa/core';
 
 import {
+  fieldBoxesInImage,
+  fieldBoxesScript,
   findElementScript,
   foundAmbiguous,
+  parseFieldBoxes,
   parseFoundPoint,
   parseViewport,
+  pngWidth,
   viewportScript,
 } from './find.js';
 import { createWebDriverClient, w3cDrag, w3cPointer, w3cType } from './webdriver.js';
@@ -365,6 +370,24 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
       ensureOpen();
       const value = await evaluate('location.href');
       return typeof value === 'string' ? value : undefined;
+    },
+
+    /**
+     * **伏せる欄の枠**（2026-12-15・`# 伏せる:`）。頁の中で名札と入力欄を探し、CSS の px で受け取って、
+     * 撮った絵の幅で画素に合わせる（Safari の絵の倍率は口が保証しないため・`fieldBoxesInImage`）。
+     * 読めない返りは投げる（無いと言うと、伏せずに残す側へ倒れる）。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const value = await evaluate(fieldBoxesScript(ref, 'css'));
+      const said = parseFieldBoxes(value);
+      if (said?.state === 'absent') return said;
+      const shot = await shoot();
+      const boxes = fieldBoxesInImage(value, shot === undefined ? undefined : pngWidth(shot));
+      if (boxes === undefined) {
+        throw new AdapterError(KIND, `欄の枠を読めなかった: ${JSON.stringify(ref)}`);
+      }
+      return boxes;
     },
 
     async screenshot(): Promise<Screenshot> {

@@ -15,11 +15,20 @@ import type {
   TargetAdapter,
   TargetBuild,
   TargetSession,
+  FieldBoxes,
 } from '@git-qa/core';
 
 import { createBidiClient, fromRemoteValue } from './bidi.js';
 import type { BidiClient } from './bidi.js';
-import { findElementScript, foundAmbiguous, parseFoundPoint } from './find.js';
+import {
+  fieldBoxesInImage,
+  fieldBoxesScript,
+  findElementScript,
+  foundAmbiguous,
+  parseFieldBoxes,
+  parseFoundPoint,
+  pngWidth,
+} from './find.js';
 import {
   FIREFOX_CANDIDATES,
   dragActions,
@@ -258,7 +267,7 @@ export function createFirefoxAdapter(options: FirefoxAdapterOptions): TargetAdap
           typeof ua === 'string' ? (/Firefox\/[\d.]+/.exec(ua)?.[0] ?? undefined) : undefined;
         const label = version === undefined ? 'Mozilla Firefox' : `Mozilla Firefox（${version}）`;
 
-        return createSession({ bidi, context, cleanup, options, now, binary, label });
+        return createFirefoxSession({ bidi, context, cleanup, options, now, binary, label });
       } catch (error) {
         // 掴んだまま投げない。**起こした Firefox と作業場所を残さない。**
         await bidi?.close().catch(() => undefined);
@@ -269,7 +278,7 @@ export function createFirefoxAdapter(options: FirefoxAdapterOptions): TargetAdap
   };
 }
 
-interface SessionDeps {
+export interface FirefoxSessionDeps {
   readonly bidi: BidiClient;
   readonly context: string;
   readonly cleanup: () => Promise<void>;
@@ -280,7 +289,7 @@ interface SessionDeps {
   readonly label: string;
 }
 
-function createSession(deps: SessionDeps): TargetSession {
+export function createFirefoxSession(deps: FirefoxSessionDeps): TargetSession {
   const { bidi, context, now } = deps;
   let closed = false;
   let liveOpen = false;
@@ -448,6 +457,24 @@ function createSession(deps: SessionDeps): TargetSession {
       ensureOpen();
       const value = await evaluate('location.href');
       return typeof value === 'string' ? value : undefined;
+    },
+
+    /**
+     * **伏せる欄の枠**（2026-12-15・`# 伏せる:`）。頁の中で名札と入力欄を探し、CSS の px で受け取って、
+     * 撮った絵の幅で画素に合わせる（Firefox の絵の倍率は口が保証しないため・`fieldBoxesInImage`）。
+     * 読めない返りは投げる（無いと言うと、伏せずに残す側へ倒れる）。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const value = await evaluate(fieldBoxesScript(ref, 'css'));
+      const said = parseFieldBoxes(value);
+      if (said?.state === 'absent') return said;
+      const shot = await shoot();
+      const boxes = fieldBoxesInImage(value, shot === undefined ? undefined : pngWidth(shot));
+      if (boxes === undefined) {
+        throw new AdapterError(KIND, `欄の枠を読めなかった: ${JSON.stringify(ref)}`);
+      }
+      return boxes;
     },
 
     async screenshot(): Promise<Screenshot> {
