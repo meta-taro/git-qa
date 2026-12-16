@@ -22,12 +22,14 @@ import type {
   TargetBuild,
   TargetSession,
   FieldBoxes,
+  Box,
 } from '@git-qa/core';
 
 import type { AdbDevice } from './adb.js';
 import {
   findElementCenter,
   findFieldBounds,
+  findTextBounds,
   namesByPrefix,
   focusedField,
   clearFieldCommands,
@@ -813,6 +815,12 @@ function createSession(deps: SessionDeps): TargetSession {
       ensureOpen();
       const boxes = findFieldBounds(await dumpHierarchy(), ref);
       return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
+    },
+
+    /** **その文字を含む部品の枠**（束 C「この欄の中に出る」）。`fieldBoxes` と同じ座標。 */
+    async textBoxes(text: string): Promise<readonly Box[]> {
+      ensureOpen();
+      return findTextBounds(await dumpHierarchy(), text);
     },
 
     async observe(): Promise<Observation> {

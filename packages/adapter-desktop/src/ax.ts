@@ -257,6 +257,50 @@ const FIELD_ROLES: ReadonlySet<string> = new Set([
  * （Android・iPhone と同じ決め）。段 1 の座標は**画面のポイント**なので、窓の左上を 0 にして
  * 倍率（Retina は 2）を掛け、`screencapture -l` の絵の**画素**にする。無ければ空。
  */
+/** 段 1 の枠（画面のポイント）を、**絵の画素（窓の左上が 0）**にする。 */
+function axBoxOf(
+  el: AxElement,
+  window: { readonly x: number; readonly y: number },
+  scale: number,
+): Box {
+  const by = scale > 0 ? scale : 1;
+  const x = Math.round((el.x - window.x) * by);
+  const y = Math.round((el.y - window.y) * by);
+  return {
+    x,
+    y,
+    width: Math.round((el.x - window.x + el.width) * by) - x,
+    height: Math.round((el.y - window.y + el.height) * by) - y,
+  };
+}
+
+/**
+ * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。名前に含む、で探す。
+ * `fieldBoxesIn` と同じ絵の画素。大きさの無いものは返さない。
+ */
+export function textBoxesIn(
+  elements: readonly AxElement[],
+  text: string,
+  window: { readonly x: number; readonly y: number },
+  scale: number,
+): Box[] {
+  if (text === '') return [];
+  const found: Box[] = [];
+  for (const el of elements) {
+    if (!el.name.includes(text)) continue;
+    const box = axBoxOf(el, window, scale);
+    if (box.width <= 0 || box.height <= 0) continue;
+    if (
+      found.some(
+        (b) => b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height,
+      )
+    )
+      continue;
+    found.push(box);
+  }
+  return found;
+}
+
 export function fieldBoxesIn(
   elements: readonly AxElement[],
   ref: string,
@@ -264,18 +308,8 @@ export function fieldBoxesIn(
   scale: number,
 ): Box[] {
   if (ref === '') return [];
-  const by = scale > 0 ? scale : 1;
   const isField = (el: AxElement): boolean => FIELD_ROLES.has(el.role);
-  const toBox = (el: AxElement): Box => {
-    const x = Math.round((el.x - window.x) * by);
-    const y = Math.round((el.y - window.y) * by);
-    return {
-      x,
-      y,
-      width: Math.round((el.x - window.x + el.width) * by) - x,
-      height: Math.round((el.y - window.y + el.height) * by) - y,
-    };
-  };
+  const toBox = (el: AxElement): Box => axBoxOf(el, window, scale);
   const found: Box[] = [];
   const push = (el: AxElement): void => {
     const box = toBox(el);

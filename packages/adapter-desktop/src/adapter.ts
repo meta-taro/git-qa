@@ -15,6 +15,7 @@ import type {
   Action,
   ActReport,
   AdapterCapabilities,
+  Box,
   LiveView,
   FieldBoxes,
   Observation,
@@ -31,6 +32,7 @@ import {
   axScript,
   axTreeArgs,
   fieldBoxesIn,
+  textBoxesIn,
   findInElements,
   manualAccessibilityScript,
   missingElementMessage,
@@ -50,7 +52,7 @@ import type { AxElement } from './ax.js';
 import { exePathArgs, fingerprintOf, parseExePath } from './fingerprint.js';
 import { keyAction } from './keys.js';
 import { oneAtATime } from './one-at-a-time.js';
-import { findInOcr, parseOcr } from './ocr.js';
+import { findInOcr, ocrBoxes, parseOcr } from './ocr.js';
 import {
   explainToolFailure,
   NO_SCREEN_RECORDING,
@@ -551,6 +553,19 @@ function createSession(deps: SessionDeps): TargetSession {
       const elements = parseElements(await readAx());
       const boxes = fieldBoxesIn(elements, ref, shot.window, shot.scale);
       return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
+    },
+
+    /**
+     * **その文字を含む部品・行の枠**（束 C「この欄の中に出る」）。段 1（AX）の名前と、絵から読んだ行の両方。
+     * どちらも `fieldBoxes` と同じ絵の画素（窓の左上が 0・Retina は 2 倍）。
+     */
+    async textBoxes(text: string): Promise<readonly Box[]> {
+      ensureOpen();
+      const seen = await look();
+      return [
+        ...textBoxesIn(seen.elements, text, seen.window, seen.scale),
+        ...ocrBoxes(seen.ocr, text),
+      ];
     },
 
     /**

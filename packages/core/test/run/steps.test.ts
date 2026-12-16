@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   judgeExpectation,
+  judgeWithin,
   planExpectation,
   planSteps,
   readNumber,
@@ -1134,5 +1135,67 @@ describe('planSteps — 窓を前に出す', () => {
     const [planned] = planSteps('「設定」を開く', { windows: true, app: 'com.example' });
     // 起動の行として読まれ、どこを開くか決められないので人へ回る（窓の行にはならない）
     expect(planned?.kind === 'hold' && planned.reason).toContain('どこを開くか');
+  });
+});
+
+/**
+ * **この欄の中に出る**（2026-12-16・12 月の改善案の束 C）。`「保存しました」が「メッセージ」の中に表示される`。
+ * 文字が在るかだけでなく、**その欄の枠の中に在るか**を、文字の枠と欄の枠（絵の画素）で比べる。
+ */
+describe('planExpectation — この欄の中に出る', () => {
+  it('「X」が「欄」の中に表示される は、欄の中を見る期待', () => {
+    expect(planExpectation('「保存しました」が「メッセージ」の中に表示される')).toEqual({
+      kind: 'within',
+      text: '保存しました',
+      field: 'メッセージ',
+    });
+    expect(planExpectation('「必須です」が「氏名」の欄の中に出る')).toMatchObject({
+      kind: 'within',
+      text: '必須です',
+      field: '氏名',
+    });
+    expect(planExpectation('「3」が「数量」の枠の中に見える')).toMatchObject({ kind: 'within' });
+  });
+
+  it('打ち消しが付けば人に回す（逆を判定しない）', () => {
+    expect(planExpectation('「エラー」が「氏名」の中に表示されない')).toMatchObject({
+      kind: 'hold',
+    });
+  });
+
+  it('欄の中の言い方でない 2 つの鉤括弧は、今までどおり決められない', () => {
+    const planned = planExpectation('「A」と「B」が表示される');
+    expect(planned.kind).toBe('hold');
+    expect(planned.kind === 'hold' && planned.reason).toContain('2 個');
+  });
+
+  it('在るだけの判定では、文字が在れば通り、出た瞬間に決まる', () => {
+    const check = { kind: 'within', text: '保存しました', field: 'メッセージ' } as const;
+    expect(judgeExpectation(check, '保存しました')).toBe('PASS');
+    expect(settlesExpectation(check, 'PASS')).toBe(true);
+    expect(settlesExpectation(check, 'FAIL')).toBe(false);
+  });
+});
+
+describe('judgeWithin — 文字の枠が欄の枠の中か', () => {
+  const field = { x: 100, y: 100, width: 300, height: 40 };
+
+  it('文字の枠の中心が欄の枠の中なら、その枠を返す', () => {
+    const text = { x: 110, y: 110, width: 80, height: 20 };
+    expect(judgeWithin([text], [field])).toEqual({ result: 'PASS', text, field });
+  });
+
+  it('欄の枠の外なら落ちる（どこに在ったかを返す）', () => {
+    const text = { x: 110, y: 300, width: 80, height: 20 };
+    expect(judgeWithin([text], [field])).toEqual({ result: 'FAIL', text });
+  });
+
+  it('文字が無ければ落ちる（枠は無し）', () => {
+    expect(judgeWithin([], [field])).toEqual({ result: 'FAIL' });
+  });
+
+  it('欄の枠は少しはみ出ても中とみなす（枠線と字の間の数画素）', () => {
+    const text = { x: 98, y: 98, width: 20, height: 20 };
+    expect(judgeWithin([text], [field]).result).toBe('PASS');
   });
 });

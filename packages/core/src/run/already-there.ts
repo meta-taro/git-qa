@@ -28,9 +28,10 @@ export function wasAlreadyThere(
   expectation: ExpectationCheck,
   before: string | undefined,
 ): boolean {
-  if (expectation.kind !== 'contains') return false;
+  // **欄の中に出る**も、押す前からその文字が在ったなら何も確かめていない（束 C）。
+  if (expectation.kind !== 'contains' && expectation.kind !== 'within') return false;
   // **HTML の検査は押す前の画面の文字とは別の物**（C123）。状態の確認に使うので、ここでは止めない。
-  if (expectation.source === 'html') return false;
+  if (expectation.kind === 'contains' && expectation.source === 'html') return false;
   if (before === undefined) return false;
   return before.includes(expectation.text);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findInOcr, parseOcr } from '../src/ocr.js';
+import { findInOcr, ocrBoxes, parseOcr } from '../src/ocr.js';
 import type { OcrLine } from '../src/ocr.js';
 
 /**
@@ -113,5 +113,22 @@ describe('findInOcr — 完全一致が複数あるとき', () => {
     );
 
     expect(found).toEqual({ x: 560, y: 390, width: 80, height: 28 });
+  });
+});
+
+/** **この欄の中に出る**（2026-12-16・束 C）。絵から読んだ行のうち、その文字を含む行の枠。 */
+describe('ocrBoxes', () => {
+  const lines: OcrLine[] = [
+    { text: '保存しました', x: 80, y: 400, width: 200, height: 24 },
+    { text: '保存', x: 120, y: 340 },
+  ];
+
+  it('文字を含む行の枠を返す。大きさの無い古い返りは返さない', () => {
+    expect(ocrBoxes(lines, '保存')).toEqual([{ x: 80, y: 400, width: 200, height: 24 }]);
+  });
+
+  it('無ければ空', () => {
+    expect(ocrBoxes(lines, '削除')).toEqual([]);
+    expect(ocrBoxes(lines, '')).toEqual([]);
   });
 });

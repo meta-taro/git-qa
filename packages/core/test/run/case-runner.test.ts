@@ -1057,3 +1057,73 @@ describe('createSheetCaseRunner — 「X」で始まる…を押す', () => {
     ]);
   });
 });
+
+/**
+ * **この欄の中に出る**（2026-12-16・束 C）。`「保存しました」が「メッセージ」の中に表示される`。
+ * 相手が文字の枠と欄の枠を言えるときだけ見られる。
+ */
+describe('createSheetCaseRunner — この欄の中に出る', () => {
+  const field = { x: 100, y: 100, width: 300, height: 40 };
+  const withBoxes = (
+    session: TargetSession,
+    textAt: { x: number; y: number; width: number; height: number } | undefined,
+  ): TargetSession => ({
+    target: session.target,
+    liveView: session.liveView,
+    recording: session.recording,
+    get isClosed() {
+      return session.isClosed;
+    },
+    act: (action) => session.act(action),
+    observe: () => session.observe(),
+    screenshot: () => session.screenshot(),
+    close: () => session.close(),
+    textBoxes: () => Promise.resolve(textAt === undefined ? [] : [textAt]),
+    fieldBoxes: () => Promise.resolve({ state: 'found', boxes: [field] }),
+  });
+  const cells = {
+    [STEPS_COLUMN]: '1. 保存をタップする',
+    [EXPECTATION_COLUMN]: '「保存しました」が「メッセージ」の中に表示される',
+  };
+
+  it('文字の枠が欄の枠の中なら PASS、注記に枠が残る', async () => {
+    const { session } = await connect();
+    const verdict = await runner('保存しました')(
+      context(withBoxes(session, { x: 110, y: 110, width: 80, height: 20 }), cells, []),
+    );
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('「メッセージ」の枠の中');
+  });
+
+  it('文字は在るが欄の枠の外なら FAIL、どこに在ったかを言う', async () => {
+    const { session } = await connect();
+    const verdict = await runner('保存しました')(
+      context(withBoxes(session, { x: 110, y: 400, width: 80, height: 20 }), cells, []),
+    );
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('枠の外');
+  });
+
+  it('文字が現れなければ FAIL', async () => {
+    const { session } = await connect();
+    const verdict = await runner('')(context(withBoxes(session, undefined), cells, []));
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('現れなかった');
+  });
+
+  it('枠を言えない相手では BLOCKED（黙って文字の有無で代用しない）', async () => {
+    const { session } = await connect();
+    const verdict = await runner('保存しました')(context(session, cells, []));
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('枠');
+  });
+
+  it('押す前から在った文字なら BLOCKED（何も確かめていない）', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '保存しました',
+      '保存しました',
+    )(context(withBoxes(session, { x: 110, y: 110, width: 80, height: 20 }), cells, []));
+    expect(verdict.aiResult).toBe('BLOCKED');
+  });
+});

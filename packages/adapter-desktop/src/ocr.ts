@@ -81,6 +81,25 @@ const sizeOf = (line: OcrLine): number =>
     : line.width * line.height;
 
 /** 読めた文字から触る場所を決める。完全一致を先に見て、無ければ**含むもののうち最小**。 */
+/**
+ * **その文字を含む行の枠**（2026-12-16・束 C「この欄の中に出る」）。絵の画素。
+ * 大きさの無い古い返りの行は返さない（枠と比べられない）。
+ */
+export function ocrBoxes(
+  lines: readonly OcrLine[],
+  text: string,
+): { x: number; y: number; width: number; height: number }[] {
+  if (text === '') return [];
+  const found: { x: number; y: number; width: number; height: number }[] = [];
+  for (const line of lines) {
+    if (!line.text.includes(text)) continue;
+    if (line.width === undefined || line.height === undefined) continue;
+    if (line.width <= 0 || line.height <= 0) continue;
+    found.push({ x: line.x, y: line.y, width: line.width, height: line.height });
+  }
+  return found;
+}
+
 export function findInOcr(lines: readonly OcrLine[], ref: string): Point | undefined {
   const [best] = matchesInOcr(lines, ref);
   if (best === undefined) return undefined;

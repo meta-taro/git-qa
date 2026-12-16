@@ -21,6 +21,7 @@ export {
   secureWindowPackage,
   withSerial,
   findFieldBounds,
+  findTextBounds,
   namesByPrefix,
 } from './adb.js';
 export type {

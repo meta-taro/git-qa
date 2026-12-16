@@ -10,6 +10,7 @@ import { createForegroundGuard, type ForegroundGuard } from './foreground-guard.
 import {
   countOf,
   judgeExpectation,
+  judgeWithin,
   planExpectation,
   planSteps,
   readNumber,
@@ -345,6 +346,13 @@ export function createSheetCaseRunner(
           '（在るかだけなら「…」と表示される、と書く）',
       });
     }
+    /**
+     * **この欄の中に出る**（束 C）。文字の枠と欄の枠を相手に聞いて比べる。
+     * **どちらかを言えない相手では判断保留** —— 黙って文字の有無で代用すると、別の欄に出た文字で通る。
+     */
+    if (expectation.kind === 'within') {
+      return withDates(await judgeWithinField(ctx, expectation, before, options, thisRow.waitMs));
+    }
     const read = readsHtml
       ? (options.readPageSource as typeof options.readScreenText)
       : options.readScreenText;
@@ -508,5 +516,91 @@ export function createSheetCaseRunner(
       aiResult,
       note: `${waited}${where}に「${expectation.text}」が現れなかった`,
     });
+  };
+}
+
+/** `judgeWithinField` が返す、絵の画素の枠の言い方。 */
+const boxWords = (b: { x: number; y: number; width: number; height: number }): string =>
+  `${String(Math.round(b.x))},${String(Math.round(b.y))} ${String(Math.round(b.width))}×${String(Math.round(b.height))}`;
+
+/**
+ * **「X」が「欄」の中に出る、を枠で見る**（2026-12-16・束 C）。
+ *
+ * 出るまで少し読み直すのは `contains` と同じ（通れば即座に抜ける）。文字の枠は毎回聞く（出るのを待つ）。
+ * 欄の枠も毎回聞く（欄そのものが押したあとに出ることがある）。
+ */
+async function judgeWithinField(
+  ctx: CaseContext,
+  expectation: { readonly kind: 'within'; readonly text: string; readonly field: string },
+  before: string | undefined,
+  options: SheetCaseRunnerOptions,
+  rowWaitMs: number | undefined,
+): Promise<CaseVerdict> {
+  const session = ctx.session;
+  if (session.textBoxes === undefined || session.fieldBoxes === undefined) {
+    return {
+      aiResult: 'BLOCKED',
+      note:
+        'この相手は文字と欄の枠を言えないので、「欄の中に出る」は見られない' +
+        `（在るかだけなら「${expectation.text}」と表示される、と書く）`,
+    };
+  }
+  if (wasAlreadyThere(expectation, before)) {
+    return { aiResult: 'BLOCKED', note: alreadyThereMessage(expectation.text) };
+  }
+  const waitMs = rowWaitMs ?? options.expectation?.waitMs ?? DEFAULT_EXPECTATION_WAIT_MS;
+  const stepMs = options.expectation?.stepMs ?? DEFAULT_EXPECTATION_STEP_MS;
+  const began = Date.now();
+  const until = began + waitMs;
+  let tries = 0;
+  let fieldState: 'absent' | 'found' = 'absent';
+  let verdict = judgeWithin([], []);
+  for (;;) {
+    let texts: readonly { x: number; y: number; width: number; height: number }[];
+    let fields: readonly { x: number; y: number; width: number; height: number }[];
+    try {
+      texts = await session.textBoxes(expectation.text);
+      const found = await session.fieldBoxes(expectation.field);
+      fieldState = found.state;
+      fields = found.state === 'found' ? found.boxes : [];
+    } catch (error: unknown) {
+      return { aiResult: 'BLOCKED', note: `画面の枠を読めない: ${errorMessage(error)}` };
+    }
+    tries += 1;
+    verdict = judgeWithin(texts, fields);
+    if (verdict.result === 'PASS') break;
+    if (tries >= MIN_EXPECTATION_TRIES && Date.now() >= until) break;
+    await sleep(stepMs);
+  }
+  await session.locate?.(expectation.text).catch(() => false);
+  const spent = Math.round((Date.now() - began) / 100) / 10;
+  const waited = tries > 1 ? `${String(spent)} 秒のあいだに ${String(tries)} 回見ても` : '';
+  if (verdict.result === 'PASS' && verdict.text !== undefined && verdict.field !== undefined) {
+    return {
+      aiResult: 'PASS',
+      note:
+        `「${expectation.field}」の枠の中に「${expectation.text}」が在った` +
+        `（文字 ${boxWords(verdict.text)}・枠 ${boxWords(verdict.field)}）`,
+    };
+  }
+  if (verdict.text === undefined) {
+    return {
+      aiResult: 'FAIL',
+      note: `${waited}画面に「${expectation.text}」が現れなかった`,
+    };
+  }
+  if (fieldState === 'absent') {
+    return {
+      aiResult: 'FAIL',
+      note:
+        `${waited}「${expectation.text}」は在る（${boxWords(verdict.text)}）が、` +
+        `「${expectation.field}」の欄が画面に無い`,
+    };
+  }
+  return {
+    aiResult: 'FAIL',
+    note:
+      `${waited}「${expectation.text}」は在る（${boxWords(verdict.text)}）が、` +
+      `「${expectation.field}」の枠の外`,
   };
 }

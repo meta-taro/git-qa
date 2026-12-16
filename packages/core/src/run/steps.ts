@@ -1,4 +1,4 @@
-import type { Action, ElementKind } from '../adapter/types.js';
+import type { Action, ElementKind, Box } from '../adapter/types.js';
 
 /**
  * 検証シートの日本語の手順・期待結果を、機械が扱える形へ落とす。
@@ -633,6 +633,19 @@ export interface ExpectationNumber {
   readonly value: number;
 }
 
+/**
+ * **この欄の中に出る**（2026-12-16・束 C）。`「保存しました」が「メッセージ」の中に表示される`。
+ *
+ * 在るかだけでは、画面のどこに出たかを見ていない（別の欄のエラー・前から在る同じ語）。
+ * **文字の枠が、その欄の枠の中に在るか**を、相手が言う絵の画素の枠で比べる（`textBoxes` と `fieldBoxes`）。
+ */
+export interface ExpectationWithin {
+  readonly kind: 'within';
+  readonly text: string;
+  /** 欄の名前（名札）。`fieldBoxes` で枠を聞く。 */
+  readonly field: string;
+}
+
 /** 機械では決められない期待結果。**人が見るしかない。** */
 export interface ExpectationHold {
   readonly kind: 'hold';
@@ -640,11 +653,16 @@ export interface ExpectationHold {
 }
 
 export type ExpectationCheck =
-  ExpectationContains | ExpectationAbsent | ExpectationMore | ExpectationNumber | ExpectationHold;
+  | ExpectationContains
+  | ExpectationAbsent
+  | ExpectationMore
+  | ExpectationNumber
+  | ExpectationWithin
+  | ExpectationHold;
 
 /** 機械で見られる期待結果（判断保留でないもの）。 */
 export type ExpectationLookup =
-  ExpectationContains | ExpectationAbsent | ExpectationMore | ExpectationNumber;
+  ExpectationContains | ExpectationAbsent | ExpectationMore | ExpectationNumber | ExpectationWithin;
 
 const QUOTED = /「([^」]*)」/g;
 
@@ -837,6 +855,10 @@ function htmlReading(before: string, after: string): 'contains' | 'absent' | und
 export function planExpectation(expectedText: string): ExpectationCheck {
   const matches = [...expectedText.matchAll(QUOTED)].filter((m) => (m[1] ?? '') !== '');
 
+  // **この欄の中に出る**（束 C）。鉤括弧 2 つのうち、この言い方だけは機械で見られる。
+  const within = matches.length === 2 ? withinReading(expectedText) : undefined;
+  if (within !== undefined) return within;
+
   if (matches.length === 1) {
     const hit = matches[0] as RegExpMatchArray;
     const at = hit.index ?? 0;
@@ -882,6 +904,66 @@ export function planExpectation(expectedText: string): ExpectationCheck {
 }
 
 /**
+ * **この欄の中に出る言い方**（2026-12-16・束 C）。
+ * `「X」が「欄」の中に表示される` / `「X」が「欄」の欄の中に出る` / `「X」が「欄」の枠の中に見える`。
+ * 打ち消しが付けば採らない（逆を判定しない）。
+ */
+const WITHIN =
+  /^\s*「(?<text>[^」]+)」(?:が|は|も)「(?<field>[^」]+)」の(?:欄の|枠の|欄の枠の)?(?:中|内|なか)に\s*(?<after>.*)$/;
+const WITHIN_AFTER = /^(?:表示され|出|書かれ|見え|現れ|在|あ|入)/;
+
+function withinReading(whole: string): ExpectationWithin | undefined {
+  const hit = WITHIN.exec(whole);
+  if (hit?.groups === undefined) return undefined;
+  const after = hit.groups['after'] ?? '';
+  if (!WITHIN_AFTER.test(after)) return undefined;
+  if (DENIES.test(after)) return undefined;
+  return {
+    kind: 'within',
+    text: (hit.groups['text'] ?? '').trim(),
+    field: (hit.groups['field'] ?? '').trim(),
+  };
+}
+
+/** `judgeWithin` の返り。通れば、どの文字の枠がどの欄の枠に入っていたかを添える。 */
+export interface WithinVerdict {
+  readonly result: 'PASS' | 'FAIL';
+  /** 比べた文字の枠（無ければ、文字が画面に無かった）。 */
+  readonly text?: Box;
+  /** 入っていた欄の枠（通ったときだけ）。 */
+  readonly field?: Box;
+}
+
+/**
+ * **文字の枠の中心が、欄の枠の中に在るか**（束 C）。
+ *
+ * 中心で見るのは、文字の枠が欄の縁に少し掛かる（下線・パディング）のを「外」と言わないため。
+ * 欄の枠は数画素ふくらませる（枠線と字の間）。
+ */
+export function judgeWithin(
+  textBoxes: readonly Box[],
+  fieldBoxes: readonly Box[],
+  slack = 4,
+): WithinVerdict {
+  const centerIn = (text: Box, field: Box): boolean => {
+    const cx = text.x + text.width / 2;
+    const cy = text.y + text.height / 2;
+    return (
+      cx >= field.x - slack &&
+      cx <= field.x + field.width + slack &&
+      cy >= field.y - slack &&
+      cy <= field.y + field.height + slack
+    );
+  };
+  for (const text of textBoxes) {
+    const field = fieldBoxes.find((f) => centerIn(text, f));
+    if (field !== undefined) return { result: 'PASS', text, field };
+  }
+  const [first] = textBoxes;
+  return first === undefined ? { result: 'FAIL' } : { result: 'FAIL', text: first };
+}
+
+/**
  * 画面から取れた文字と突き合わせる。
  *
  * **見ているのは「在るか」だけ。**「〜だけが残る」のような排他は確かめられないので、
@@ -899,6 +981,7 @@ export function judgeExpectation(
     const n = readNumber(check, text);
     return n !== undefined && compare(n, check.op, check.value) ? 'PASS' : 'FAIL';
   }
+  // `within` は、ここでは文字が在るかだけ（枠の比べは、枠を取れる実行側 `judgeWithin`）。
   const found = text.includes(check.text);
   if (check.kind === 'absent') return found ? 'FAIL' : 'PASS';
   return found ? 'PASS' : 'FAIL';

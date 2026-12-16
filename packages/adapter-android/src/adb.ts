@@ -325,6 +325,37 @@ export function findFieldBounds(xml: string, ref: string): Bounds[] {
   return found;
 }
 
+/**
+ * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。
+ *
+ * `text` か `content-desc` にその文字を含む node の bounds を、`screencap` の絵の画素で返す
+ * （換算なし・`findFieldBounds` と同じ座標）。大きさの無い node は返さない。
+ */
+export function findTextBounds(xml: string, text: string): Bounds[] {
+  if (text === '') return [];
+  const found: Bounds[] = [];
+  for (const node of xml.match(/<node\b[^>]*\/?>/g) ?? []) {
+    const hit = ['text', 'content-desc'].some((name) =>
+      unescapeXml(ATTR(node, name)).includes(text),
+    );
+    if (!hit) continue;
+    const bounds = parseBounds(ATTR(node, 'bounds'));
+    if (bounds === undefined || bounds.width <= 0 || bounds.height <= 0) continue;
+    if (
+      found.some(
+        (b) =>
+          b.x === bounds.x &&
+          b.y === bounds.y &&
+          b.width === bounds.width &&
+          b.height === bounds.height,
+      )
+    )
+      continue;
+    found.push(bounds);
+  }
+  return found;
+}
+
 export function listElementNames(xml: string): string[] {
   const found: string[] = [];
   for (const node of xml.match(/<node\b[^>]*\/?>/g) ?? []) {

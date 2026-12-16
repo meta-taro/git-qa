@@ -5,6 +5,7 @@ import {
   escapeInputText,
   findElementCenter,
   findFieldBounds,
+  findTextBounds,
   namesByPrefix,
   focusedField,
   inputCommands,
@@ -567,5 +568,30 @@ describe('種類で絞る（elementKinds・2026-12-15）', () => {
     expect(namesByPrefix(XML, '開', 'button')).toEqual(['開く']);
     expect(namesByPrefix(XML, '山', 'cell')).toEqual(['山田 太郎']);
     expect(namesByPrefix(XML, '山', 'button')).toEqual([]);
+  });
+});
+
+/** **この欄の中に出る**（2026-12-16・束 C）。文字を含む部品の枠を、`screencap` の絵の画素で返す。 */
+describe('findTextBounds', () => {
+  const SCREEN = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" content-desc="" bounds="[0,0][1080,2220]">
+    <node index="0" text="氏名" resource-id="" class="android.widget.TextView" content-desc="" bounds="[40,300][300,360]" />
+    <node index="1" text="必須です" resource-id="com.example:id/name_error" class="android.widget.TextView" content-desc="" bounds="[40,460][400,500]" />
+    <node index="2" text="" resource-id="" class="android.widget.ImageView" content-desc="必須です（絵）" bounds="[900,460][960,500]" />
+    <node index="3" text="必須です" resource-id="" class="android.widget.TextView" content-desc="" bounds="[0,0][0,0]" />
+  </node>
+</hierarchy>`;
+
+  it('文字を含む部品（text・content-desc）の枠を返す。大きさの無いものは返さない', () => {
+    expect(findTextBounds(SCREEN, '必須です')).toEqual([
+      { x: 40, y: 460, width: 360, height: 40 },
+      { x: 900, y: 460, width: 60, height: 40 },
+    ]);
+  });
+
+  it('無ければ空', () => {
+    expect(findTextBounds(SCREEN, '電話')).toEqual([]);
+    expect(findTextBounds(SCREEN, '')).toEqual([]);
   });
 });

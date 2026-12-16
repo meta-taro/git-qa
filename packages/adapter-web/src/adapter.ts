@@ -3,6 +3,7 @@ import { AdapterError, manyByPrefixMessage, noneByPrefixMessage } from '@git-qa/
 import type {
   Action,
   AdapterCapabilities,
+  Box,
   BrowserProfileKind,
   FieldBoxes,
   LiveView,
@@ -31,6 +32,8 @@ import {
   missingElementMessage,
   parseElementNames,
   parseFieldBoxes,
+  parseTextBoxes,
+  textBoxesScript,
   parseFoundPoint,
   parseViewport,
   viewportScript,
@@ -499,6 +502,20 @@ function createSession(deps: SessionDeps): TargetSession {
       const said = parseFieldBoxes((result['result'] as { value?: unknown } | undefined)?.value);
       if (said === undefined) {
         throw new AdapterError(KIND, `欄の枠を読めなかった: ${JSON.stringify(ref)}`);
+      }
+      return said;
+    },
+
+    /** **その文字の枠**（束 C「この欄の中に出る」）。`fieldBoxes` と同じ絵の画素（devicePixelRatio 倍）。 */
+    async textBoxes(text: string): Promise<readonly Box[]> {
+      ensureOpen();
+      const result = await cdp.send('Runtime.evaluate', {
+        expression: textBoxesScript(text),
+        returnByValue: true,
+      });
+      const said = parseTextBoxes((result['result'] as { value?: unknown } | undefined)?.value);
+      if (said === undefined) {
+        throw new AdapterError(KIND, `文字の枠を読めなかった: ${JSON.stringify(text)}`);
       }
       return said;
     },

@@ -32,6 +32,8 @@ export {
   missingElementMessage,
   parseElementNames,
   parseFieldBoxes,
+  parseTextBoxes,
+  textBoxesScript,
   parseFoundPoint,
   parseViewport,
   viewportScript,

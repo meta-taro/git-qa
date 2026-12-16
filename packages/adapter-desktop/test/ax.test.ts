@@ -4,6 +4,7 @@ import {
   DEPTH_CUT,
   axScript,
   fieldBoxesIn,
+  textBoxesIn,
   findInElements,
   ofKind,
   missingElementMessage,
@@ -371,5 +372,31 @@ describe('ofKind — 種類で絞る', () => {
 
   it('その種類に無ければ空（当てずっぽうで押さない）', () => {
     expect(findInElements(ofKind(elements, 'checkbox'), '開く')).toBeUndefined();
+  });
+});
+
+/** **この欄の中に出る**（2026-12-16・束 C）。文字を含む部品の枠を、絵の画素（窓の左上が 0）で返す。 */
+describe('textBoxesIn — 文字の枠', () => {
+  const WINDOW = { x: 100, y: 50 };
+  const ELEMENTS = parseElements(
+    [
+      'AXStaticText\t氏名\t120\t100\t80\t20',
+      'AXTextField\t山田 太郎\t120\t130\t400\t28',
+      'AXStaticText\t必須です\t120\t160\t120\t20',
+    ].join('\n'),
+  );
+
+  it('名前にその文字を含む部品の枠を返す（含む、で探す）', () => {
+    expect(textBoxesIn(ELEMENTS, '太郎', WINDOW, 2)).toEqual([
+      { x: 40, y: 160, width: 800, height: 56 },
+    ]);
+    expect(textBoxesIn(ELEMENTS, '必須', WINDOW, 2)).toEqual([
+      { x: 40, y: 220, width: 240, height: 40 },
+    ]);
+  });
+
+  it('無ければ空', () => {
+    expect(textBoxesIn(ELEMENTS, '電話', WINDOW, 2)).toEqual([]);
+    expect(textBoxesIn(ELEMENTS, '', WINDOW, 2)).toEqual([]);
   });
 });

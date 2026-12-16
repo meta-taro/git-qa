@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   disabledElementMessage,
   fieldBoxesScript,
+  textBoxesScript,
+  parseTextBoxes,
   findElementScript,
   foundDisabledOnly,
   missingElementMessage,
@@ -338,5 +340,37 @@ describe('foundAmbiguous', () => {
     ]);
     expect(foundAmbiguous({ x: 1, y: 2 })).toBeUndefined();
     expect(foundAmbiguous(null)).toBeUndefined();
+  });
+});
+
+/** **この欄の中に出る**（2026-12-16・束 C）。その文字を含む文字の節と、値にその文字を持つ入力欄の枠。 */
+describe('textBoxesScript', () => {
+  it('探す文字をそのまま埋め込まない', () => {
+    expect(textBoxesScript('ev"il')).toContain(JSON.stringify('ev"il'));
+    expect(textBoxesScript('ev"il')).not.toContain('"ev"il"');
+  });
+
+  it('文字の節は Range で枠を取り、入力欄は値で探し、絵の画素で返す', () => {
+    const script = textBoxesScript('保存しました');
+    expect(script).toContain('createTreeWalker');
+    expect(script).toContain('createRange');
+    expect(script).toContain('.value');
+    expect(script).toContain('devicePixelRatio');
+    expect(textBoxesScript('x', 'css')).not.toContain('devicePixelRatio');
+  });
+});
+
+describe('parseTextBoxes', () => {
+  it('枠の並びを読む。無ければ空', () => {
+    expect(parseTextBoxes({ boxes: [{ x: 1, y: 2, width: 3, height: 4 }] })).toEqual([
+      { x: 1, y: 2, width: 3, height: 4 },
+    ]);
+    expect(parseTextBoxes({ boxes: [] })).toEqual([]);
+    expect(parseTextBoxes({ absent: true })).toEqual([]);
+  });
+
+  it('読めない形は undefined（黙って無しにしない）', () => {
+    expect(parseTextBoxes('x')).toBeUndefined();
+    expect(parseTextBoxes({ boxes: [{ x: 'a' }] })).toBeUndefined();
   });
 });

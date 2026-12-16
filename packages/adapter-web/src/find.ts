@@ -414,6 +414,67 @@ export function fieldBoxesScript(ref: string, unit: 'device' | 'css' = 'device')
 })()`;
 }
 
+/**
+ * **その文字が画面のどこに在るか**（2026-12-16・束 C「この欄の中に出る」）。
+ *
+ * 文字の節（text node）にその文字を含むものは `Range` の枠、入力欄（input・textarea・select）は
+ * **値**にその文字を含むものの枠（値は文字の節に無い）。`fieldBoxesScript` と同じ単位で返す。
+ */
+export function textBoxesScript(text: string, unit: 'device' | 'css' = 'device'): string {
+  const want = JSON.stringify(text);
+  const ratioExpr = unit === 'css' ? '1' : '(window.devicePixelRatio || 1)';
+  return `(() => {
+  const want = ${want};
+  const ratio = ${ratioExpr};
+  const boxes = [];
+  const push = (box) => {
+    if (!box || box.width <= 0 || box.height <= 0) return;
+    boxes.push({ x: box.left * ratio, y: box.top * ratio, width: box.width * ratio, height: box.height * ratio });
+  };
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.nodeValue || node.nodeValue.indexOf(want) < 0) continue;
+    if (!visible(node.parentElement)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    push(range.getBoundingClientRect());
+  }
+  for (const el of document.querySelectorAll('input, textarea, select')) {
+    const value = el.tagName === 'SELECT' ? (el.options[el.selectedIndex] || {}).text || '' : (el.value || '');
+    if (String(value).indexOf(want) < 0 || !visible(el)) continue;
+    push(el.getBoundingClientRect());
+  }
+  return { boxes, viewport: window.innerWidth };
+})()`;
+}
+
+/** `textBoxesScript` の返りを読む。無ければ空。読めない形は `undefined`（黙って無しにしない）。 */
+export function parseTextBoxes(value: unknown): Box[] | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if ((value as { absent?: unknown }).absent === true) return [];
+  const list = (value as { boxes?: unknown }).boxes;
+  if (!Array.isArray(list)) return undefined;
+  const boxes: Box[] = [];
+  for (const item of list as unknown[]) {
+    if (typeof item !== 'object' || item === null) return undefined;
+    const b = item as Record<string, unknown>;
+    const numbers = [b['x'], b['y'], b['width'], b['height']];
+    if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n))) return undefined;
+    boxes.push({
+      x: b['x'] as number,
+      y: b['y'] as number,
+      width: b['width'] as number,
+      height: b['height'] as number,
+    });
+  }
+  return boxes;
+}
+
 /** PNG の幅（IHDR から）。PNG でなければ `undefined`。 */
 export function pngWidth(bytes: Uint8Array): number | undefined {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
