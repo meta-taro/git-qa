@@ -741,6 +741,11 @@ async function dispatch(
     return;
   }
 
+  if (action.kind === 'window') {
+    // 名乗っていないので、計画の段で人へ回っている（ブラウザは窓を選べない）。
+    throw new AdapterError(KIND, 'ブラウザでは窓を選べない（選べるのは mac のデスクトップだけ）');
+  }
+
   // swipe。ブラウザではスクロールとして送る（指でなぞる相手ではない）。
   const from = await resolvePoint(cdp, action.from, onPointed);
   const to = await resolvePoint(cdp, action.to, onPointed);

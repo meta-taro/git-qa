@@ -73,6 +73,8 @@ export interface PlanOptions {
   readonly doubleClick?: boolean;
   /** **位置を偽れるか**（`AdapterCapabilities.geolocation`）。無ければ `位置を「…」にする` は人へ回る。 */
   readonly geolocation?: boolean;
+  /** **題で窓を選べるか**（`AdapterCapabilities.windows`・2026-12-16）。無ければ `「設定」の窓を前に出す` は人へ回る。 */
+  readonly windows?: boolean;
   /** **長押しを送れるか**（`AdapterCapabilities.longPress`）。無ければ `「X」を長押しする` は人へ回る。 */
   readonly longPress?: boolean;
   /**
@@ -173,6 +175,25 @@ function planGeolocation(text: string, where: string, geolocation: boolean): Pla
     };
   }
   return { kind: 'action', text, action: { kind: 'geolocation', at: { lat, lng } } };
+}
+
+/**
+ * **2 つ目の窓を見る**（2026-12-16・束 E）。`「設定」の窓を前に出す` / `「設定」の窓に切り替える` /
+ * `「設定」の窓を見る`。題は「含む」で探す（mac の窓の題は「設定 — メモ」のように後ろが付く）。
+ */
+const WINDOW =
+  /^「(?<title>[^」]+)」の(?:窓|ウィンドウ)(?:を(?:前に出す|前面に出す|手前に出す|見る|選ぶ)|に(?:切り替える|切り換える|移る))$/;
+
+/** `AdapterCapabilities.windows` を名乗る相手にだけ回す（mac のデスクトップ）。 */
+function planWindow(text: string, title: string, windows: boolean): PlannedStep {
+  if (!windows) {
+    return {
+      kind: 'hold',
+      text,
+      reason: `この相手は窓を選べない（選べるのは mac のデスクトップだけ）。人が「${title}」の窓を前に出してください`,
+    };
+  }
+  return { kind: 'action', text, action: { kind: 'window', title } };
 }
 
 /** **長押し**（2026-12-14）。`「X」を長押しする` / `「X」を 2 秒長押しする`。**鉤括弧が要る**（キーの話と分ける）。 */
@@ -441,6 +462,9 @@ function planOneStep(
   const geo = GEOLOCATION.exec(text);
   if (geo?.groups) return planGeolocation(text, geo.groups['where'] ?? '', can.geolocation);
 
+  const win = WINDOW.exec(text);
+  if (win?.groups) return planWindow(text, (win.groups['title'] ?? '').trim(), can.windows);
+
   const prefixed = PREFIX_TAP.exec(text);
   if (prefixed?.groups) return planPrefixTap(text, prefixed.groups, can.elementKinds);
 
@@ -551,6 +575,7 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
     doubleClick: options.doubleClick ?? false,
     geolocation: options.geolocation ?? false,
     longPress: options.longPress ?? false,
+    windows: options.windows ?? false,
   };
   return lines.map((line) =>
     planOneStep(line, options.app, textInput, appId, keyInput, can, options.values),
@@ -1001,6 +1026,7 @@ interface Can {
   readonly doubleClick: boolean;
   readonly geolocation: boolean;
   readonly longPress: boolean;
+  readonly windows: boolean;
 }
 
 /** ダブルクリック（#42）。**送れない相手・種類で絞れない相手には回さない。** */

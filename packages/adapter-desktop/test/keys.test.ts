@@ -66,10 +66,16 @@ describe('keyScript', () => {
  * 押すとき（`clickScript`）と同じく、**出たことを確かめてからでないと送らない。**
  */
 describe('inFrontScript', () => {
-  const said = inFrontScript('dbboard', keyAction('Enter'));
+  const said = inFrontScript(4321, keyAction('Enter'));
 
-  it('相手を前面に出し、出るまで待つ', () => {
-    expect(said).toContain('tell application "dbboard" to activate');
+  /**
+   * **名前ではなくプロセス番号で指す**（2026-12-16）。窓の持ち主の名前は表示言語で変わり
+   * （辞書・計算機）、`tell application "辞書"` は落ち、process の名前は英語のままだった。
+   */
+  it('相手を番号で前面に出し、出るまで待つ（名前は使わない）', () => {
+    expect(said).toContain('unix id is 4321');
+    expect(said).toContain('set frontmost of target to true');
+    expect(said).not.toContain('activate');
     expect(said).toContain('repeat 25 times');
   });
 
@@ -81,7 +87,7 @@ describe('inFrontScript', () => {
   });
 
   it('文字も同じ道で送る', () => {
-    expect(inFrontScript('dbboard', 'keystroke "abc"')).toContain('keystroke "abc"');
+    expect(inFrontScript(4321, 'keystroke "abc"')).toContain('keystroke "abc"');
   });
 });
 

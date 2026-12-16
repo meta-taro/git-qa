@@ -651,6 +651,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     ...(options.adapter.capabilities.doubleClick === true ? { doubleClick: true } : {}),
     ...(options.adapter.capabilities.geolocation === true ? { geolocation: true } : {}),
     ...(options.adapter.capabilities.longPress === true ? { longPress: true } : {}),
+    ...(options.adapter.capabilities.windows === true ? { windows: true } : {}),
     ...(expectation === undefined ? {} : { expectation }),
     appId: options.adapter.capabilities.appId,
     // **画面の日付の書き方はシートが決める**（外部レビュー meta-taro/git-qa#29）。

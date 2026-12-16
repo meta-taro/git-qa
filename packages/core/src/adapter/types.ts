@@ -59,6 +59,11 @@ export interface AdapterCapabilities {
   /** **長押しを送れるか**（2026-12-14）。Android・iPhone（WDA）・Chrome 系。無ければ人へ回る。 */
   readonly longPress?: boolean;
   /**
+   * **題で窓を選べるか**（2026-12-16・束 E）。mac のデスクトップだけ。無ければ
+   * `「設定」の窓を前に出す` は人へ回る（窓は 1 つしか見られない）。
+   */
+  readonly windows?: boolean;
+  /**
    * 行き先（`# 対象:`）の書き方。**相手によって違うので、アダプタが名乗る。**
    *
    * Android はパッケージ名、ウェブは URL（`'package-or-url'`）。
@@ -303,7 +308,12 @@ export type Action =
    * **位置を偽る**（2026-12-14・12 月の改善案）。地図のサービスを、別の街に居るつもりで確かめる。
    * `at` が無ければ「測れない」（位置情報が取れない状態）。送れる相手（Chrome 系）だけが `geolocation` を名乗る。
    */
-  | { readonly kind: 'geolocation'; readonly at?: { readonly lat: number; readonly lng: number } };
+  | { readonly kind: 'geolocation'; readonly at?: { readonly lat: number; readonly lng: number } }
+  /**
+   * **その題の窓を前に出し、以後その窓を見る**（2026-12-16・束 E）。`「設定」の窓を前に出す`。
+   * 同じアプリの 2 つ目の窓（設定・ダイアログ）を見るため。mac のデスクトップだけ。
+   */
+  | { readonly kind: 'window'; readonly title: string };
 
 /**
  * 録画は実行開始時の設定であって、モードには紐づかない（C11）。

@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   anyWindowScript,
+  missingTitledWindowMessage,
+  parseTitles,
+  raiseWindowScript,
+  windowByTitleScript,
+  windowTitlesScript,
   captureArgs,
   missingWindowMessage,
   parseWindow,
@@ -180,5 +185,56 @@ describe('tooManyWindowsMessage', () => {
     expect(said).toContain('2');
     // **どうすればよいかまで言う。**「決められません」だけだと人は困る。
     expect(said).toMatch(/1 つ|閉じ/);
+  });
+});
+
+/**
+ * **2 つ目の窓を見る**（2026-12-16・束 E）。`「設定」の窓を前に出す` で、題でその窓を選ぶ。
+ * 同じアプリの窓が 2 つあっても、題を言われていれば「どれを見るか決められない」にはならない。
+ */
+describe('windowByTitleScript', () => {
+  it('アプリ名も題もそのまま埋め込まない', () => {
+    const script = windowByTitleScript('メモ', '設"定');
+    expect(script).toContain('"メモ"');
+    expect(script).toContain(JSON.stringify('設"定'));
+    expect(script).not.toContain('"設"定"');
+  });
+
+  it('題を含む窓だけに絞り、同じ形（番号・持ち主・位置・数）で返す', () => {
+    const script = windowByTitleScript('メモ', '設定');
+    expect(script).toContain('kCGWindowName');
+    expect(script).toContain('indexOf');
+    expect(script).toContain('hit.length');
+    expect(parseWindow('12, 345, 0, 0, 800, 600, 1')).toMatchObject({ id: 12, sameName: 1 });
+  });
+});
+
+describe('windowTitlesScript / parseTitles', () => {
+  it('いま出ている窓の題を 1 行ずつ返す', () => {
+    expect(windowTitlesScript('メモ')).toContain('kCGWindowName');
+    expect(parseTitles('設定\n無題\n')).toEqual(['設定', '無題']);
+    expect(parseTitles('')).toEqual([]);
+  });
+});
+
+describe('raiseWindowScript', () => {
+  it('持ち主の番号と題で、その窓を前に出す（アプリ全体を前面に出さない）', () => {
+    const script = raiseWindowScript(345, '設定');
+    expect(script).toContain('345');
+    expect(script).toContain(JSON.stringify('設定'));
+    expect(script).toContain('AXRaise');
+    expect(script).not.toContain('activate');
+  });
+});
+
+describe('missingTitledWindowMessage', () => {
+  it('その題の窓が無ければ、いま出ている窓の題を並べる', () => {
+    const said = missingTitledWindowMessage('メモ', '設定', ['無題', '無題 2']);
+    expect(said).toContain('「設定」');
+    expect(said).toContain('無題 2');
+  });
+
+  it('窓が 1 つも出ていなければ、そう言う', () => {
+    expect(missingTitledWindowMessage('メモ', '設定', [])).toMatch(/出ていない|無い/);
   });
 });

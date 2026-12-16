@@ -13,6 +13,7 @@ import {
 } from '@git-qa/core';
 import type {
   Action,
+  ActReport,
   AdapterCapabilities,
   LiveView,
   FieldBoxes,
@@ -60,11 +61,17 @@ import type { OcrLine } from './ocr.js';
 import {
   anyWindowScript,
   captureArgs,
+  missingTitledWindowMessage,
   missingWindowMessage,
+  parseTitles,
+  raiseWindowScript,
+  tooManyTitledWindowsMessage,
   tooManyWindowsMessage,
   notFrontmost,
   parseWindow,
+  windowByTitleScript,
   windowScript,
+  windowTitlesScript,
 } from './window.js';
 import type { WindowRef } from './window.js';
 
@@ -101,6 +108,8 @@ const capabilities: AdapterCapabilities = {
   appId: 'name',
   // **種類（ボタン・セル等）で絞れる**（2026-12-15）。段 1 の role から。絵から読んだ文字では絞れない。
   elementKinds: true,
+  // **題で窓を選べる**（2026-12-16・束 E）。`「設定」の窓を前に出す` で 2 つ目の窓を見る。
+  windows: true,
 };
 
 export interface DesktopAdapterOptions {
@@ -221,6 +230,11 @@ interface Seen {
 function createSession(deps: SessionDeps): TargetSession {
   const { app, build, now } = deps;
   let window = deps.window;
+  /**
+   * **選んだ窓の題**（2026-12-16・束 E）。`「設定」の窓を前に出す` のあとは、
+   * 同じアプリの窓が 2 つあっても、この題を含む窓だけを見る。
+   */
+  let chosenTitle: string | undefined;
   let closed = false;
   let liveOpen = false;
 
@@ -244,6 +258,23 @@ function createSession(deps: SessionDeps): TargetSession {
 
   /** 窓の位置は動く。**撮る前に取り直す**（動かしたまま古い場所を撮らない）。 */
   const refreshWindow = async (): Promise<WindowRef> => {
+    // **題を選んでいれば、その窓だけを見る**（束 E）。閉じられていれば、残りが 1 つのときだけそれへ戻る
+    // （2 つ以上残っていれば、下で今までどおり「決められない」と言う）。
+    if (chosenTitle !== undefined) {
+      const titled = parseWindow(await osa(windowByTitleScript(app, chosenTitle)).catch(() => ''));
+      if (titled !== undefined) {
+        if (titled.sameName > 1) {
+          throw new AdapterError(
+            KIND,
+            tooManyTitledWindowsMessage(app, chosenTitle, titled.sameName),
+          );
+        }
+        window = titled;
+        windowAt = Date.now();
+        return titled;
+      }
+      chosenTitle = undefined;
+    }
     const found = parseWindow(await osa(windowScript(app)));
     if (found === undefined) {
       // **「無い」と「見えていない」を分ける。**別のデスクトップ（Space）へ移しただけで
@@ -261,6 +292,41 @@ function createSession(deps: SessionDeps): TargetSession {
     window = found;
     windowAt = Date.now();
     return found;
+  };
+
+  /**
+   * **題でその窓を選び、前に出す**（2026-12-16・束 E）。`「設定」の窓を前に出す`。
+   *
+   * 以後の手順と絵は、その窓で取る（`refreshWindow` が題で探す）。**アプリ全体は前面に出さない**
+   * （人の作業の上で走る）。無ければ、いま出ている窓の題を並べて止まる。
+   */
+  const chooseWindow = async (title: string): Promise<ActReport> => {
+    /**
+     * **出るまで少し待つ。**設定・ダイアログは、前の手順（キー・クリック）の直後にはまだ無い
+     * （2026-12-16・辞書の設定で実測：`command+,` の直後に探すと「見つからない」だった）。
+     */
+    const WAIT_MS = 3_000;
+    const EVERY_MS = 200;
+    const started = Date.now();
+    let titled = parseWindow(await osa(windowByTitleScript(app, title)).catch(() => ''));
+    while (titled === undefined && Date.now() - started < WAIT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
+      titled = parseWindow(await osa(windowByTitleScript(app, title)).catch(() => ''));
+    }
+    if (titled === undefined) {
+      const titles = parseTitles(await osa(windowTitlesScript(app)).catch(() => ''));
+      throw new AdapterError(KIND, missingTitledWindowMessage(app, title, titles));
+    }
+    if (titled.sameName > 1) {
+      throw new AdapterError(KIND, tooManyTitledWindowsMessage(app, title, titled.sameName));
+    }
+    await osa(raiseWindowScript(titled.pid, title));
+    chosenTitle = title;
+    window = titled;
+    windowAt = Date.now();
+    return {
+      detail: `「${title}」の窓（${String(titled.width)}×${String(titled.height)}）を前に出した。以後この窓を見る`,
+    };
   };
 
   /**
@@ -424,8 +490,9 @@ function createSession(deps: SessionDeps): TargetSession {
       return { width: target.width, height: target.height };
     },
 
-    async act(action: Action): Promise<void> {
+    async act(action: Action): Promise<ActReport | void> {
       ensureOpen();
+      if (action.kind === 'window') return chooseWindow(action.title);
       await dispatch(app, action, look, recentWindow, deps.inputPath, deps.onPointed);
     },
 
@@ -709,14 +776,14 @@ async function dispatch(
     }
     // `keystroke` は IME を通すので、日本語もそのまま入る。
     // **相手を前面に出したことを確かめてから打つ**（#34）。確かめずに打つと、人が見ている git-qa の窓に入る。
-    await sendInFront(app, `keystroke ${JSON.stringify(action.text)}`);
+    await sendInFront(app, (await lookWindow()).pid, `keystroke ${JSON.stringify(action.text)}`);
     return;
   }
 
   if (action.kind === 'key') {
     // **`keystroke "Enter"` は「Enter」という 5 文字を打つ。**特殊キーには `key code` が要る
     // （外部レビュー #6・2026-09-13）。押したつもりで文字が入るほうが、押せないより悪い。
-    await sendInFront(app, keyAction(action.key));
+    await sendInFront(app, (await lookWindow()).pid, keyAction(action.key));
     return;
   }
 
@@ -763,6 +830,11 @@ async function dispatch(
       KIND,
       'ダブルクリックはまだ送れない（この相手は名乗っていないので、ふつうはここへ来ない）',
     );
+  }
+
+  if (action.kind === 'window') {
+    // 席（`createSession` の `act`）が先に受けるので、ここへは来ない。
+    throw new AdapterError(KIND, `窓の切り替えはここでは受けない: 「${action.title}」`);
   }
 
   if (action.kind === 'geolocation' || action.kind === 'longPress') {
@@ -879,8 +951,9 @@ const clickAt = async (
  * **AI が打った文字が git-qa の判定キーとして拾われ、人の名前で判定が残った。**
  * 出せなければ**送らずに止まる**（別の窓へ打ち込むのが、いちばん悪い壊れ方）。
  */
-async function sendInFront(app: string, action: string): Promise<void> {
-  const said = (await run('osascript', ['-e', inFrontScript(app, action)])).trim();
+async function sendInFront(app: string, pid: number, action: string): Promise<void> {
+  // **窓の持ち主のプロセス番号で前面に出す**（名前は表示言語で変わる・2026-12-16）。
+  const said = (await run('osascript', ['-e', inFrontScript(pid, action)])).trim();
   if (said.startsWith(NOT_FRONT_MARK)) {
     const front = said.slice(NOT_FRONT_MARK.length).trim();
     throw new AdapterError(

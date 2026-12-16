@@ -337,6 +337,12 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
       } else if (action.kind === 'geolocation') {
         // 名乗っていないので、計画の段で人へ回っている（Safari の位置の偽りはまだ持たない）。
         throw new AdapterError(KIND, 'Safari では位置を偽れない（偽れるのは Chrome 系だけ）');
+      } else if (action.kind === 'window') {
+        // 名乗っていないので、計画の段で人へ回っている。
+        throw new AdapterError(
+          KIND,
+          'Safari では窓を選べない（選べるのは mac のデスクトップだけ）',
+        );
       } else {
         const from = await resolvePoint(action.from);
         const to = await resolvePoint(action.to);

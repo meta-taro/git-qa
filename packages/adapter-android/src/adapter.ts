@@ -697,6 +697,9 @@ function createSession(deps: SessionDeps): TargetSession {
       case 'geolocation':
         // 名乗っていないので、計画の段で人へ回っている（端末の位置は人が設定する）。
         throw new AdapterError(KIND, 'Android では位置を偽れない（端末の設定で人が行う）');
+      case 'window':
+        // 名乗っていないので、計画の段で人へ回っている（Android は窓を選べない）。
+        throw new AdapterError(KIND, 'Android では窓を選べない');
     }
   };
 

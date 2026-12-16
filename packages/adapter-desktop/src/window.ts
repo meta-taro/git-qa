@@ -161,3 +161,92 @@ export function tooManyWindowsMessage(app: string, count: number): string {
     '**使わないほうを閉じて、1 つにしてから走らせる**'
   );
 }
+
+/**
+ * **題でその窓を選ぶ** JXA（2026-12-16・12 月の改善案の束 E）。
+ *
+ * `「設定」の窓を前に出す` のため。`windowScript` と同じ形で返す（最後の数は**題を含む窓の数**）。
+ * 題は「含む」で探す —— mac の窓の題は「設定 — メモ」のように後ろが付くことがある。
+ * 窓の題（`kCGWindowName`）を読むには画面収録の許可が要るが、撮るのに同じ許可が要るので、
+ * ここで新しく増える許可は無い。
+ */
+export function windowByTitleScript(app: string, title: string): string {
+  return [
+    'ObjC.bindFunction("CGWindowListCopyWindowInfo", ["id", ["unsigned int", "unsigned int"]]);',
+    `var want = ${JSON.stringify(app)};`,
+    `var title = ${JSON.stringify(title)};`,
+    'var list = ObjC.deepUnwrap($.CGWindowListCopyWindowInfo(1, 0));',
+    'var hit = list.filter(function (w) {',
+    '  return w.kCGWindowOwnerName === want && w.kCGWindowLayer === 0',
+    '    && w.kCGWindowBounds.Width > 1 && w.kCGWindowBounds.Height > 1',
+    '    && String(w.kCGWindowName || "").indexOf(title) >= 0;',
+    '});',
+    'hit[0]',
+    '  ? [hit[0].kCGWindowNumber, hit[0].kCGWindowOwnerPID, hit[0].kCGWindowBounds.X,',
+    '     hit[0].kCGWindowBounds.Y, hit[0].kCGWindowBounds.Width, hit[0].kCGWindowBounds.Height,',
+    '     hit.length].join(", ")',
+    '  : "missing value";',
+  ].join('\n');
+}
+
+/** いま画面に出ている、そのアプリの窓の題を 1 行ずつ返す JXA（題の無い窓は空行）。 */
+export function windowTitlesScript(app: string): string {
+  return [
+    'ObjC.bindFunction("CGWindowListCopyWindowInfo", ["id", ["unsigned int", "unsigned int"]]);',
+    `var want = ${JSON.stringify(app)};`,
+    'var list = ObjC.deepUnwrap($.CGWindowListCopyWindowInfo(1, 0));',
+    'list.filter(function (w) {',
+    '  return w.kCGWindowOwnerName === want && w.kCGWindowLayer === 0',
+    '    && w.kCGWindowBounds.Width > 1 && w.kCGWindowBounds.Height > 1;',
+    '}).map(function (w) { return String(w.kCGWindowName || ""); }).join("\\n");',
+  ].join('\n');
+}
+
+/** `windowTitlesScript` の返りを読む。題の無い窓（空行）は数えない。 */
+export function parseTitles(stdout: string): string[] {
+  return stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+/**
+ * **その窓を前に出す** JXA。**アプリ全体を前面に出さない**（`activate` しない）——
+ * 人の作業の上で走るので、焦点を奪わない。持ち主の番号で process を選び、
+ * 題を含む最初の窓に `AXRaise` を掛ける（同じアプリの中で、その窓が手前になる）。
+ */
+export function raiseWindowScript(pid: number, title: string): string {
+  return [
+    'var se = Application("System Events");',
+    `var proc = se.processes.whose({ unixId: ${String(Math.trunc(pid))} })[0];`,
+    `var title = ${JSON.stringify(title)};`,
+    'var wins = proc.windows().filter(function (w) { return String(w.name()).indexOf(title) >= 0; });',
+    'if (wins.length === 0) throw new Error("no window");',
+    'wins[0].actions.byName("AXRaise").perform();',
+    '"ok";',
+  ].join('\n');
+}
+
+/** その題の窓が無いときの言い分。**いま出ている窓の題を並べる**（打ち間違いがすぐ分かる）。 */
+export function missingTitledWindowMessage(
+  app: string,
+  title: string,
+  titles: readonly string[],
+): string {
+  if (titles.length === 0) {
+    return `${app} の「${title}」の窓が見つからない（いま ${app} の窓は 1 つも出ていない）`;
+  }
+  return (
+    `${app} の「${title}」の窓が見つからない。いま出ている窓の題: ` +
+    titles.map((t) => `「${t}」`).join('・') +
+    '（題は「含む」で探す。別のデスクトップ（Space）に居る窓は見えない）'
+  );
+}
+
+/** 同じ題を含む窓が 2 つ以上あるときの言い分。**黙って前の窓を選ばない**のは、題で選ぶときも同じ。 */
+export function tooManyTitledWindowsMessage(app: string, title: string, count: number): string {
+  return (
+    `${app} の「${title}」を含む題の窓が ${String(count)} 個あるので、どれを見るか決められない。` +
+    '題をもっと長く書くか、使わないほうを閉じる'
+  );
+}

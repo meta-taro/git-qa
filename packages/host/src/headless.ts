@@ -128,6 +128,7 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<Run> {
     ...(options.adapter.capabilities.doubleClick === true ? { doubleClick: true } : {}),
     ...(options.adapter.capabilities.geolocation === true ? { geolocation: true } : {}),
     ...(options.adapter.capabilities.longPress === true ? { longPress: true } : {}),
+    ...(options.adapter.capabilities.windows === true ? { windows: true } : {}),
     appId: options.adapter.capabilities.appId,
     // **期待結果を待つ長さは、シートが決める**（#39）。**両方の入口へ通す**（#37 の轍）。
     ...(sheetWaitMs(options.sheet.meta) === undefined

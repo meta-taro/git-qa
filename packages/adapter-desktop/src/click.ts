@@ -191,23 +191,27 @@ export function restoreFrontScript(owner: string): string {
  * **出ていなければ送らずに `NOT_FRONT_MARK` を返す**（押すときの `clickScript` と同じ）。
  * 前面を戻すのは呼び手（静かになってから戻す・#32）。
  */
-export function inFrontScript(app: string, action: string): string {
-  const name = JSON.stringify(app);
+export function inFrontScript(pid: number, action: string): string {
+  /**
+   * **名前ではなく、窓の持ち主のプロセス番号で指す**（2026-12-16）。
+   *
+   * 窓の持ち主の名前は表示言語で変わる（辞書・計算機・メモ）。`tell application "辞書"` は
+   * 「取り出すことはできません (-1728)」で落ち、process の名前も `Dictionary` のように英語のまま
+   * なので、名前で前面を確かめる道は日本語名のアプリで必ず「出ていない」になっていた。
+   * 窓の番号と一緒に取っている `unix id` なら、言語に関わらず同じプロセスを指す。
+   */
+  const id = String(Math.trunc(pid));
   return [
     'tell application "System Events"',
-    '  set wasFront to name of first process whose frontmost is true',
-    'end tell',
-    `if wasFront is not ${name} then`,
-    `  tell application ${name} to activate`,
-    '  tell application "System Events"',
+    `  set target to first process whose unix id is ${id}`,
+    '  if frontmost of target is false then',
+    '    set frontmost of target to true',
     '    repeat 25 times',
-    `      if (name of first process whose frontmost is true) is ${name} then exit repeat`,
+    `      if (unix id of first process whose frontmost is true) is ${id} then exit repeat`,
     '      delay 0.02',
     '    end repeat',
-    '  end tell',
-    'end if',
-    'tell application "System Events"',
-    `  if (name of first process whose frontmost is true) is not ${name} then`,
+    '  end if',
+    `  if (unix id of first process whose frontmost is true) is not ${id} then`,
     `    return "${NOT_FRONT_MARK} " & (name of first process whose frontmost is true)`,
     '  end if',
     `  ${action}`,

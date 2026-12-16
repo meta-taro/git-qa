@@ -1104,3 +1104,35 @@ describe('planSteps — 長押し', () => {
     expect(cannot?.kind === 'hold' && cannot.reason).toContain('長押しを送れない');
   });
 });
+
+/**
+ * **2 つ目の窓を見る**（2026-12-16・12 月の改善案の束 E）。設定・ダイアログなど、同じアプリの
+ * 別の窓へ切り替えて、以後の手順と絵をその窓で取る。窓を選べるのは mac のデスクトップだけ。
+ */
+describe('planSteps — 窓を前に出す', () => {
+  it('「設定」の窓を前に出す は、その題の窓を選ぶ操作', () => {
+    const [planned] = planSteps('1. 「設定」の窓を前に出す', { windows: true });
+    expect(planned?.kind === 'action' && planned.action).toEqual({
+      kind: 'window',
+      title: '設定',
+    });
+    expect(planSteps('「環境設定」の窓に切り替える', { windows: true })[0]).toMatchObject({
+      action: { kind: 'window', title: '環境設定' },
+    });
+    expect(planSteps('「書類 2」の窓を見る', { windows: true })[0]).toMatchObject({
+      action: { kind: 'window', title: '書類 2' },
+    });
+  });
+
+  it('窓を選べない相手なら、人に回す', () => {
+    const [planned] = planSteps('「設定」の窓を前に出す');
+    expect(planned?.kind).toBe('hold');
+    expect(planned?.kind === 'hold' && planned.reason).toContain('窓を選べない');
+  });
+
+  it('「設定」を開く は、今までどおり起動の行の読み（窓の行と混ぜない）', () => {
+    const [planned] = planSteps('「設定」を開く', { windows: true, app: 'com.example' });
+    // 起動の行として読まれ、どこを開くか決められないので人へ回る（窓の行にはならない）
+    expect(planned?.kind === 'hold' && planned.reason).toContain('どこを開くか');
+  });
+});
