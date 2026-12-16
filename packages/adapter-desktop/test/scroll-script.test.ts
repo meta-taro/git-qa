@@ -15,14 +15,14 @@ import { dragScript, scrollScript } from '../src/click.js';
  */
 describe('scrollScript', () => {
   it('滑車の出来事を作って送る', () => {
-    const script = scrollScript('Electron', 100, 200, 3);
+    const script = scrollScript(4321, 100, 200, 3);
 
     expect(script).toContain('CGEventCreateScrollWheelEvent2');
     expect(script).toContain('CGEventPost');
   });
 
   it('先に指の位置を運ぶ（滑車は、いま指が乗っている窓へ届く）', () => {
-    const script = scrollScript('Electron', 100, 200, 3);
+    const script = scrollScript(4321, 100, 200, 3);
 
     expect(script).toContain('CGEventCreateMouseEvent');
     expect(script).toContain('100');
@@ -31,12 +31,14 @@ describe('scrollScript', () => {
 
   it('人が上へなぞったら、中身は下へ送る', () => {
     // なぞった量が正（上へなぞった）＝ 先を見たい ＝ 滑車は負。
-    expect(scrollScript('X', 1, 2, 5)).toContain('-5');
-    expect(scrollScript('X', 1, 2, -5)).toContain(', 5,');
+    expect(scrollScript(1, 1, 2, 5)).toContain('-5');
+    expect(scrollScript(1, 1, 2, -5)).toContain(', 5,');
   });
 
-  it('アプリ名は閉じて渡す', () => {
-    expect(scrollScript('テスト計算機', 1, 2, 1)).toContain('"テスト計算機"');
+  it('アプリ名を使わず、プロセス番号で前面に出す（C135）', () => {
+    const script = scrollScript(4321, 1, 2, 1);
+    expect(script).toContain('unixId: 4321');
+    expect(script).not.toContain('activate');
   });
 });
 
@@ -54,7 +56,7 @@ describe('scrollScript', () => {
  */
 describe('dragScript', () => {
   it('押して・運んで・離すまでを 1 本でやる', () => {
-    const script = dragScript('Electron', 10, 20, 30, 40);
+    const script = dragScript(4321, 10, 20, 30, 40);
 
     expect(script).toContain('CGEventCreateMouseEvent');
     // 1 = 押す / 6 = 押したまま動かす / 2 = 離す
@@ -64,16 +66,18 @@ describe('dragScript', () => {
   });
 
   it('途中を何回かに分けて運ぶ（一足飛びだと受け取らない相手がいる）', () => {
-    const script = dragScript('Electron', 0, 0, 100, 100);
+    const script = dragScript(4321, 0, 0, 100, 100);
 
     expect(script).toContain('STEPS');
   });
 
   it('終わったら元の窓へ戻す', () => {
-    expect(dragScript('Electron', 1, 2, 3, 4)).toContain('wasFront');
+    expect(dragScript(4321, 1, 2, 3, 4)).toContain('wasFront');
   });
 
-  it('アプリ名は閉じて渡す', () => {
-    expect(dragScript('テスト計算機', 1, 2, 3, 4)).toContain('"テスト計算機"');
+  it('アプリ名を使わず、プロセス番号で前面に出す（C135）', () => {
+    const script = dragScript(4321, 1, 2, 3, 4);
+    expect(script).toContain('unixId: 4321');
+    expect(script).not.toContain('activate');
   });
 });

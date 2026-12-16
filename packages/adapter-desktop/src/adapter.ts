@@ -820,7 +820,7 @@ async function dispatch(
       );
       if (done) return;
     }
-    await osa(dragScript(app, from.x, from.y, to.x, to.y));
+    await osa(dragScript((await lookWindow()).pid, from.x, from.y, to.x, to.y));
     return;
   }
 
@@ -870,7 +870,7 @@ async function dispatch(
     );
     if (done) return;
   }
-  await osa(scrollScript(app, from.x, from.y, amount));
+  await osa(scrollScript((await lookWindow()).pid, from.x, from.y, amount));
 }
 
 /**
@@ -934,7 +934,7 @@ const clickAt = async (
    * 「開く → 選ぶ」は 1 つの検証の中で続くので、**続けて押している間は掴んだまま。**
    */
   const said = (
-    await run('osascript', ['-e', clickScript(app, point.x, point.y, { restore: false })])
+    await run('osascript', ['-e', clickScript(window.pid, point.x, point.y, { restore: false })])
   ).trim();
   if (said.startsWith(NOT_FRONT_MARK)) {
     const front = said.slice(NOT_FRONT_MARK.length).trim();

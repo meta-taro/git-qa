@@ -4545,6 +4545,7 @@ iPhone（iOS 27・WebDriverAgent だけの形）で、`「回線の設定」を�
 - 窓の持ち主の名前は表示言語で変わる（辞書・計算機・メモ）。`tell application "辞書"` は「取り出すことはできません (-1728)」で落ち、System Events の process の名前は `Dictionary` のように英語のままなので、名前で前面を確かめる道は日本語名のアプリで必ず「出ていない」になっていた（2026-12-16・C134 の実測で踏んだ）。
 - 窓の番号を取るときに `kCGWindowOwnerPID` を一緒に取っているので、番号は常に手元にある。
 
-## 残っているもの
+## 同じ形にそろえたもの
 
-- 押す・なぞる・掴んで運ぶ・起動の道（`clickScript` / `scrollScript` / `dragScript` / `launch`）は、まだ名前で `activate` している。JXA の `Application("辞書").activate()` は通るので今は動くが、前面の確かめは process の名前で外れうる。同じ形（番号）にそろえる。
+- 押す（`clickScript`・触る道具が無いときの道）・なぞる（`scrollScript`）・掴んで運ぶ（`dragScript`）も、同じ日に番号で前面に出して番号で確かめる形にした。辞書（表示名が日本語）で実測：別のアプリが前面のときに押すと、辞書が前に出て押され、元のアプリへ戻る。
+- 起動（`launch`）だけは名前のまま。窓がまだ無いので番号が取れない。JXA の `Application("辞書").activate()` は表示名でも通ることを実測した。
