@@ -27,6 +27,7 @@ const wda = (ready = true): WdaClient => ({
   dismissKeyboard: () => Promise.resolve(),
   fieldRects: () => Promise.resolve([]),
   textRects: () => Promise.resolve([]),
+  textExcept: () => Promise.resolve(''),
   longPress: () => Promise.resolve(),
   navigation: () => Promise.resolve({ width: 402, height: 874 }),
   activeApp: () => Promise.resolve('com.apple.Preferences'),

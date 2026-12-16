@@ -23,6 +23,23 @@ import type { ElementKind, Box, FieldBoxes } from '@git-qa/core';
  * 4. **名乗りに含まれる**（外部レビュー meta-taro/git-qa#28）。画面に文字が出ていない部品は
  *    名乗りでしか指せず、その名乗りは合成された 1 本（`2026-09-20 定休日`）のことが多い
  */
+/**
+ * **要素の種類を見分ける**（ページの中で走る文）。押すとき（`findElementScript`）と
+ * 字を除くとき（`screenTextExceptScript`）で**同じ見分け**を使う —— 別々に書くと、押せるのに除けない種類が出る。
+ */
+const KIND_OF_JS = `const kindOf = (el) => {
+    const r = (el.getAttribute('role') || '').toLowerCase();
+    const t = el.tagName.toLowerCase();
+    if (t === 'button' || r === 'button') return 'button';
+    if (t === 'input' && ['submit', 'button', 'reset'].includes(el.type)) return 'button';
+    if ((t === 'a' && el.hasAttribute('href')) || r === 'link') return 'link';
+    if (r === 'menuitem' || r === 'menuitemcheckbox' || r === 'menuitemradio') return 'menuitem';
+    if (r === 'tab') return 'tab';
+    if ((t === 'input' && el.type === 'checkbox') || r === 'checkbox' || r === 'switch') return 'checkbox';
+    if (t === 'td' || t === 'th' || ['gridcell', 'cell', 'columnheader', 'rowheader'].includes(r)) return 'cell';
+    return null;
+  };`;
+
 export function findElementScript(ref: string, kind?: ElementKind, match?: 'prefix'): string {
   const want = JSON.stringify(ref);
   return `(() => {
@@ -34,18 +51,7 @@ export function findElementScript(ref: string, kind?: ElementKind, match?: 'pref
    * **その種類のものだけ**を候補にする。名前が同じ見出しや窓を押さない。
    */
   const kind = ${JSON.stringify(kind ?? null)};
-  const kindOf = (el) => {
-    const r = (el.getAttribute('role') || '').toLowerCase();
-    const t = el.tagName.toLowerCase();
-    if (t === 'button' || r === 'button') return 'button';
-    if (t === 'input' && ['submit', 'button', 'reset'].includes(el.type)) return 'button';
-    if ((t === 'a' && el.hasAttribute('href')) || r === 'link') return 'link';
-    if (r === 'menuitem' || r === 'menuitemcheckbox' || r === 'menuitemradio') return 'menuitem';
-    if (r === 'tab') return 'tab';
-    if ((t === 'input' && el.type === 'checkbox') || r === 'checkbox' || r === 'switch') return 'checkbox';
-    if (t === 'td' || t === 'th' || ['gridcell', 'cell', 'columnheader', 'rowheader'].includes(r)) return 'cell';
-    return null;
-  };
+  ${KIND_OF_JS}
   const seen = [];
   for (const el of document.querySelectorAll('*')) {
     if (kind !== null && kindOf(el) !== kind) continue;
@@ -451,6 +457,49 @@ export function textBoxesScript(text: string, unit: 'device' | 'css' = 'device')
   }
   return { boxes, viewport: window.innerWidth };
 })()`;
+}
+
+/**
+ * **その種類の要素の字を除いた、画面の文字**（2026-12-17・束 C「ボタンの字は除く」）。
+ *
+ * 見えている文字の節を上から順に集め、先祖に**その種類の要素**（`kindOf`・押すときと同じ見分け）が在るものは
+ * 飛ばす。`innerText` と同じく、`display: none` や大きさの無い所の字は入れない。
+ * 入力欄の値は `innerText` にも無いので、ここにも入れない。
+ */
+export function screenTextExceptScript(kind: ElementKind): string {
+  return `(() => {
+  const except = ${JSON.stringify(kind)};
+  ${KIND_OF_JS}
+  const inside = (el) => {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (kindOf(e) === except) return true;
+    return false;
+  };
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+  const lines = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const said = (node.nodeValue || '').trim();
+    if (said === '') continue;
+    const parent = node.parentElement;
+    if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(parent.tagName)) continue;
+    if (!visible(parent) || inside(parent)) continue;
+    lines.push(said);
+  }
+  return { text: lines.join('\\n') };
+})()`;
+}
+
+/** `screenTextExceptScript` の返りを読む。文字でなければ `undefined`（黙って空にしない）。 */
+export function parseScreenTextExcept(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const text = (value as { text?: unknown }).text;
+  return typeof text === 'string' ? text : undefined;
 }
 
 /** `textBoxesScript` の返りを読む。無ければ空。読めない形は `undefined`（黙って無しにしない）。 */

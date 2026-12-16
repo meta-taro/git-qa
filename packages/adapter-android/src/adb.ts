@@ -211,13 +211,14 @@ function isKind(node: string, ancestors: readonly string[], kind: ElementKind): 
   const cls = ATTR(node, 'class');
   switch (kind) {
     case 'button':
-      return /Button$/.test(cls) && !/RadioButton$/.test(cls);
+      // **ボタンの中の字も、ボタンの字**（2026-12-17）。`ImageButton` の中の TextView など。
+      return [cls, ...ancestors].some((c) => /Button$/.test(c) && !/RadioButton$/.test(c));
     case 'checkbox':
       return ATTR(node, 'checkable') === 'true';
     case 'tab':
-      return /Tab/.test(cls);
+      return [cls, ...ancestors].some((c) => /Tab/.test(c));
     case 'menuitem':
-      return /MenuItemView$/.test(cls);
+      return [cls, ...ancestors].some((c) => /MenuItemView$/.test(c));
     case 'cell':
       return ancestors.some((a) => LIST_CLASS.test(a));
     case 'link':
@@ -386,9 +387,11 @@ function unescapeXml(value: string): string {
  * 期待結果（「〜と表示される」）との突き合わせに使う。`text` と `content-desc` の両方を見る。
  * 読み上げ用の説明しか持たない要素（アイコンだけのボタン）があるので、片方では足りない。
  */
-export function screenText(xml: string): string {
+export function screenText(xml: string, except?: ElementKind): string {
   const found: string[] = [];
-  for (const node of xml.match(/<node\b[^>]*\/?>/g) ?? []) {
+  for (const { node, ancestors } of nodesWithAncestors(xml)) {
+    // **その種類の部品（と、その中の字）は数に入れない**（2026-12-17・束 C「ボタンの字は除く」）。
+    if (except !== undefined && isKind(node, ancestors, except)) continue;
     for (const name of ['text', 'content-desc']) {
       const value = unescapeXml(ATTR(node, name)).trim();
       if (value !== '') found.push(value);

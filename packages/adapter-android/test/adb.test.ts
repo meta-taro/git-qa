@@ -595,3 +595,47 @@ describe('findTextBounds', () => {
     expect(findTextBounds(SCREEN, '')).toEqual([]);
   });
 });
+
+/**
+ * **ボタンの字は除く**（2026-12-17・束 C）。期待結果 `「保存」が表示される（ボタンの字は除く）` は、
+ * 部品の木からその種類（と、その中の字）を飛ばした文字で見る。種類の見分けは押すときと同じ `isKind`。
+ */
+describe('screenText — 種類の字を除く', () => {
+  const XML = `<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node text="" class="android.widget.FrameLayout" content-desc="" bounds="[0,0][1080,2220]">
+    <node text="保存しました" class="android.widget.TextView" content-desc="" bounds="[0,0][200,100]" />
+    <node text="保存" class="android.widget.Button" content-desc="" bounds="[0,100][200,200]" clickable="true" />
+    <node text="" class="android.widget.Button" content-desc="閉じる" bounds="[0,200][200,300]" clickable="true">
+      <node text="閉じる" class="android.widget.TextView" content-desc="" bounds="[0,200][200,300]" />
+    </node>
+    <node text="" class="androidx.recyclerview.widget.RecyclerView" content-desc="" bounds="[0,400][1080,1000]">
+      <node text="山田 太郎" class="android.widget.TextView" content-desc="" bounds="[0,400][500,500]" />
+    </node>
+  </node>
+</hierarchy>`;
+
+  it('ボタンを除くと、ボタンの text・content-desc と、ボタンの中の字が消える', () => {
+    const lines = screenText(XML, 'button').split('\n');
+    expect(lines).toEqual(['保存しました', '山田 太郎']);
+  });
+
+  it('セルを除くと、一覧の中の字が消える', () => {
+    expect(screenText(XML, 'cell').split('\n')).toEqual([
+      '保存しました',
+      '保存',
+      '閉じる',
+      '閉じる',
+    ]);
+  });
+
+  it('種類を渡さなければ今までどおり全部', () => {
+    expect(screenText(XML).split('\n')).toEqual([
+      '保存しました',
+      '保存',
+      '閉じる',
+      '閉じる',
+      '山田 太郎',
+    ]);
+  });
+});

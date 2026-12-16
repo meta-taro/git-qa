@@ -135,6 +135,12 @@ export interface TargetSession {
    */
   textBoxes?(text: string): Promise<readonly Box[]>;
   /**
+   * **その種類の部品の字を除いた、画面の文字**（2026-12-17・束 C「ボタンの字は除く」）。
+   * 部品の木を読める相手だけ。木の中で、その種類の部品（と、その中の字）を飛ばして集める。
+   * 絵から読んだ文字には種類が無いので、ここには混ぜない。
+   */
+  textExcept?(kind: ElementKind): Promise<string>;
+  /**
    * **相手が走行中に入れ替わっていないかを測る指紋**（外部レビュー meta-taro/git-qa#3）。
    *
    * シートは同一性を持っているのに、**検証対象は持っていない。**

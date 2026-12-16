@@ -7,6 +7,7 @@ import {
   textBoxesIn,
   findInElements,
   ofKind,
+  withoutKind,
   missingElementMessage,
   axTreeArgs,
   parseElements,
@@ -398,5 +399,43 @@ describe('textBoxesIn — 文字の枠', () => {
   it('無ければ空', () => {
     expect(textBoxesIn(ELEMENTS, '電話', WINDOW, 2)).toEqual([]);
     expect(textBoxesIn(ELEMENTS, '', WINDOW, 2)).toEqual([]);
+  });
+});
+
+/**
+ * **ボタンの字は除く**（2026-12-17・束 C）。段 1 の一覧から、その種類の部品と**その中の部品**を除く。
+ * 中の部品を知るため、段 1 の行に 7 つ目の欄（先祖の role・`,` 区切り）が付く。
+ */
+describe('withoutKind — 種類の字を除く', () => {
+  const said = [
+    'AXStaticText\t保存しました\t0\t0\t100\t20\t',
+    'AXButton\t保存\t0\t100\t100\t40\t',
+    // Electron・ウェブの中身：ボタンの字は子の AXStaticText に在る
+    'AXStaticText\t閉じる\t0\t150\t60\t20\tAXButton,AXGroup',
+    'AXRadioButton\t一般\t0\t400\t100\t30\tAXTabGroup',
+    'AXStaticText\t山田 太郎\t0\t600\t300\t30\tAXCell,AXTable',
+  ].join('\n');
+  const elements = parseElements(said);
+
+  it('7 つ目の欄を先祖として読む（無ければ空）', () => {
+    expect(elements[0]?.ancestors).toEqual([]);
+    expect(elements[2]?.ancestors).toEqual(['AXButton', 'AXGroup']);
+  });
+
+  it('ボタンを除くと、ボタンそのものと、ボタンの中の字が消える', () => {
+    expect(withoutKind(elements, 'button').map((el) => el.name)).toEqual([
+      '保存しました',
+      '一般',
+      '山田 太郎',
+    ]);
+  });
+
+  it('タブ・セルも先祖で見る', () => {
+    expect(withoutKind(elements, 'tab').map((el) => el.name)).not.toContain('一般');
+    expect(withoutKind(elements, 'cell').map((el) => el.name)).not.toContain('山田 太郎');
+  });
+
+  it('段 1 を読む文は、先祖の role を 7 つ目の欄に出す', () => {
+    expect(axScript('Dictionary')).toContain('ancestors');
   });
 });

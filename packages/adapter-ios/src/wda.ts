@@ -71,6 +71,11 @@ export interface WdaClient {
    * 絵から読んだ文字には種類が無いので、種類を書いたときは部品の木から探す。
    */
   kindTexts(kind: ElementKind): Promise<string>;
+  /**
+   * **その種類の部品（と、その中の字）を除いた**文字を、`texts()` と同じ形で返す（2026-12-17・束 C
+   * 「ボタンの字は除く」）。絵から読んだ文字には種類が無いので、部品の木から。
+   */
+  textExcept(kind: ElementKind): Promise<string>;
   /** **キーボードが出ているか**（部品の木に見えている `Keyboard` が在るか・2026-12-15）。 */
   keyboardShown(): Promise<boolean>;
   /**
@@ -291,6 +296,11 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       return sourceToLines(said.value, await this.scale(), kind);
     },
 
+    async textExcept(kind) {
+      const said = (await call('GET', '/source?format=json')) as { value?: unknown };
+      return sourceToLines(said.value, await this.scale(), undefined, kind);
+    },
+
     async keyboardShown() {
       const said = (await call('GET', '/source?format=json')) as { value?: unknown };
       return hasKeyboard(said.value);
@@ -352,8 +362,14 @@ interface SourceNode {
  * - **アプリそのもの（画面全体）は入れない**（アプリ名が画面に出ていなくても「在る」になる）
  * - 同じ名前が親子で重なっても入れる。押す所はいちばん小さいもの（文字そのもの）が選ばれる
  * - `kind` を渡すと、**その種類の部品（と、その中の文字）だけ**（2026-12-15・`isKind`）
+ * - `except` を渡すと、**その種類の部品（と、その中の文字）を除く**（2026-12-17・「ボタンの字は除く」）
  */
-export function sourceToLines(root: unknown, scale: number, kind?: ElementKind): string {
+export function sourceToLines(
+  root: unknown,
+  scale: number,
+  kind?: ElementKind,
+  except?: ElementKind,
+): string {
   const by = scale > 0 ? scale : 1;
   const out: string[] = [];
   // **棒（タブバー等）の中の部品は、棒に隠れているのではなく棒そのもの**（2026-11-12・iPhone 17 の席）。
@@ -367,7 +383,8 @@ export function sourceToLines(root: unknown, scale: number, kind?: ElementKind):
       rect !== undefined &&
       rect.width > 0 &&
       rect.height > 0 &&
-      (kind === undefined || isKind(node, ancestors, kind));
+      (kind === undefined || isKind(node, ancestors, kind)) &&
+      (except === undefined || !isKind(node, ancestors, except));
     if (placed) {
       const label = typeof node.label === 'string' ? node.label.trim() : '';
       // **欄に打たれた文字は名前ではなく値に在る**（2026-10-20・実機の iPhone 17）。

@@ -12,10 +12,11 @@ import {
   pickByPrefix,
 } from '@git-qa/core';
 import type {
-  ActReport,
   Action,
+  ActReport,
   AdapterCapabilities,
   Box,
+  ElementKind,
   FieldBoxes,
   LiveView,
   Observation,
@@ -860,6 +861,12 @@ function createIosSession(deps: SessionDeps): TargetSession {
           async textBoxes(text: string): Promise<readonly Box[]> {
             ensureOpen();
             return wda.textRects(text);
+          },
+
+          /** **その種類の字を除いた画面の文字**（束 C「ボタンの字は除く」）。部品の木から（絵には種類が無い）。 */
+          async textExcept(kind: ElementKind): Promise<string> {
+            ensureOpen();
+            return wda.textExcept(kind);
           },
 
           /**

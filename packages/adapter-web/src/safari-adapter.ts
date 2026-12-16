@@ -6,6 +6,7 @@ import type {
   Action,
   AdapterCapabilities,
   Box,
+  ElementKind,
   FieldBoxes,
   LiveView,
   Observation,
@@ -22,6 +23,8 @@ import {
   fieldBoxesScript,
   textBoxesInImage,
   textBoxesScript,
+  screenTextExceptScript,
+  parseScreenTextExcept,
   findElementScript,
   foundAmbiguous,
   parseFieldBoxes,
@@ -411,6 +414,15 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
         throw new AdapterError(KIND, `文字の枠を読めなかった: ${JSON.stringify(text)}`);
       }
       return boxes;
+    },
+
+    /** **その種類の字を除いた画面の文字**（束 C「ボタンの字は除く」）。Chrome と同じ文で。 */
+    async textExcept(kind: ElementKind): Promise<string> {
+      ensureOpen();
+      const said = parseScreenTextExcept(await evaluate(screenTextExceptScript(kind)));
+      if (said === undefined)
+        throw new AdapterError(KIND, '種類の字を除いた画面の文字を読めなかった');
+      return said;
     },
 
     async screenshot(): Promise<Screenshot> {

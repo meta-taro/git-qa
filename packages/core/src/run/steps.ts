@@ -591,6 +591,11 @@ export interface ExpectationContains {
    * `html` はブラウザが持つ DOM を文字にしたもの —— 画面に出ない head の中身を見るため。ウェブだけ。
    */
   readonly source?: 'html';
+  /**
+   * **この種類の部品の字は数に入れない**（2026-12-17・束 C）。`（ボタンの字は除く）`。
+   * 相手が部品の木からその種類を除いた文字（`textExcept`）を言えるときだけ見られる。
+   */
+  readonly except?: ElementKind;
 }
 
 /**
@@ -603,6 +608,7 @@ export interface ExpectationAbsent {
   readonly kind: 'absent';
   readonly text: string;
   readonly source?: 'html';
+  readonly except?: ElementKind;
 }
 
 /**
@@ -615,6 +621,7 @@ export interface ExpectationAbsent {
 export interface ExpectationMore {
   readonly kind: 'more';
   readonly text: string;
+  readonly except?: ElementKind;
 }
 
 /** 数の比べ方。 */
@@ -853,6 +860,58 @@ function htmlReading(before: string, after: string): 'contains' | 'absent' | und
  * **曖昧なら人へ渡す。**
  */
 export function planExpectation(expectedText: string): ExpectationCheck {
+  const except = exceptReading(expectedText);
+  if (except === undefined) return planExpectationBody(expectedText);
+  if (except.kind === undefined) {
+    return {
+      kind: 'hold',
+      reason:
+        `「${except.word}」の字は除けない。除けるのは ${Object.keys(KIND_WORDS).join('・')} ` +
+        `（例 「保存」が表示される（ボタンの字は除く））: ${expectedText.trim()}`,
+    };
+  }
+  const planned = planExpectationBody(except.rest);
+  if (planned.kind === 'hold') return planned;
+  // **除けるのは、在る・無い・新しく出る だけ。**数の比べ・欄の中・HTML には種類の字の区別が無い。
+  if (
+    planned.kind === 'number' ||
+    planned.kind === 'within' ||
+    ('source' in planned && planned.source === 'html')
+  ) {
+    return {
+      kind: 'hold',
+      reason:
+        `「${except.word}の字は除く」が付けられるのは、在る・無い・新しく出る の言い方だけ: ` +
+        expectedText.trim(),
+    };
+  }
+  return { ...planned, except: except.kind };
+}
+
+/** 種類の、シートでの呼び名（`KIND_WORDS` の逆引き）。注記に書くのに使う。 */
+export function kindWord(kind: ElementKind): string {
+  return Object.entries(KIND_WORDS).find(([, k]) => k === kind)?.[0] ?? kind;
+}
+
+/**
+ * **末尾の「（ボタンの字は除く）」**（2026-12-17・束 C）。`（ボタンは除く）`・`(タブの文字を除く)` も同じ。
+ * 種類の語は押すときと同じ `KIND_WORDS`。知らない語なら `kind` を空にして返す（黙って文字探しにしない）。
+ */
+const EXCEPT_SUFFIX =
+  /[（(]\s*(?<word>[^（）()]+?)\s*(?:の(?:字|文字))?\s*(?:は|を)?\s*除く\s*[）)]\s*$/;
+
+function exceptReading(
+  expectedText: string,
+):
+  | { readonly rest: string; readonly word: string; readonly kind: ElementKind | undefined }
+  | undefined {
+  const hit = EXCEPT_SUFFIX.exec(expectedText);
+  if (hit?.groups === undefined || hit.index === undefined) return undefined;
+  const word = (hit.groups['word'] ?? '').trim();
+  return { rest: expectedText.slice(0, hit.index), word, kind: KIND_WORDS[word] };
+}
+
+function planExpectationBody(expectedText: string): ExpectationCheck {
   const matches = [...expectedText.matchAll(QUOTED)].filter((m) => (m[1] ?? '') !== '');
 
   // **この欄の中に出る**（束 C）。鉤括弧 2 つのうち、この言い方だけは機械で見られる。

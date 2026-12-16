@@ -603,3 +603,50 @@ describe('findTextRects — 文字の枠', () => {
     expect(findTextRects(undefined, '必須', 3)).toEqual([]);
   });
 });
+
+/**
+ * **ボタンの字は除く**（2026-12-17・束 C）。部品の木から、その種類の部品（と、その中の字）を飛ばして並べる。
+ * 種類は押すときと同じ `isKind`（部品の型か先祖の型）。
+ */
+describe('sourceToLines — 種類の字を除く', () => {
+  const node = (
+    type: string,
+    label: string,
+    rect: { x: number; y: number; width: number; height: number },
+    children: unknown[] = [],
+  ) => ({ type, label, rect, isVisible: '1', children });
+  const tree = node('Application', 'app', { x: 0, y: 0, width: 402, height: 874 }, [
+    node('StaticText', '保存しました', { x: 0, y: 100, width: 402, height: 20 }),
+    node('Button', '', { x: 0, y: 700, width: 402, height: 53 }, [
+      node('StaticText', '保存', { x: 10, y: 710, width: 100, height: 20 }),
+    ]),
+    node('TabBar', '', { x: 0, y: 790, width: 402, height: 84 }, [
+      node('Button', '設定', { x: 300, y: 798, width: 80, height: 48 }),
+    ]),
+  ]);
+
+  it('ボタンを除くと、ボタンの中の字も消える（タブバーのボタンも）', () => {
+    const names = sourceToLines(tree, 1, undefined, 'button')
+      .split('\n')
+      .map((l) => l.split('\t')[0]);
+    expect(names).toEqual(['保存しました']);
+  });
+
+  it('タブを除くと、タブバーの中だけ消える', () => {
+    const names = sourceToLines(tree, 1, undefined, 'tab')
+      .split('\n')
+      .map((l) => l.split('\t')[0]);
+    expect(names).toEqual(['保存しました', '保存']);
+  });
+
+  it('口は /source を読んで、その種類を除いた文字を返す', async () => {
+    const { fetchImpl } = fakeWda(1);
+    const wda = createWdaClient('http://127.0.0.1:8100', (url, init) =>
+      new URL(url).pathname.endsWith('/source')
+        ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: tree }) })
+        : fetchImpl(url, init),
+    );
+    const text = await wda.textExcept('button');
+    expect(text.split('\n').map((l) => l.split('\t')[0])).toEqual(['保存しました']);
+  });
+});

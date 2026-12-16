@@ -35,6 +35,11 @@ export interface AxElement {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * **先祖の role（近い順）**（2026-12-17・束 C「ボタンの字は除く」）。一覧は平らなので、
+   * ボタンの中の字（Electron・ウェブの中身の `AXStaticText`）を知るにはこれが要る。古い行には無い。
+   */
+  readonly ancestors?: readonly string[];
 }
 
 /**
@@ -135,7 +140,8 @@ export function axScript(app: string, env: NodeJS.ProcessEnv = process.env): str
     '  var win = se.processes[want].windows[0];',
     '  var out = [];',
     '  var cut = false;',
-    '  function walk(el, depth) {',
+    // 7 つ目の欄に、先祖の role を近い順に `,` 区切りで出す（ボタンの中の字を知るため・2026-12-17）。
+    '  function walk(el, depth, ancestors) {',
     // **親ごとにまとめて取る。**1 つずつ聞くと、部品の数だけ往復する
     // （実物で 11.6 秒 → 7.1 秒・2026-09-14）。
     '    var kids;',
@@ -154,12 +160,12 @@ export function axScript(app: string, env: NodeJS.ProcessEnv = process.env): str
     '      var name = names[i] || descs[i] || vals[i];',
     '      var p = poss[i], s = sizes[i];',
     '      if (typeof name === "string" && name !== "" && p && s) {',
-    '        out.push([roles[i], name, p[0], p[1], s[0], s[1]].join("\\t"));',
+    '        out.push([roles[i], name, p[0], p[1], s[0], s[1], ancestors].join("\\t"));',
     '      }',
-    '      walk(kids[i], depth + 1);',
+    '      walk(kids[i], depth + 1, ancestors === "" ? String(roles[i]) : roles[i] + "," + ancestors);',
     '    }',
     '  }',
-    '  try { walk(win, 0); } catch (e) { /* 窓が閉じられた等。取れた分を返す */ }',
+    '  try { walk(win, 0, ""); } catch (e) { /* 窓が閉じられた等。取れた分を返す */ }',
     `  if (cut) out.push(${JSON.stringify(DEPTH_CUT)});`,
     '  out.join("\\n");',
     '}',
@@ -183,7 +189,17 @@ export function parseElements(stdout: string): AxElement[] {
     // **見えない部品は触らない。**大きさが無いものを押しても何も起きない。
     if (width <= 0 || height <= 0) continue;
 
-    found.push({ role, name: name.trim(), x, y, width, height });
+    // 7 つ目の欄（先祖の role）は新しい形にだけ在る。古い 6 欄の行はそのまま読む。
+    const chain = parts[6];
+    found.push({
+      role,
+      name: name.trim(),
+      x,
+      y,
+      width,
+      height,
+      ...(chain === undefined ? {} : { ancestors: chain.split(',').filter((r) => r !== '') }),
+    });
   }
   return found;
 }
@@ -238,6 +254,17 @@ const ROLES_OF: Readonly<Record<ElementKind, ReadonlySet<string>>> = {
 export function ofKind(elements: readonly AxElement[], kind: ElementKind): AxElement[] {
   const roles = ROLES_OF[kind];
   return elements.filter((el) => roles.has(el.role));
+}
+
+/**
+ * **その種類の部品と、その中の部品を除く**（2026-12-17・束 C「ボタンの字は除く」）。
+ * 部品そのものの role か、先祖の role がその種類なら除く（ボタンの字は子の `AXStaticText` に在ることがある）。
+ */
+export function withoutKind(elements: readonly AxElement[], kind: ElementKind): AxElement[] {
+  const roles = ROLES_OF[kind];
+  return elements.filter(
+    (el) => !roles.has(el.role) && !(el.ancestors ?? []).some((r) => roles.has(r)),
+  );
 }
 
 /** 値の入る部品（段 1 の role）。名札に当たったとき、このあとに続く最初のものも塗る。 */

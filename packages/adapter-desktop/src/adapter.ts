@@ -16,8 +16,9 @@ import type {
   ActReport,
   AdapterCapabilities,
   Box,
-  LiveView,
+  ElementKind,
   FieldBoxes,
+  LiveView,
   Observation,
   PointerRef,
   RecordingControl,
@@ -39,6 +40,7 @@ import {
   ofKind,
   parseElements,
   wasCutOff,
+  withoutKind,
 } from './ax.js';
 import {
   clickScript,
@@ -566,6 +568,16 @@ function createSession(deps: SessionDeps): TargetSession {
         ...textBoxesIn(seen.elements, text, seen.window, seen.scale),
         ...ocrBoxes(seen.ocr, text),
       ];
+    },
+
+    /**
+     * **その種類の字を除いた画面の文字**（束 C「ボタンの字は除く」）。**段 1（AX）だけ** ——
+     * 絵から読んだ文字（段 2）には種類が無く、ボタンの字が混じる。自分で絵を描くアプリでは空に近くなる。
+     */
+    async textExcept(kind: ElementKind): Promise<string> {
+      ensureOpen();
+      const seen = await look();
+      return [...new Set(withoutKind(seen.elements, kind).map((el) => el.name))].join('\n');
     },
 
     /**

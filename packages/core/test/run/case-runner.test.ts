@@ -1127,3 +1127,81 @@ describe('createSheetCaseRunner — この欄の中に出る', () => {
     expect(verdict.aiResult).toBe('BLOCKED');
   });
 });
+
+/**
+ * **ボタンの字は除く**（2026-12-17・束 C）。`「保存」が表示される（ボタンの字は除く）`。
+ * 相手が部品の種類を名乗り、その種類の字を除いた画面の文字（`textExcept`）を言えるときだけ見られる。
+ */
+describe('createSheetCaseRunner — ボタンの字は除く', () => {
+  /** ボタンの字を除いた文字を、押す前・押したあとの順に返す相手。 */
+  const withExcept = (session: TargetSession, texts: string[]): TargetSession => {
+    let asked = 0;
+    return {
+      target: session.target,
+      liveView: session.liveView,
+      recording: session.recording,
+      get isClosed() {
+        return session.isClosed;
+      },
+      act: (action) => session.act(action),
+      observe: () => session.observe(),
+      screenshot: () => session.screenshot(),
+      close: () => session.close(),
+      textExcept: () => Promise.resolve(texts[Math.min(asked++, texts.length - 1)] ?? ''),
+    };
+  };
+  const cells = {
+    [STEPS_COLUMN]: '1. 保存をタップする',
+    [EXPECTATION_COLUMN]: '「保存」が表示される（ボタンの字は除く）',
+  };
+
+  it('ボタンの字を除いた文字に出れば PASS（ボタンの「保存」は押す前から在ってよい）', async () => {
+    const { session } = await connect();
+    // 画面の文字そのもの（ボタン込み）には押す前から「保存」が在るが、除いた文字には無い。
+    const verdict = await runner(
+      '保存\n保存しました',
+      '保存',
+    )(context(withExcept(session, ['メモ', 'メモ\n保存しました']), cells, []));
+    expect(verdict.aiResult).toBe('PASS');
+    expect(verdict.note).toContain('ボタンの字を除いた');
+  });
+
+  it('ボタンの字にしか無ければ FAIL', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '保存',
+      '保存',
+    )(context(withExcept(session, ['メモ', 'メモ']), cells, []));
+    expect(verdict.aiResult).toBe('FAIL');
+    expect(verdict.note).toContain('現れなかった');
+  });
+
+  it('除いた文字にも押す前から在れば BLOCKED（何も確かめていない）', async () => {
+    const { session } = await connect();
+    const verdict = await runner(
+      '保存',
+      '保存',
+    )(context(withExcept(session, ['保存しました', '保存しました']), cells, []));
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('押す前から');
+  });
+
+  it('種類を名乗らない相手では BLOCKED（黙って画面の文字で代用しない）', async () => {
+    const { session } = await connect();
+    const verdict = await runner('保存しました')(context(session, cells, []));
+    expect(verdict.aiResult).toBe('BLOCKED');
+    expect(verdict.note).toContain('種類');
+  });
+
+  it('無いことも、除いた文字で見る', async () => {
+    const { session } = await connect();
+    const absent = {
+      [STEPS_COLUMN]: '1. 保存をタップする',
+      [EXPECTATION_COLUMN]: '「保存」が表示されない（ボタンの字は除く）',
+    };
+    const verdict = await runner('保存')(
+      context(withExcept(session, ['メモ', 'メモ']), absent, []),
+    );
+    expect(verdict.aiResult).toBe('PASS');
+  });
+});

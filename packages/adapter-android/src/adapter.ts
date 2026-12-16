@@ -9,6 +9,7 @@ import {
   pickByPrefix,
 } from '@git-qa/core';
 import type {
+  ElementKind,
   Action,
   AdapterCapabilities,
   CaseRecording,
@@ -821,6 +822,13 @@ function createSession(deps: SessionDeps): TargetSession {
     async textBoxes(text: string): Promise<readonly Box[]> {
       ensureOpen();
       return findTextBounds(await dumpHierarchy(), text);
+    },
+
+    /** **その種類の字を除いた画面の文字**（束 C「ボタンの字は除く」）。`readAndroidScreenText` と同じ集め方。 */
+    async textExcept(kind: ElementKind): Promise<string> {
+      ensureOpen();
+      await assertAwake();
+      return screenText(await dumpHierarchy(), kind);
     },
 
     async observe(): Promise<Observation> {

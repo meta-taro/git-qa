@@ -7,6 +7,8 @@ import {
   fieldBoxesScript,
   textBoxesScript,
   parseTextBoxes,
+  screenTextExceptScript,
+  parseScreenTextExcept,
   findElementScript,
   foundDisabledOnly,
   missingElementMessage,
@@ -372,5 +374,31 @@ describe('parseTextBoxes', () => {
   it('読めない形は undefined（黙って無しにしない）', () => {
     expect(parseTextBoxes('x')).toBeUndefined();
     expect(parseTextBoxes({ boxes: [{ x: 'a' }] })).toBeUndefined();
+  });
+});
+
+/**
+ * **ボタンの字は除く**（2026-12-17・束 C）。見えている文字の節のうち、その種類の要素（`kindOf`・押すときと同じ）の
+ * 中に在るものを飛ばして集める。
+ */
+describe('screenTextExceptScript / parseScreenTextExcept', () => {
+  it('種類を埋め込み、押すときと同じ見分け（kindOf）を使う', () => {
+    const script = screenTextExceptScript('button');
+    expect(script).toContain(JSON.stringify('button'));
+    expect(script).toContain('kindOf');
+    expect(script).toContain('createTreeWalker');
+  });
+
+  it('組み立てた文が、どの種類でも JavaScript として読める', () => {
+    for (const kind of ['button', 'link', 'menuitem', 'tab', 'checkbox', 'cell'] as const) {
+      expect(() => new Script(screenTextExceptScript(kind))).not.toThrow();
+    }
+  });
+
+  it('返りの文字を読む。文字でなければ undefined（黙って空にしない）', () => {
+    expect(parseScreenTextExcept({ text: '保存しました\n山田' })).toBe('保存しました\n山田');
+    expect(parseScreenTextExcept({ text: '' })).toBe('');
+    expect(parseScreenTextExcept('x')).toBeUndefined();
+    expect(parseScreenTextExcept({ text: 3 })).toBeUndefined();
   });
 });

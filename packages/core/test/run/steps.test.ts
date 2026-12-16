@@ -1199,3 +1199,54 @@ describe('judgeWithin — 文字の枠が欄の枠の中か', () => {
     expect(judgeWithin([text], [field]).result).toBe('PASS');
   });
 });
+
+/**
+ * **ボタンの字は除く**（2026-12-17・12 月の改善案の束 C）。`「保存」が表示される（ボタンの字は除く）`。
+ * 押す前から在るボタンの字と同じ語が、押したあとに本文へ出たことを、ボタンの字を数に入れずに見る。
+ * 種類の語は押すときと同じ（ボタン・リンク・メニュー・タブ・チェックボックス・セル）。
+ */
+describe('planExpectation — ボタンの字は除く', () => {
+  it('末尾の（ボタンの字は除く）で、在るかの期待にボタンを除く印が付く', () => {
+    expect(planExpectation('「保存」が表示される（ボタンの字は除く）')).toEqual({
+      kind: 'contains',
+      text: '保存',
+      except: 'button',
+    });
+    expect(planExpectation('「保存」と表示される (ボタンは除く)')).toMatchObject({
+      kind: 'contains',
+      except: 'button',
+    });
+    expect(planExpectation('「未読」が新しく出る（タブの文字を除く）')).toMatchObject({
+      kind: 'more',
+      text: '未読',
+      except: 'tab',
+    });
+  });
+
+  it('無いことの期待にも付く', () => {
+    expect(planExpectation('「削除」が表示されない（メニューの字は除く）')).toEqual({
+      kind: 'absent',
+      text: '削除',
+      except: 'menuitem',
+    });
+  });
+
+  it('除けない種類の語なら、黙って文字探しにせず人に回す', () => {
+    const planned = planExpectation('「保存」が表示される（見出しの字は除く）');
+    expect(planned.kind).toBe('hold');
+    expect(planned.kind === 'hold' && planned.reason).toContain('見出し');
+    expect(planned.kind === 'hold' && planned.reason).toContain('ボタン');
+  });
+
+  it('数の比べ・欄の中・HTML には付けられない（人に回す）', () => {
+    expect(planExpectation('「N 件」の N が 3 以上（ボタンの字は除く）').kind).toBe('hold');
+    expect(
+      planExpectation('「保存しました」が「メッセージ」の中に表示される（ボタンの字は除く）').kind,
+    ).toBe('hold');
+    expect(planExpectation('HTML に「保存」が含まれる（ボタンの字は除く）').kind).toBe('hold');
+  });
+
+  it('除く印が無ければ今までどおり', () => {
+    expect(planExpectation('「保存」が表示される')).toEqual({ kind: 'contains', text: '保存' });
+  });
+});

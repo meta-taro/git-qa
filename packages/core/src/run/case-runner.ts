@@ -1,4 +1,4 @@
-import type { TargetSession } from '../adapter/types.js';
+import type { ElementKind, TargetSession } from '../adapter/types.js';
 import type { TestSpecSheet } from '../tsv/types.js';
 import type { AiResult } from './types.js';
 import type { CaseContext, CaseVerdict } from './execute.js';
@@ -11,6 +11,7 @@ import {
   countOf,
   judgeExpectation,
   judgeWithin,
+  kindWord,
   planExpectation,
   planSteps,
   readNumber,
@@ -298,8 +299,14 @@ export function createSheetCaseRunner(
      * **文書に書いても、書いた本人が踏んだ。****機械で止める。**
      *
      * **読めなくても止めない** —— 読めないことを落第にしない（C20）。
+     *
+     * **「ボタンの字は除く」が付いていれば、押す前もその字を除いた文字で読む**（束 C）——
+     * 押す前の画面にボタンの「保存」が在るのは、この言い方では「押す前から在った」にならない。
      */
-    const before = await options.readScreenText(ctx.session).catch(() => undefined);
+    const expectation = planExpectation(expectedText.text);
+    const exceptKind = 'except' in expectation ? expectation.except : undefined;
+    const readExcept = exceptReader(ctx.session, exceptKind);
+    const before = await (readExcept ?? options.readScreenText)(ctx.session).catch(() => undefined);
 
     const failure = await actAll(ctx, actions, options, guard);
     if (failure !== undefined) {
@@ -314,7 +321,6 @@ export function createSheetCaseRunner(
      */
     options.onJudging?.();
 
-    const expectation = planExpectation(expectedText.text);
     if (expectation.kind === 'hold') {
       // 操作は済んでいる。**人がライブで見て判断できる所まで進めるのが AI の仕事。**
       return withDates({ aiResult: 'BLOCKED', note: expectation.reason });
@@ -353,11 +359,29 @@ export function createSheetCaseRunner(
     if (expectation.kind === 'within') {
       return withDates(await judgeWithinField(ctx, expectation, before, options, thisRow.waitMs));
     }
-    const read = readsHtml
-      ? (options.readPageSource as typeof options.readScreenText)
-      : options.readScreenText;
+    /**
+     * **種類の字を除いた文字を言えない相手では判断保留**（束 C）—— 黙って画面の文字で代用すると、
+     * ボタンの「保存」で通る。
+     */
+    if (exceptKind !== undefined && readExcept === undefined) {
+      return withDates({
+        aiResult: 'BLOCKED',
+        note:
+          `この相手は部品の種類を名乗らないので、「${kindWord(exceptKind)}の字は除く」は見られない` +
+          `（在るかだけなら「${expectation.text}」と表示される、と書く）`,
+      });
+    }
+    const read =
+      readExcept ??
+      (readsHtml && options.readPageSource !== undefined
+        ? options.readPageSource
+        : options.readScreenText);
     /** 書き出しの語。英字と仮名の間は空ける（「HTML に」）。 */
-    const where = readsHtml ? 'HTML ' : '画面の文字';
+    const where = readsHtml
+      ? 'HTML '
+      : exceptKind === undefined
+        ? '画面の文字'
+        : `${kindWord(exceptKind)}の字を除いた画面の文字`;
 
     /**
      * **出るまで少し読み直す**（外部レビュー meta-taro/git-qa#12）。
@@ -517,6 +541,20 @@ export function createSheetCaseRunner(
       note: `${waited}${where}に「${expectation.text}」が現れなかった`,
     });
   };
+}
+
+/**
+ * **その種類の字を除いた文字の読み方**（束 C「ボタンの字は除く」）。
+ * 除く種類が無ければ、相手が言えなければ `undefined`（呼ぶ側が画面の文字を使うか判断保留にする）。
+ */
+function exceptReader(
+  session: TargetSession,
+  kind: ElementKind | undefined,
+): ((session: TargetSession) => Promise<string>) | undefined {
+  if (kind === undefined) return undefined;
+  const textExcept = session.textExcept?.bind(session);
+  if (textExcept === undefined) return undefined;
+  return () => textExcept(kind);
 }
 
 /** `judgeWithinField` が返す、絵の画素の枠の言い方。 */

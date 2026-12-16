@@ -33,6 +33,7 @@ const fake = (opts: { back?: { x: number; y: number }; app?: string; screens: st
     dismissKeyboard: () => Promise.resolve(),
     fieldRects: () => Promise.resolve([]),
     textRects: () => Promise.resolve([]),
+    textExcept: () => Promise.resolve(''),
     longPress: () => Promise.resolve(),
     swipe: (from, to, ms) => {
       done.push(

@@ -5,6 +5,7 @@ import type {
   AdapterCapabilities,
   Box,
   BrowserProfileKind,
+  ElementKind,
   FieldBoxes,
   LiveView,
   Observation,
@@ -34,6 +35,8 @@ import {
   parseFieldBoxes,
   parseTextBoxes,
   textBoxesScript,
+  screenTextExceptScript,
+  parseScreenTextExcept,
   parseFoundPoint,
   parseViewport,
   viewportScript,
@@ -517,6 +520,21 @@ function createSession(deps: SessionDeps): TargetSession {
       if (said === undefined) {
         throw new AdapterError(KIND, `文字の枠を読めなかった: ${JSON.stringify(text)}`);
       }
+      return said;
+    },
+
+    /** **その種類の字を除いた画面の文字**（束 C「ボタンの字は除く」）。押すときと同じ見分けで除く。 */
+    async textExcept(kind: ElementKind): Promise<string> {
+      ensureOpen();
+      const result = await cdp.send('Runtime.evaluate', {
+        expression: screenTextExceptScript(kind),
+        returnByValue: true,
+      });
+      const said = parseScreenTextExcept(
+        (result['result'] as { value?: unknown } | undefined)?.value,
+      );
+      if (said === undefined)
+        throw new AdapterError(KIND, '種類の字を除いた画面の文字を読めなかった');
       return said;
     },
 
