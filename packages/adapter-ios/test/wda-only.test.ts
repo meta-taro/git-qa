@@ -26,6 +26,7 @@ const wda = (ready = true): WdaClient => ({
   keyboardShown: () => Promise.resolve(false),
   dismissKeyboard: () => Promise.resolve(),
   fieldRects: () => Promise.resolve([]),
+  textRects: () => Promise.resolve([]),
   longPress: () => Promise.resolve(),
   navigation: () => Promise.resolve({ width: 402, height: 874 }),
   activeApp: () => Promise.resolve('com.apple.Preferences'),
@@ -190,6 +191,25 @@ describe('createIosAdapter — ホーム画面のアプリ', () => {
     }).connect();
 
     expect(await session.homeApp?.()).toBe('com.apple.springboard');
+    await session.close();
+  });
+});
+
+/** **この欄の中に出る**（束 C）。文字の枠も口（部品の木）から。 */
+describe('createIosAdapter — 文字の枠', () => {
+  it('文字の枠を口から読む', async () => {
+    const client = wda();
+    client.textRects = (text) =>
+      Promise.resolve(text === '必須です' ? [{ x: 60, y: 600, width: 300, height: 60 }] : []);
+    const session = await createIosAdapter({
+      wdaUrl: 'http://192.0.2.10:8100',
+      wda: client,
+      build: { source: 'ios', label: 'test' },
+    }).connect();
+    expect(await session.textBoxes?.('必須です')).toEqual([
+      { x: 60, y: 600, width: 300, height: 60 },
+    ]);
+    expect(await session.textBoxes?.('電話')).toEqual([]);
     await session.close();
   });
 });

@@ -5,6 +5,8 @@ import { AdapterError, encodeFrame, manyByPrefixMessage } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
+  Box,
+  FieldBoxes,
   LiveView,
   Observation,
   PointerRef,
@@ -13,12 +15,13 @@ import type {
   TargetAdapter,
   TargetBuild,
   TargetSession,
-  FieldBoxes,
 } from '@git-qa/core';
 
 import {
   fieldBoxesInImage,
   fieldBoxesScript,
+  textBoxesInImage,
+  textBoxesScript,
   findElementScript,
   foundAmbiguous,
   parseFieldBoxes,
@@ -392,6 +395,20 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
       const boxes = fieldBoxesInImage(value, shot === undefined ? undefined : pngWidth(shot));
       if (boxes === undefined) {
         throw new AdapterError(KIND, `欄の枠を読めなかった: ${JSON.stringify(ref)}`);
+      }
+      return boxes;
+    },
+
+    /** **その文字の枠**（束 C「この欄の中に出る」）。欄の枠と同じく CSS の px を撮った絵の幅で画素に合わせる。 */
+    async textBoxes(text: string): Promise<readonly Box[]> {
+      ensureOpen();
+      const value = await evaluate(textBoxesScript(text, 'css'));
+      const said = textBoxesInImage(value, undefined);
+      if (said !== undefined && said.length === 0) return [];
+      const shot = await shoot();
+      const boxes = textBoxesInImage(value, shot === undefined ? undefined : pngWidth(shot));
+      if (boxes === undefined) {
+        throw new AdapterError(KIND, `文字の枠を読めなかった: ${JSON.stringify(text)}`);
       }
       return boxes;
     },

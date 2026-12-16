@@ -4,6 +4,7 @@ import {
   createWdaClient,
   findBack,
   findFieldRects,
+  findTextRects,
   hasKeyboard,
   pickByText,
   sourceToLines,
@@ -565,5 +566,40 @@ describe('createWdaClient — キーボード', () => {
     expect(hasKeyboard(tree('1'))).toBe(true);
     expect(hasKeyboard(tree('0'))).toBe(false);
     expect(hasKeyboard({ type: 'Application', children: [] })).toBe(false);
+  });
+});
+
+/** **この欄の中に出る**（2026-12-16・束 C）。その文字を含む部品（label・value・案内文）の枠を画素で返す。 */
+describe('findTextRects — 文字の枠', () => {
+  const TREE = {
+    type: 'Application',
+    rect: { x: 0, y: 0, width: 402, height: 874 },
+    children: [
+      { type: 'StaticText', label: '必須です', rect: { x: 20, y: 200, width: 100, height: 20 } },
+      {
+        type: 'TextField',
+        label: '',
+        value: '山田 太郎',
+        rect: { x: 20, y: 150, width: 362, height: 44 },
+      },
+      {
+        type: 'StaticText',
+        label: '必須です',
+        isVisible: '0',
+        rect: { x: 20, y: 900, width: 100, height: 20 },
+      },
+      { type: 'Button', label: '保存', rect: { x: 20, y: 320, width: 0, height: 44 } },
+    ],
+  };
+
+  it('label・value に含む部品の枠を、倍率を掛けた画素で返す（見えないもの・大きさの無いものは返さない）', () => {
+    expect(findTextRects(TREE, '必須', 3)).toEqual([{ x: 60, y: 600, width: 300, height: 60 }]);
+    expect(findTextRects(TREE, '太郎', 3)).toEqual([{ x: 60, y: 450, width: 1086, height: 132 }]);
+  });
+
+  it('無ければ空', () => {
+    expect(findTextRects(TREE, '電話', 3)).toEqual([]);
+    expect(findTextRects(TREE, '', 3)).toEqual([]);
+    expect(findTextRects(undefined, '必須', 3)).toEqual([]);
   });
 });

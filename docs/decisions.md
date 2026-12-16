@@ -4557,7 +4557,7 @@ iPhone（iOS 27・WebDriverAgent だけの形）で、`「回線の設定」を�
 1. 期待結果に `「X」が「欄」の中に表示される`（`の欄の中に出る` / `の枠の中に見える`）を書けるようにする。鉤括弧 2 つの言い方のうち、これだけを機械で見る（ほかの 2 つは今までどおり「決められない」）。打ち消しが付けば人へ回す。
 2. 相手に `textBoxes(文字)`（その文字を含む部品・行・値の枠）を足し、`fieldBoxes(欄)`（C125）と同じ**絵の画素**で返させる。判定は**文字の枠の中心が欄の枠（数画素ふくらませる）の中か**。
 3. どちらかの枠を言えない相手では判断保留（黙って文字の有無で代用しない）。押す前からその文字が在れば判断保留（C: 在るかだけの判定と同じ守り）。
-4. 文字の枠：Android は uiautomator の `text` / `content-desc` に含む node の bounds、mac は段 1（AX）の名前に含む部品と絵から読んだ行、Chrome 系は文字の節（`Range`）と値に含む入力欄。iPhone・Firefox・Safari・Windows は別の日。
+4. 文字の枠：Android は uiautomator の `text` / `content-desc` に含む node の bounds、iPhone は部品の木の label・value・案内文に含む部品（倍率を掛けた画素）、mac は段 1（AX）の名前に含む部品と絵から読んだ行、ウェブは文字の節（`Range`）と値に含む入力欄（Chrome 系は devicePixelRatio 倍、Firefox・Safari は CSS の px を撮った絵の幅で合わせる・C125 と同じ）。Windows のデスクトップは枠を読める段が無いので別の日。
 
 ## 根拠
 

@@ -491,6 +491,29 @@ export function pngWidth(bytes: Uint8Array): number | undefined {
  * 枠を `fieldBoxesScript(ref, 'css')` で CSS の px のまま取り、**絵の幅 ÷ 見える幅**を掛ける。
  * 絵の幅か見える幅が読めなければ `undefined`（「無い」ではなく「読めない」。無いと言うと伏せずに残る）。
  */
+/**
+ * **CSS の px で返った文字の枠を、撮った絵の画素に合わせる**（束 C・Firefox・Safari）。
+ * `fieldBoxesInImage` と同じ換算。無ければ空。見える幅か絵の幅が読めなければ `undefined`。
+ */
+export function textBoxesInImage(
+  value: unknown,
+  imageWidth: number | undefined,
+): Box[] | undefined {
+  const boxes = parseTextBoxes(value);
+  if (boxes === undefined) return undefined;
+  if (boxes.length === 0) return [];
+  const viewport = (value as { viewport?: unknown }).viewport;
+  if (typeof viewport !== 'number' || !Number.isFinite(viewport) || viewport <= 0) return undefined;
+  if (imageWidth === undefined || !Number.isFinite(imageWidth) || imageWidth <= 0) return undefined;
+  const by = imageWidth / viewport;
+  return boxes.map((b) => ({
+    x: Math.round(b.x * by),
+    y: Math.round(b.y * by),
+    width: Math.round(b.width * by),
+    height: Math.round(b.height * by),
+  }));
+}
+
 export function fieldBoxesInImage(
   value: unknown,
   imageWidth: number | undefined,

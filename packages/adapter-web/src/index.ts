@@ -34,6 +34,7 @@ export {
   parseFieldBoxes,
   parseTextBoxes,
   textBoxesScript,
+  textBoxesInImage,
   parseFoundPoint,
   parseViewport,
   viewportScript,

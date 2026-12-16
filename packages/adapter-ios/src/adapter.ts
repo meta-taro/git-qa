@@ -12,9 +12,10 @@ import {
   pickByPrefix,
 } from '@git-qa/core';
 import type {
-  Action,
   ActReport,
+  Action,
   AdapterCapabilities,
+  Box,
   FieldBoxes,
   LiveView,
   Observation,
@@ -853,6 +854,12 @@ function createIosSession(deps: SessionDeps): TargetSession {
             ensureOpen();
             const boxes = await wda.fieldRects(ref);
             return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
+          },
+
+          /** **その文字の枠**（束 C「この欄の中に出る」）。`fieldBoxes` と同じ画素（部品の木 × 倍率）。 */
+          async textBoxes(text: string): Promise<readonly Box[]> {
+            ensureOpen();
+            return wda.textRects(text);
           },
 
           /**

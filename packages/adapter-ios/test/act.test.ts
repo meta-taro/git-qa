@@ -35,6 +35,7 @@ const fake = (scale = 3) => {
     keyboardShown: () => Promise.resolve(false),
     dismissKeyboard: () => Promise.resolve(),
     fieldRects: () => Promise.resolve([]),
+    textRects: () => Promise.resolve([]),
     longPress: (at, ms) => {
       done.push(`longPress ${String(at.x)},${String(at.y)} ${String(ms)}ms`);
       return Promise.resolve();

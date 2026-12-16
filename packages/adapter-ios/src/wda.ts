@@ -62,6 +62,11 @@ export interface WdaClient {
    */
   fieldRects(ref: string): Promise<Box[]>;
   /**
+   * **その文字が、絵のどこに在るか**（2026-12-16・束 C「この欄の中に出る」）。部品の木の
+   * label・value・案内文にその文字を含む部品の枠を、倍率を掛けて画素で返す（`findTextRects`）。無ければ空。
+   */
+  textRects(text: string): Promise<Box[]>;
+  /**
    * **その種類の部品だけ**を、`texts()` と同じ形で返す（2026-12-15・`「開く」ボタンをタップする`）。
    * 絵から読んだ文字には種類が無いので、種類を書いたときは部品の木から探す。
    */
@@ -276,6 +281,11 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       return findFieldRects(said.value, ref, await this.scale());
     },
 
+    async textRects(text) {
+      const said = (await call('GET', '/source?format=json')) as { value?: unknown };
+      return findTextRects(said.value, text, await this.scale());
+    },
+
     async kindTexts(kind) {
       const said = (await call('GET', '/source?format=json')) as { value?: unknown };
       return sourceToLines(said.value, await this.scale(), kind);
@@ -458,6 +468,47 @@ function isKind(node: SourceNode, ancestors: readonly string[], kind: ElementKin
  * 木はポイントなので、倍率を掛けて**画素**にする（WDA の `/screenshot` の絵と合う）。
  * 無ければ空（画面にその名前が無い＝秘密は写っていない）。
  */
+/**
+ * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。
+ * 見えている部品のうち label・value・案内文（placeholderValue）にその文字を含むものを、
+ * `findFieldRects` と同じく倍率を掛けた画素で返す。大きさの無いものは返さない。
+ */
+export function findTextRects(root: unknown, text: string, scale: number): Box[] {
+  if (text === '' || typeof root !== 'object' || root === null) return [];
+  const by = scale > 0 ? scale : 1;
+  const found: Box[] = [];
+  const has = (value: unknown): boolean => typeof value === 'string' && value.includes(text);
+  const walk = (node: SourceNode): void => {
+    const { rect } = node;
+    if (
+      isShown(node) &&
+      node.type !== 'Application' &&
+      rect !== undefined &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      (has(node.label) || has(node.value) || has(node.placeholderValue))
+    ) {
+      const x = Math.round(rect.x * by);
+      const y = Math.round(rect.y * by);
+      const box = {
+        x,
+        y,
+        width: Math.round((rect.x + rect.width) * by) - x,
+        height: Math.round((rect.y + rect.height) * by) - y,
+      };
+      if (
+        !found.some(
+          (b) => b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height,
+        )
+      )
+        found.push(box);
+    }
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(root);
+  return found;
+}
+
 export function findFieldRects(root: unknown, ref: string, scale: number): Box[] {
   if (ref === '' || typeof root !== 'object' || root === null) return [];
   const by = scale > 0 ? scale : 1;
