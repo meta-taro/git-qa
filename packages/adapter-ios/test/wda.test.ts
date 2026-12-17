@@ -211,6 +211,20 @@ describe('createWdaClient — 起動とホーム', () => {
     });
   });
 
+  it('起動の前にいったん止める（前に開いていた画面から始めない）', async () => {
+    const { sent, fetchImpl } = fakeWda();
+    const wda = createWdaClient('http://127.0.0.1:8100', fetchImpl);
+
+    await wda.launch('com.apple.Preferences');
+
+    const apps = sent.filter((one) => one.path.startsWith('/session/S1/wda/apps/'));
+    expect(apps.map((one) => one.path)).toEqual([
+      '/session/S1/wda/apps/terminate',
+      '/session/S1/wda/apps/launch',
+    ]);
+    expect(apps[0]?.body).toEqual({ bundleId: 'com.apple.Preferences' });
+  });
+
   it('ホーム画面へ戻る', async () => {
     const { sent, fetchImpl } = fakeWda();
     const wda = createWdaClient('http://127.0.0.1:8100', fetchImpl);

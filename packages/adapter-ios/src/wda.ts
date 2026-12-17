@@ -262,7 +262,13 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
       };
     },
 
+    /**
+     * **いったん止めてから起動する。**`launch` だけだと、前の回で開いたままの画面から再開し、
+     * 「起動すると〇〇が表示される」が「押す前から在った」で止まる（iPad のシミュレータで実測）。
+     * Android 側（`am force-stop` → `am start`）と同じ理由・同じ形。止める相手が居なくても WDA は怒らない。
+     */
     async launch(bundleId) {
+      await inSession('POST', '/wda/apps/terminate', { bundleId });
       await inSession('POST', '/wda/apps/launch', { bundleId });
     },
 

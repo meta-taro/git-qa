@@ -163,6 +163,35 @@ pnpm run:sheet:ios <検証シート.tsv>
 
 ---
 
+## シミュレータで押す（端末なし・Mac だけ）
+
+iPhone / iPad の実機が無くても、**Xcode の iOS シミュレータで同じ道が通ります**（2026-12-17 に確かめた）。
+署名も開発者アカウントも要りません（シミュレータ向けは署名なしで建ちます）。
+
+```bash
+# 1. 使えるシミュレータの id を見る（名前ではなく id で指す。下の「踏んだ穴 6」）
+xcrun simctl list devices available
+
+# 2. WDA を建てて、シミュレータで起こす（終わるまで前面を占めるので、別の窓で）
+cd <WebDriverAgent を置いた所>
+xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
+  -destination 'platform=iOS Simulator,id=<シミュレータの id>' \
+  -derivedDataPath <建てたものの置き場> CODE_SIGNING_ALLOWED=NO test
+# 出力に ServerURLHere->http://127.0.0.1:8100<-ServerURLHere が出れば起きています（初回は数分）
+
+# 3. 口が答えるか
+curl -s http://127.0.0.1:8100/status
+
+# 4. git-qa に渡す（シミュレータは USB に居ないので、口だけの形で）
+cd <git-qa を置いた所> && GIT_QA_IOS_WDA=http://127.0.0.1:8100 GIT_QA_IOS_ONLY_WDA=1 pnpm run:sheet:ios <検証シート.tsv> --no-ui
+```
+
+- 終わったら `xcodebuild` を Ctrl-C で止め、`xcrun simctl shutdown <シミュレータの id>` でシミュレータを閉じます
+- **確かめたこと**（macOS・Xcode 27・iPad (A16) の iPadOS 27.0 シミュレータ）：設定アプリを識別子で起動し、「情報」を押して「機種名」が出たことを無人で判定した（AUTO_PASS）
+- iPad の設定アプリは左右 2 枚組で、「情報」の行は起動した時点で見えています。**押して初めて出る字**（「機種名」など）を期待結果にしないと、「押す前から在った」で判断保留になります
+
+---
+
 ## 踏んだ穴
 
 | | 出たもの | 抜け方 |
@@ -172,6 +201,8 @@ pnpm run:sheet:ios <検証シート.tsv>
 | 3 | `errSecInternalComponent`（CodeSign failed） | 裏で走らせた `xcodebuild` は、キーチェーンの許可を聞けずに落ちる。**初回は自分の端末で打ち**、出た許可で「常に許可」を押す |
 | 5 | 期待結果の文字が「現れなかった」で `FAIL` | 前のケースで画面をなぞったままだと、その文字が画面の外にある。**期待結果には、その時に見えている文字を選ぶ** |
 | 4 | `needs to be prepared for development`・`ddiServicesAvailable: false` | **Xcode が端末の iOS に対応していない。**Xcode（必要なら macOS も）を、端末の iOS に対応した版にする。対応していない Mac では、その iOS の端末は使えません |
+| 6 | シミュレータ向けの `xcodebuild` が `Unable to find a device matching the provided destination specifier`（`name=iPhone 15 Pro` などで指した） | 名前では当たらない機械がある（iPhone の runtime が入っていても、建てられる行き先に出ない）。`xcrun simctl list devices available` の **id** で指す |
+| 7 | 同じシートを続けて流すと、1 件目の `アプリを起動する` → `「〇〇」が表示される` が「押す前から在った」で判断保留 | 前の回のアプリが前面に残っていて、起動の前の画面にその字が在る。起動は止めてから開き直すが、**押す前の画面**は前の回のまま。1 件目の前に `Home キーを押す` の手順を入れるか、流す前にアプリを閉じる |
 
 ---
 
@@ -188,6 +219,7 @@ pnpm run:sheet:ios <検証シート.tsv>
 - **キー**：`Enter キーを押す`（改行として打つ）・`Home キーを押す`（ホーム画面へ戻る）・`Back キーを押す`（1 つ前の画面へ戻る）。iOS には物のキーが無いので、送れるのはこの 3 つだけです
   - **Back は、画面左上の「<」を押し、無ければ左端から右へなぞります**（2026-10-15）。どちらでも画面が変わらなければ、戻れたことにせず止まります。
     **ホーム画面では止まります**（左端からなぞるとウィジェットの画面が開き、戻れたように見えてしまうため）
-- **アプリは、前に開いていたページから開きます。**期待結果には、開いたページで見える文字を選んでください。
-  一覧から始めたいときは、起動の後に `Back キーを押す` を入れて戻します
+- **アプリは、いったん止めてから起動します**（2026-12-17・Android の `force-stop` → 起動と同じ）。前の回で開いたままのページからは始まりません。
+  それより前（止めずに開いていた頃）に書いたシートで、起動の後に `Back キーを押す` を入れて一覧へ戻していたものは、その行が「戻れない」で止まるので外してください
+- **シミュレータでも同じ道が通ります**（上の「シミュレータで押す」）
 - **まだ無いもの**：長押し
