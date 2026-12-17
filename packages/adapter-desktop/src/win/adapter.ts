@@ -314,7 +314,8 @@ function createSession(deps: SessionDeps): TargetSession {
 
     async observe(): Promise<Observation> {
       ensureOpen();
-      const lines = await readText();
+      // **画面に出ていない名前（HelpText）は判定に混ぜない**（2026-12-17）。押す先を探すときだけ使う。
+      const lines = (await readText()).filter((line) => line.hidden !== true);
       return {
         kind: KIND,
         capturedAt: now().toISOString(),

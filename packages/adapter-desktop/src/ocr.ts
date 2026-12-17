@@ -29,6 +29,12 @@ export interface OcrLine {
    * 絵から読んだ文字には無い。
    */
   readonly role?: string;
+  /**
+   * **画面に出ていない名前**（Windows の UI Automation の HelpText・2026-12-17・12 月の改善案）。
+   * 絵だけのボタンはツールチップの文にしか名前が無い。押す先を探すのには使うが、
+   * **期待結果の判定（画面の文字）には混ぜない**（見えない字で「表示される」が通ってはいけない）。
+   */
+  readonly hidden?: true;
 }
 
 /** `文字<TAB>x<TAB>y` を 1 行ずつ読む。**半端な行は捨てる。** */
@@ -53,7 +59,16 @@ export function parseOcr(stdout: string): OcrLine[] {
 
     // **種類は Windows の道具だけが返す**（6 列目・#42）。無くても捨てない。
     const role = (parts[5] ?? '').trim();
-    found.push({ text, x, y, ...size, ...(role === '' ? {} : { role }) });
+    // **7 列目 `help` は画面に出ていない名前**（Windows の HelpText）。
+    const hidden = (parts[6] ?? '').trim() === 'help';
+    found.push({
+      text,
+      x,
+      y,
+      ...size,
+      ...(role === '' ? {} : { role }),
+      ...(hidden ? { hidden: true as const } : {}),
+    });
   }
   return found;
 }

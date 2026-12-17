@@ -23,6 +23,20 @@ describe('parseOcr', () => {
     ]);
   });
 
+  /** **画面に出ていない名前**（Windows の UI Automation の HelpText・2026-12-17）。7 列目が `help`。 */
+  it('7 列目が help の行は、画面に出ていない名前として印を付ける', () => {
+    const [line] = parseOcr('保存\t100\t50\t40\t20\tButton\thelp\n');
+    expect(line).toEqual({
+      text: '保存',
+      x: 100,
+      y: 50,
+      width: 40,
+      height: 20,
+      role: 'Button',
+      hidden: true,
+    });
+  });
+
   it('半端な行は捨てる（欠けた値で触らない）', () => {
     expect(parseOcr('保存\t120')).toEqual([]);
     expect(parseOcr('')).toEqual([]);

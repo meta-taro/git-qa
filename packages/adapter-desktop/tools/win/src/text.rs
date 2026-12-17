@@ -100,13 +100,36 @@ unsafe fn walk(
         // **入力欄の中身も読む**（2026-09-14・メモ帳では 1 行も読めなかった）。
         // 名前は欄の見出し（「検索」）で、**中身は人が入れた値。**
         // 「入力した値が正しく表示される」を確かめる手順は、こちらが要る。
-        if let Some(value) = value_of(&element) {
-            if !value.trim().is_empty() && value != name {
-                out.push_str(&line(&value, rect, role));
+        let value = value_of(&element);
+        if let Some(value) = &value {
+            if !value.trim().is_empty() && *value != name {
+                out.push_str(&line(value, rect, role));
             }
+        }
+
+        // **HelpText（ツールチップの文）も、押す先の名前の候補に**（2026-12-17・12 月の改善案）。
+        // 絵だけのボタンは Name が空で、ここにしか名前が無い。**画面に出ていない文字**なので
+        // 7 列目に `help` を付け、読む側は押す先を探すときだけ使う（判定の文字には混ぜない）。
+        let help = element.CurrentHelpText().unwrap_or_default().to_string();
+        if worth_as_help(&help, &name, value.as_deref()) {
+            out.push_str(&help_line(&help, rect, role));
         }
     }
     Ok(out)
+}
+
+/// HelpText を名前の候補として出す値か。**空・名前と同じ・値と同じ**なら出さない（二重に並べない）。
+fn worth_as_help(help: &str, name: &str, value: Option<&str>) -> bool {
+    let help = help.trim();
+    !help.is_empty() && help != name.trim() && value.map(str::trim) != Some(help)
+}
+
+/// HelpText の 1 行。普通の行の後ろに **7 列目 `help`** を足す（読む側が見分ける印）。
+fn help_line(text: &str, rect: windows::Win32::Foundation::RECT, role: &str) -> String {
+    let mut one = line(text, rect, role);
+    one.pop(); // 改行
+    one.push_str("\thelp\n");
+    one
 }
 
 /// **いま焦点のある欄**の `種類 \t 名前 \t 値`（#42）。読めなければ空。
@@ -273,6 +296,23 @@ fn role_name(id: i32) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// HelpText は**名前にも値にも無いときだけ**候補にする。
+    #[test]
+    fn help_text_is_listed_only_when_it_adds_a_name() {
+        assert!(worth_as_help("保存", "", None));
+        assert!(worth_as_help(" 保存 ", "ツールバー", Some("x")));
+        assert!(!worth_as_help("", "", None));
+        assert!(!worth_as_help("保存", "保存", None));
+        assert!(!worth_as_help("保存", "欄", Some("保存")));
+    }
+
+    /// 7 列目に `help` が付く。**6 列目までは普通の行と同じ**（読む側を分けない）。
+    #[test]
+    fn help_line_adds_a_seventh_column() {
+        let rect = windows::Win32::Foundation::RECT { left: 80, top: 40, right: 120, bottom: 60 };
+        assert_eq!(help_line("保存", rect, "Button"), "保存\t100\t50\t40\t20\tButton\thelp\n");
+    }
 
     /// 番号の並びは `UIAutomationClient.h` のとおり。**ずれると、ボタンを窓と名乗る。**
     #[test]
