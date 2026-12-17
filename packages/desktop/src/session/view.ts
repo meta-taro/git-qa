@@ -302,7 +302,13 @@ function renderVerdict(root: HTMLElement, state: SessionState, cursor: number | 
     shots.textContent = t('verdict.shots', { count: String(awaiting.shots) });
     target.append(shots);
   }
-  if (revising) {
+  if (revising && awaiting.aiResult === undefined) {
+    // **まだ走っていないケース。**「済んでいる」とは言えないし、置く材料も無い（置く口も断る）。
+    const hint = doc.createElement('p');
+    hint.className = 'verdict-not-yet';
+    hint.textContent = t('verdict.notYet');
+    target.append(hint);
+  } else if (revising) {
     // **置いても次へ進まない**ことを、押す前に言う。
     const hint = doc.createElement('p');
     hint.className = 'verdict-revise';

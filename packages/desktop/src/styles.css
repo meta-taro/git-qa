@@ -960,7 +960,8 @@ body {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.verdict-revise {
+.verdict-revise,
+.verdict-not-yet {
   margin: 0;
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;

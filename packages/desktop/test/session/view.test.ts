@@ -215,6 +215,15 @@ describe('見ているケース（カーソル）を出す（Issue 013）', () =
     expect(column('verdict').querySelector('.verdict-revise')).not.toBeNull();
   });
 
+  it('まだ走っていないケースを見ているときは「置き直し」ではなく「まだ走っていない」と出る', () => {
+    renderSession(root, ran, { cursor: 4 });
+
+    const verdict = column('verdict');
+    // 4 件目は aiResult が無い（走っていない）。「このケースは済んでいる」は嘘になる。
+    expect(verdict.querySelector('.verdict-revise')).toBeNull();
+    expect(verdict.querySelector('.verdict-not-yet')?.textContent).toContain('まだ走っていない');
+  });
+
   it('打鍵待ちのケースを見ているときは、置き直しの帯を出さない', () => {
     renderSession(root, ran, { cursor: 3 });
 

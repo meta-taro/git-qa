@@ -49,6 +49,8 @@ const ja = {
 
   'verdict.aiSaid': 'AI の判定',
   'verdict.revise': '置き直し（このケースは済んでいる。置いても次へは進まない）',
+  'verdict.notYet':
+    'このケースはまだ走っていない。AI が操作したら置ける（先回りして置くことはできない）',
   'key.prev': '前のケースを見る',
   'key.next': '次のケースを見る',
   'key.move.note': '見る場所が動く。走ったケースなら、戻って置き直せる',
@@ -254,6 +256,8 @@ const en: Record<keyof typeof ja, string> = {
 
   'verdict.aiSaid': 'AI verdict',
   'verdict.revise': 'Re-placing a verdict (this case is done; it will not move on)',
+  'verdict.notYet':
+    'This case has not run yet. You can place a verdict once the AI has operated it (not before)',
   'key.prev': 'Look at the previous case',
   'key.next': 'Look at the next case',
   'key.move.note': 'Moves what you are looking at; you can re-place on cases that ran',
