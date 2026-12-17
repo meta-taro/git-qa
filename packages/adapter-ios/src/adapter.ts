@@ -9,7 +9,9 @@ import {
   manyByPrefixMessage,
   noneByKindMessage,
   noneByPrefixMessage,
+  outsideBoxMessage,
   pickByPrefix,
+  pointWithin,
 } from '@git-qa/core';
 import type {
   Action,
@@ -206,6 +208,8 @@ export interface IosActDeps {
 }
 
 /** 押した所を証跡の手順に添える形（ポイント）。 */
+/** ドラッグ（押したまま動かす）にかける時間。Android の `DRAG_MS` と同じ。 */
+const DRAG_MS = 1200;
 const at = (pt: { x: number; y: number }): string =>
   `（${String(Math.round(pt.x))}, ${String(Math.round(pt.y))}）`;
 
@@ -339,7 +343,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       const text = kind === undefined ? await stableLook() : await wda.kindTexts(kind);
       // **名前の頭で探す**（2026-12-14）。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。
       let ref = target.ref;
-      if (target.match === 'prefix') {
+      if ('match' in target && target.match === 'prefix') {
         const picked = pickByPrefix(linesOf(text), target.ref);
         if (picked.state === 'many') {
           throw new AdapterError(KIND, manyByPrefixMessage(target.ref, picked.names));
@@ -401,6 +405,22 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       }
     };
     let { text, found } = await findOrCloseKeyboard();
+    /**
+     * **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠をポイントにしてから足す。
+     * 棒との重なりは見ない（キャンバスの中の点は、部品の真ん中ではないので）。枠の外は押さずに止まる。
+     */
+    if (target.at === 'within') {
+      const rect = asRectPt(found);
+      const inside = pointWithin(rect, target);
+      if (inside === undefined)
+        throw new AdapterError(KIND, outsideBoxMessage(target.ref, target, rect));
+      const pt = { x: Math.round(inside.x), y: Math.round(inside.y) };
+      return {
+        pt,
+        label: `「${target.ref}」の中 (${String(target.x)},${String(target.y)})`,
+        note: `（枠 幅 ${String(Math.round(rect.width))} × 高さ ${String(Math.round(rect.height))} pt の左上から）`,
+      };
+    }
     /**
      * **文字が読めても、棒と重なった所は押せる場所ではない**（C118・2026-11-11・iPhone 17 の席）。
      * タブバーの裏に半分隠れた行の真ん中を押して、タブバーに当たっていた。
@@ -516,6 +536,19 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       KIND,
       `iPhone / iPad には送れないキー（${action.key}）。送れるのは Enter・Home・Back だけ`,
     );
+  }
+
+  /**
+   * **ドラッグ**（2026-12-17）。iPhone にドラッグの命令は無いので、Android と同じく**ゆっくりなぞる**
+   * （押したまま動かして離す）。並べ替えの掴みにも、キャンバスの線にも、この形で届く。
+   */
+  if (action.kind === 'drag') {
+    const from = await aim(action.from);
+    const to = await aim(action.to);
+    await wda.swipe(from.pt, to.pt, DRAG_MS);
+    return {
+      detail: `${from.label}から${to.label}へ WebDriverAgent で押したまま動かした${at(from.pt)}→${at(to.pt)}${from.note}`,
+    };
   }
 
   if (action.kind === 'longPress') {

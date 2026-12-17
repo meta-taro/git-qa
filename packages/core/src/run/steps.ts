@@ -278,6 +278,21 @@ const SEEK =
 const BARE_SEEK =
   /^(?<what>[^「」]+?)が(?:見える|表示される|出る)まで(?:(?:下|上)[へに])?(?:送る|スクロールする)$/;
 
+/**
+ * `「キャンバス」の中を (10,10) から (200,120) へなぞる`（2026-12-17・12 月の改善案 D）。
+ *
+ * 押す所に名前が無い相手（キャンバス・署名欄・地図）を、**名前のある部品の左上からの座標**で指す。
+ * 画面全体の座標ではないので、窓の位置や大きさが変わっても同じ所を指す。
+ * 押したまま動かして離す（線を引く）ので、`drag` にする。見えるまで送る「なぞり」（スクロール）とは別。
+ */
+const NUM = String.raw`\s*(-?\d+)\s*`;
+const PAIR = String.raw`[(（]${NUM}[,、，]${NUM}[)）]`;
+const STROKE_WITHIN = new RegExp(
+  String.raw`^「(?<target>[^」]+)」の中を\s*${PAIR}\s*から\s*${PAIR}\s*[へに]\s*なぞる$`,
+);
+/** 座標の無い「の中をなぞる」。**書き方を教えるためだけに見る。** */
+const BARE_STROKE_WITHIN = /^「(?<target>[^」]+)」の中を.*なぞる$/;
+
 /** `「A」を「B」へドラッグする`。**なぞる（スクロール）とは別物。** */
 const DRAG =
   /^(?:「(?<from>[^」]+)」|(?<fromBare>.+?))を(?:「(?<to>[^」]+)」|(?<toBare>.+?))[へに](?:ドラッグ(?:＆|&|アンド)?(?:ドロップ)?)する$/;
@@ -486,6 +501,30 @@ function planOneStep(
   if (launch?.groups) {
     const named = launch.groups['target'] ?? launch.groups['bare'] ?? '';
     return planLaunch(named, app, text, appId);
+  }
+
+  const stroke = STROKE_WITHIN.exec(text);
+  if (stroke?.groups) {
+    const ref = stroke.groups['target'] ?? '';
+    const [x1, y1, x2, y2] = stroke.slice(2, 6).map(Number);
+    return {
+      kind: 'action',
+      text,
+      action: {
+        kind: 'drag',
+        from: { at: 'within', ref, x: x1 ?? 0, y: y1 ?? 0 },
+        to: { at: 'within', ref, x: x2 ?? 0, y: y2 ?? 0 },
+      },
+    };
+  }
+  const bareStroke = BARE_STROKE_WITHIN.exec(text);
+  if (bareStroke?.groups) {
+    const ref = bareStroke.groups['target'] ?? '';
+    return {
+      kind: 'hold',
+      text,
+      reason: `部品の中をなぞるときは、左上からの座標を 2 つ書いてください（例: 「${ref}」の中を (10,10) から (200,120) へなぞる）`,
+    };
   }
 
   const drag = DRAG.exec(text);

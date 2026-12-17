@@ -3,7 +3,7 @@ import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AdapterError, encodeFrame, manyByPrefixMessage } from '@git-qa/core';
+import { AdapterError, encodeFrame, manyByPrefixMessage, resolveWithinCenter } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -368,13 +368,17 @@ export function createFirefoxSession(deps: FirefoxSessionDeps): TargetSession {
 
   const resolvePoint = async (ref: PointerRef): Promise<{ x: number; y: number }> => {
     if (ref.at === 'point') return { x: ref.x, y: ref.y };
-    const said = await evaluate(findElementScript(ref.ref, ref.kind, ref.match));
+    const said = await evaluate(
+      findElementScript(ref.ref, ref.kind, 'match' in ref ? ref.match : undefined),
+    );
     const many = foundAmbiguous(said);
     if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
     const point = parseFoundPoint(said);
     if (point === undefined) {
       throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
     }
+    // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+    if (ref.at === 'within') return resolveWithinCenter(KIND, ref, point);
     return point;
   };
 

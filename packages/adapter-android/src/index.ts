@@ -5,6 +5,7 @@ export type { CommandResult, CommandRunner, RunningProcess, StreamingProcess } f
 export {
   boundsCenter,
   escapeInputText,
+  findElementBounds,
   findElementCenter,
   focusedField,
   inputCommands,

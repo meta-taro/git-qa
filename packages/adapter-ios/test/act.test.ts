@@ -73,6 +73,50 @@ describe('iosCapabilities', () => {
 });
 
 describe('iosAct', () => {
+  /**
+   * **部品の中の座標をなぞる**（2026-12-17・12 月の改善案 D）。
+   * 「設定」は絵の (603,1311) に 90×40 px → 左上 (558,1291) px → scale 3 で (186,430.3) pt。
+   * 座標はポイントで足す。押したまま動かして離すので、ドラッグの長さでなぞる。
+   */
+  it('「設定」の中を (0,0) から (30,13) へ：枠の左上に足したポイントをなぞる', async () => {
+    const { done, deps } = fake();
+
+    const report = await iosAct(
+      {
+        kind: 'drag',
+        from: { at: 'within', ref: '設定', x: 0, y: 0 },
+        to: { at: 'within', ref: '設定', x: 30, y: 13 },
+      },
+      deps,
+    );
+
+    expect(done).toEqual(['swipe 186,430→216,443 1200ms']);
+    expect(report.detail).toContain('「設定」の中');
+  });
+
+  it('枠の外の座標は押さずに止まる', async () => {
+    const { deps } = fake();
+    await expect(
+      iosAct(
+        {
+          kind: 'drag',
+          from: { at: 'within', ref: '設定', x: 0, y: 0 },
+          to: { at: 'within', ref: '設定', x: 300, y: 0 },
+        },
+        deps,
+      ),
+    ).rejects.toThrow(/枠の外/);
+  });
+
+  it('名前から名前へのドラッグも、ゆっくりなぞる形で送る（iPhone にドラッグの命令は無い）', async () => {
+    const { done, deps } = fake();
+    await iosAct(
+      { kind: 'drag', from: { at: 'element', ref: '設定' }, to: { at: 'element', ref: '一般' } },
+      deps,
+    );
+    expect(done).toEqual(['swipe 201,437→100,200 1200ms']);
+  });
+
   it('文字で指したら、絵から探してポイントに直して押す', async () => {
     const { done, deps } = fake();
 
@@ -328,10 +372,7 @@ describe('iosAct', () => {
     const { deps } = fake();
 
     await expect(
-      iosAct(
-        { kind: 'drag', from: { at: 'point', x: 1, y: 1 }, to: { at: 'point', x: 2, y: 2 } },
-        deps,
-      ),
+      iosAct({ kind: 'doubleTap', target: { at: 'point', x: 1, y: 1 } }, deps),
     ).rejects.toThrow(/まだ送れない/);
   });
 });

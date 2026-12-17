@@ -7,9 +7,11 @@ import {
   AdapterError,
   encodeFrame,
   manyByPrefixMessage,
+  noBoxMessage,
   noneByKindMessage,
   noneByPrefixMessage,
   pickByPrefix,
+  resolveWithinCenter,
 } from '@git-qa/core';
 import type {
   Action,
@@ -673,7 +675,7 @@ async function resolvePoint(
   if (ref.kind !== undefined) {
     const same = ofKind(seen.elements, ref.kind);
     let name = ref.ref;
-    if (ref.match === 'prefix') {
+    if ('match' in ref && ref.match === 'prefix') {
       const picked = pickByPrefix(
         same.map((el) => el.name),
         ref.ref,
@@ -693,6 +695,7 @@ async function resolvePoint(
       ...(byKind.height === undefined ? {} : { height: byKind.height }),
       label: ref.ref,
     });
+    if (ref.at === 'within') return resolveWithinCenter(KIND, ref, byKind);
     return byKind;
   }
 
@@ -701,7 +704,7 @@ async function resolvePoint(
    * 1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
    */
   let name = ref.ref;
-  if (ref.match === 'prefix') {
+  if ('match' in ref && ref.match === 'prefix') {
     const inAx = pickByPrefix(
       seen.elements.map((el) => el.name),
       ref.ref,
@@ -732,8 +735,13 @@ async function resolvePoint(
       ...(byAx.height === undefined ? {} : { height: byAx.height }),
       label: ref.ref,
     });
+    // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+    if (ref.at === 'within') return resolveWithinCenter(KIND, ref, byAx);
     return byAx;
   }
+
+  // 絵から読んだ文字には部品の枠が無い。**中の座標は決められない**ので、当てずっぽうで押さずに止まる。
+  if (ref.at === 'within') throw new AdapterError(KIND, noBoxMessage(ref.ref));
 
   const byOcr = findInOcr(seen.ocr, name);
   if (byOcr !== undefined) {

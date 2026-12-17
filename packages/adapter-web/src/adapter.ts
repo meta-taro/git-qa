@@ -1,5 +1,10 @@
 import { keyEvents } from './keys.js';
-import { AdapterError, manyByPrefixMessage, noneByPrefixMessage } from '@git-qa/core';
+import {
+  AdapterError,
+  manyByPrefixMessage,
+  noneByPrefixMessage,
+  resolveWithinCenter,
+} from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -590,7 +595,7 @@ async function resolvePoint(
   if (ref.at === 'point') return { x: ref.x, y: ref.y };
 
   const result = await cdp.send('Runtime.evaluate', {
-    expression: findElementScript(ref.ref, ref.kind, ref.match),
+    expression: findElementScript(ref.ref, ref.kind, 'match' in ref ? ref.match : undefined),
     returnByValue: true,
   });
   const said = (result['result'] as { value?: unknown } | undefined)?.value;
@@ -599,7 +604,9 @@ async function resolvePoint(
     // **頭で探して 2 つ以上**（2026-12-14）。当てずっぽうで押さず、候補を言う。
     const many = foundAmbiguous(said);
     if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
-    if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+    if ('match' in ref && ref.match === 'prefix') {
+      throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+    }
     /**
      * **「見つからない」と「見つかったが押せない状態」を分ける**
      * （外部レビュー meta-taro/git-qa#41）。
@@ -620,6 +627,8 @@ async function resolvePoint(
     ...(point.height === undefined ? {} : { height: point.height }),
     label: ref.ref,
   });
+  // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+  if (ref.at === 'within') return resolveWithinCenter(KIND, ref, point);
   return point;
 }
 

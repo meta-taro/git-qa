@@ -284,6 +284,19 @@ export type PointerRef =
        * **1 つに決まるときだけ押す**：無ければ「無い」、2 つ以上なら候補を並べて止まる（当てずっぽうで押さない）。
        */
       readonly match?: 'prefix';
+    }
+  /**
+   * **名前のある部品の左上からの座標**（2026-12-17・12 月の改善案 D）。
+   * キャンバス・署名欄・地図のように押す所に名前が無い相手を、名前のある枠の中の座標で指す。
+   * 単位は相手のもの（ウェブは CSS px・Android は画素・iPhone はポイント・デスクトップは画面の点）。
+   * **枠の外は押さない**（別の所を押して通ったように見えるのを避ける・`pointWithin`）。
+   */
+  | {
+      readonly at: 'within';
+      readonly ref: string;
+      readonly kind?: ElementKind;
+      readonly x: number;
+      readonly y: number;
     };
 
 export type Action =

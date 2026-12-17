@@ -356,6 +356,50 @@ describe('ドラッグ（Issue 015）', () => {
 });
 
 /**
+ * **部品の中の座標をなぞる**（2026-12-17・12 月の改善案 D）。
+ *
+ * 絵を描くキャンバス・署名欄・地図のように、押す所に名前が無い相手を、
+ * **名前のある部品の左上からの座標**で指す。画面全体の座標ではないので、窓の位置や大きさが変わっても通る。
+ * 押したまま動かして離す（線を引く）ので、Action は `drag`。
+ */
+describe('部品の中をなぞる（12 月の改善案 D）', () => {
+  it('「キャンバス」の中を (10,10) から (200,120) へなぞる', () => {
+    const [step] = planSteps('「キャンバス」の中を (10,10) から (200,120) へなぞる');
+
+    expect(step).toEqual({
+      kind: 'action',
+      text: '「キャンバス」の中を (10,10) から (200,120) へなぞる',
+      action: {
+        kind: 'drag',
+        from: { at: 'within', ref: 'キャンバス', x: 10, y: 10 },
+        to: { at: 'within', ref: 'キャンバス', x: 200, y: 120 },
+      },
+    });
+  });
+
+  it('全角の括弧・読点・空白でも同じ', () => {
+    const [step] = planSteps('「署名欄」の中を（ 0 、 40 ）から（ 300 、 40 ）になぞる');
+
+    expect(step?.kind).toBe('action');
+    expect(
+      step?.kind === 'action' && step.action.kind === 'drag' ? step.action.from : undefined,
+    ).toEqual({
+      at: 'within',
+      ref: '署名欄',
+      x: 0,
+      y: 40,
+    });
+  });
+
+  it('座標が無いなぞりは、書き方を教えて人へ回す', () => {
+    const [step] = planSteps('「キャンバス」の中をなぞる');
+
+    expect(step?.kind).toBe('hold');
+    expect(step?.kind === 'hold' ? step.reason : '').toContain('(10,10) から (200,120) へなぞる');
+  });
+});
+
+/**
  * **文字を送る口を持たない相手**（2026-09-12・Windows のデスクトップ検証）。
  *
  * Windows 版はまだ文字を送れない（UI Automation の `Invoke` しか実装していない）。

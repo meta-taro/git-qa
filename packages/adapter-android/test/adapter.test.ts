@@ -318,6 +318,39 @@ describe('操作', () => {
     ]);
   });
 
+  /** **部品の中の座標をなぞる**（2026-12-17・12 月の改善案 D）。枠 [100,200][300,280] の左上からの座標。 */
+  it('「保存」の中を (10,10) から (50,50) へ：枠の左上に足した点を、ドラッグの長さでなぞる', async () => {
+    const runner = fakeRunner();
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    await session.act({
+      kind: 'drag',
+      from: { at: 'within', ref: '保存', x: 10, y: 10 },
+      to: { at: 'within', ref: '保存', x: 50, y: 50 },
+    });
+    expect(runner.ran.at(-1)?.slice(-8)).toEqual([
+      'shell',
+      'input',
+      'swipe',
+      '110',
+      '210',
+      '150',
+      '250',
+      '1200',
+    ]);
+  });
+
+  it('枠の外の座標は押さずに止まる', async () => {
+    const runner = fakeRunner();
+    const session = await createAndroidAdapter({ build, runner }).connect();
+    await expect(
+      session.act({
+        kind: 'drag',
+        from: { at: 'within', ref: '保存', x: 0, y: 0 },
+        to: { at: 'within', ref: '保存', x: 500, y: 0 },
+      }),
+    ).rejects.toThrow(/枠の外/);
+  });
+
   it('swipe の所要時間を省くと既定値になる', async () => {
     const runner = fakeRunner();
     const session = await createAndroidAdapter({ build, runner }).connect();

@@ -4,6 +4,8 @@ import {
   AdapterError,
   caseDirName,
   manyByPrefixMessage,
+  outsideBoxMessage,
+  pointWithin,
   noneByKindMessage,
   noneByPrefixMessage,
   pickByPrefix,
@@ -28,6 +30,7 @@ import type {
 
 import type { AdbDevice } from './adb.js';
 import {
+  findElementBounds,
   findElementCenter,
   findFieldBounds,
   findTextBounds,
@@ -484,22 +487,34 @@ function createSession(deps: SessionDeps): TargetSession {
     for (let i = 0; i < attempts; i += 1) {
       const dump = await dumpHierarchy();
       // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
-      if (ref.match === 'prefix') {
+      let name: string | undefined = ref.ref;
+      if ('match' in ref && ref.match === 'prefix') {
         const picked = pickByPrefix(namesByPrefix(dump, ref.ref, ref.kind), ref.ref);
         if (picked.state === 'many') {
           throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, picked.names));
         }
-        if (picked.state === 'one') {
-          const found = findElementCenter(dump, picked.name, ref.kind);
+        name = picked.state === 'one' ? picked.name : undefined;
+      }
+      if (name !== undefined) {
+        // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+        if (ref.at === 'within') {
+          const bounds = findElementBounds(dump, name, ref.kind);
+          if (bounds !== undefined) {
+            const at = pointWithin(bounds, ref);
+            if (at === undefined)
+              throw new AdapterError(KIND, outsideBoxMessage(ref.ref, ref, bounds));
+            return at;
+          }
+        } else {
+          const found = findElementCenter(dump, name, ref.kind);
           if (found !== undefined) return found;
         }
-      } else {
-        const found = findElementCenter(dump, ref.ref, ref.kind);
-        if (found !== undefined) return found;
       }
       if (i + 1 < attempts) await sleep(settleMs);
     }
-    if (ref.match === 'prefix') throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+    if ('match' in ref && ref.match === 'prefix') {
+      throw new AdapterError(KIND, noneByPrefixMessage(ref.ref));
+    }
     // **種類を書いたのに無いときは、種類を言って止まる**（#42）。名前だけなら在ったかも知れない、と人が分かるように
     if (ref.kind !== undefined) {
       throw new AdapterError(KIND, noneByKindMessage(ref.ref, ref.kind));

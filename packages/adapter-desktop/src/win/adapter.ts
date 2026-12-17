@@ -9,6 +9,7 @@ import {
   manyByPrefixMessage,
   noneByPrefixMessage,
   pickByPrefix,
+  resolveWithinCenter,
 } from '@git-qa/core';
 import type {
   Action,
@@ -526,17 +527,24 @@ interface Aimed {
 /** 指す先を画面の座標に直し、**触った場所を画面へ知らせる**（要望シート No.1）。 */
 async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
   const window = deps.window();
-  const found = at.at === 'point' ? undefined : await byText(at.ref, deps, at.kind, at.match);
-  const point = found?.point ?? {
-    x: window.x + (at.at === 'point' ? at.x : 0),
-    y: window.y + (at.at === 'point' ? at.y : 0),
-  };
+  const found =
+    at.at === 'point'
+      ? undefined
+      : await byText(at.ref, deps, at.kind, 'match' in at ? at.match : undefined);
+  // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。UI Automation の枠は画面の座標。枠の外は押さずに止まる。
+  const point =
+    found !== undefined && at.at === 'within'
+      ? resolveWithinCenter(KIND, at, found.box)
+      : (found?.point ?? {
+          x: window.x + (at.at === 'point' ? at.x : 0),
+          y: window.y + (at.at === 'point' ? at.y : 0),
+        });
 
   // 座標は窓の中のもの。
   deps.onPointed?.({
     x: point.x - window.x,
     y: point.y - window.y,
-    ...(at.at === 'element' ? { label: at.ref } : {}),
+    ...(at.at === 'point' ? {} : { label: at.ref }),
   });
 
   return { window, point, ...(found === undefined ? {} : { candidates: found.candidates }) };
@@ -548,7 +556,12 @@ async function byText(
   deps: DispatchDeps,
   kind?: ElementKind,
   match?: 'prefix',
-): Promise<{ point: { x: number; y: number }; candidates: readonly OcrLine[] }> {
+): Promise<{
+  point: { x: number; y: number };
+  /** 当たった行の真ん中と大きさ（大きさは古い道具だと無い）。 */
+  box: { x: number; y: number; width?: number; height?: number };
+  candidates: readonly OcrLine[];
+}> {
   const lines = deps.settle === true ? await settled(said, deps) : await deps.read();
   // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ、その名前で今までどおり探す。
   let text = said;
@@ -571,7 +584,16 @@ async function byText(
     throw new AdapterError(KIND, `画面に「${text}」が見つからない`);
   }
   // UI Automation は画面の座標で返す。窓の中へ直さずそのまま使う（押すのも画面の座標）。
-  return { point: { x: best.x, y: best.y }, candidates };
+  return {
+    point: { x: best.x, y: best.y },
+    box: {
+      x: best.x,
+      y: best.y,
+      ...(best.width === undefined ? {} : { width: best.width }),
+      ...(best.height === undefined ? {} : { height: best.height }),
+    },
+    candidates,
+  };
 }
 
 /**

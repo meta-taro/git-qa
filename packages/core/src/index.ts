@@ -117,6 +117,14 @@ export type { CaptureCaseShotOptions } from './run/case-shot.js';
 export { MASK_KEY, sheetMaskedFields } from './run/mask.js';
 export { paintBoxes } from './run/png-paint.js';
 export { manyByPrefixMessage, noneByPrefixMessage, pickByPrefix } from './adapter/prefix.js';
+export {
+  noBoxMessage,
+  outsideBoxMessage,
+  pointWithin,
+  pointWithinCenter,
+  resolveWithinCenter,
+} from './adapter/within.js';
+export type { WithinBox, WithinCenter, WithinPoint } from './adapter/within.js';
 export { kindLabel, noneByKindMessage } from './adapter/kinds.js';
 export type { PrefixPick } from './adapter/prefix.js';
 

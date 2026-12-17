@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boundsCenter,
   escapeInputText,
+  findElementBounds,
   findElementCenter,
   findFieldBounds,
   findTextBounds,
@@ -128,6 +129,21 @@ describe('boundsCenter', () => {
 
   it('読めない形なら undefined', () => {
     expect(boundsCenter('100,200')).toBeUndefined();
+  });
+});
+
+describe('findElementBounds', () => {
+  it('名前の一致したノードの枠（左上と大きさ）を返す', () => {
+    expect(findElementBounds(DUMP, 'com.example:id/save')).toEqual({
+      x: 100,
+      y: 200,
+      width: 200,
+      height: 80,
+    });
+  });
+
+  it('無ければ undefined', () => {
+    expect(findElementBounds(DUMP, '無い')).toBeUndefined();
   });
 });
 

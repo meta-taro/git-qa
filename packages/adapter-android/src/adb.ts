@@ -228,7 +228,11 @@ function isKind(node: string, ancestors: readonly string[], kind: ElementKind): 
   }
 }
 
-export function findElementCenter(xml: string, ref: string, kind?: ElementKind): Point | undefined {
+export function findElementBounds(
+  xml: string,
+  ref: string,
+  kind?: ElementKind,
+): Bounds | undefined {
   // 空の参照を許すと、resource-id や content-desc が空のノード（画面上に多数ある）に
   // 当たってしまう。しかも「最初に見つかった何か」を掴むので、間違いに気づけない。
   if (ref === '') return undefined;
@@ -243,7 +247,7 @@ export function findElementCenter(xml: string, ref: string, kind?: ElementKind):
    * uiautomator は `clickable` を持っているので、そこを見る。
    * **持たない dump（古い端末）でも動くように、押せるものが無ければ今までどおり。**
    */
-  let fallback: Point | undefined;
+  let fallback: Bounds | undefined;
   for (const { node, ancestors } of nodesWithAncestors(xml)) {
     const hit =
       ATTR(node, 'resource-id') === ref ||
@@ -252,12 +256,22 @@ export function findElementCenter(xml: string, ref: string, kind?: ElementKind):
     if (!hit) continue;
     // **種類が書かれていれば、その種類のものだけ**（#42）。名前だけで押すと、地の文の「開く」を押しかねない
     if (kind !== undefined && !isKind(node, ancestors, kind)) continue;
-    const center = boundsCenter(ATTR(node, 'bounds'));
-    if (center === undefined) continue;
-    if (ATTR(node, 'clickable') === 'true') return center;
-    fallback ??= center;
+    const bounds = parseBounds(ATTR(node, 'bounds') ?? '');
+    if (bounds === undefined) continue;
+    if (ATTR(node, 'clickable') === 'true') return bounds;
+    fallback ??= bounds;
   }
   return fallback;
+}
+
+/** 名前で見つけた要素の真ん中。**押す所。**枠ごと要るなら `findElementBounds`。 */
+export function findElementCenter(xml: string, ref: string, kind?: ElementKind): Point | undefined {
+  const bounds = findElementBounds(xml, ref, kind);
+  if (bounds === undefined) return undefined;
+  return {
+    x: Math.round(bounds.x + bounds.width / 2),
+    y: Math.round(bounds.y + bounds.height / 2),
+  };
 }
 
 /**

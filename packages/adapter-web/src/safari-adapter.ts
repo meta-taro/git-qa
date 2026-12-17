@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 
-import { AdapterError, encodeFrame, manyByPrefixMessage } from '@git-qa/core';
+import { AdapterError, encodeFrame, manyByPrefixMessage, resolveWithinCenter } from '@git-qa/core';
 import type {
   Action,
   AdapterCapabilities,
@@ -209,7 +209,9 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
 
   const resolvePoint = async (ref: PointerRef): Promise<{ x: number; y: number }> => {
     if (ref.at === 'point') return { x: ref.x, y: ref.y };
-    const said = await evaluate(findElementScript(ref.ref, ref.kind, ref.match));
+    const said = await evaluate(
+      findElementScript(ref.ref, ref.kind, 'match' in ref ? ref.match : undefined),
+    );
     const many = foundAmbiguous(said);
     if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
     const point = parseFoundPoint(said);
@@ -224,6 +226,8 @@ export function createSafariSession(deps: SessionDeps): TargetSession {
       ...(point.height === undefined ? {} : { height: point.height }),
       label: ref.ref,
     });
+    // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+    if (ref.at === 'within') return resolveWithinCenter(KIND, ref, point);
     return point;
   };
 
