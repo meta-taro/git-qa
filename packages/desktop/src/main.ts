@@ -812,6 +812,21 @@ function startControl(controlUrl: string): void {
       return;
     }
 
+    /**
+     * **撮れるのは、いま待っているケースだけ**（C138）。戻って見ている済みのケースの画面は、
+     * もう相手に無い。実行器も捨てるので、ここで理由を出す（黙って捨てるより悪い）。
+     */
+    if (command.kind === 'shot') {
+      if (caseNo !== latest?.awaiting) {
+        showSessionError(app, t('verdict.shotNotNow'));
+        return;
+      }
+      sendHumanInput(controlUrl, input).catch((error: unknown) => {
+        showSessionError(app, error instanceof Error ? error.message : String(error));
+      });
+      return;
+    }
+
     // **押した直後に、置いたものを前面へ出す。**押し間違いに気づけるのはここだけ。
     flashVerdict(app, command.kind === 'advance' ? 'AUTO_PASS' : command.humanResult);
 

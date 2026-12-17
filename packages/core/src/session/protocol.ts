@@ -38,6 +38,8 @@ export interface SessionCase {
   readonly result?: CaseResult;
   readonly verifiedBy?: string;
   readonly note?: string;
+  /** 人が `p` で撮って残した絵の枚数（C138）。撮っていなければ持たない。 */
+  readonly shots?: number;
 }
 
 /** `running` = AI が操作中 / `waiting` = 人の打鍵待ち / `finished` = 実行が終わった */
@@ -132,6 +134,11 @@ export type HumanInput =
   | { readonly kind: 'verdict'; readonly caseNo: number; readonly humanResult: HumanResult }
   /** 人が判定を置かずに次へ送った。**繰り上げない**ので、結果は `AUTO_PASS` になる。 */
   | { readonly kind: 'advance'; readonly caseNo: number }
+  /**
+   * **いまの画面を撮って残す**（C138・12 月の改善案）。判定ではないので次へ進まない。
+   * 人が見ている間に出た札（許可の問い・エラーの帯）を、撮って貼る手間なしに証跡へ入れる。
+   */
+  | { readonly kind: 'shot'; readonly caseNo: number }
   /**
    * **鑑賞をここで止める**（2026-09-11・人の指示）。
    *
@@ -295,6 +302,7 @@ export function parseHumanInput(raw: unknown): HumanInput | undefined {
     // `AUTO_PASS` はここを通らない。**人が置ける値ではない**（C17）。
     return { kind: 'verdict', caseNo, humanResult: raw['humanResult'] };
   }
+  if (raw['kind'] === 'shot') return { kind: 'shot', caseNo };
   return undefined;
 }
 
@@ -328,6 +336,8 @@ function parseCase(raw: unknown): SessionCase | undefined {
     ...(result === undefined ? {} : { result: result }),
     ...(text('verifiedBy') === undefined ? {} : { verifiedBy: text('verifiedBy') as string }),
     ...(text('note') === undefined ? {} : { note: text('note') as string }),
+    // 枚数は数だけ。**数でなければ持たない**（半端な値を画面に出さない）。
+    ...(typeof raw['shots'] === 'number' ? { shots: raw['shots'] } : {}),
   };
 }
 

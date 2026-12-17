@@ -65,6 +65,10 @@ describe('humanInputFor', () => {
     });
   });
 
+  it('撮って残す（p）は、見ているケースの番号で送る', () => {
+    expect(humanInputFor({ kind: 'shot' }, 2)).toEqual({ kind: 'shot', caseNo: 2 });
+  });
+
   it('見ているケースが無ければ送らない', () => {
     expect(humanInputFor({ kind: 'advance' }, undefined)).toBeUndefined();
   });

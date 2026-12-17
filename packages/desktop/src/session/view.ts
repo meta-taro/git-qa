@@ -295,6 +295,13 @@ function renderVerdict(root: HTMLElement, state: SessionState, cursor: number | 
   target.append(sectionLabel(doc, 'verdict.aiView'), renderAi(doc, awaiting));
 
   target.append(sectionLabel(doc, 'verdict.yours'));
+  // **撮った枚数を出す**（C138）。出さないと、撮れたのかが押した人に分からない。
+  if (awaiting.shots !== undefined && awaiting.shots > 0) {
+    const shots = doc.createElement('p');
+    shots.className = 'verdict-shots';
+    shots.textContent = t('verdict.shots', { count: String(awaiting.shots) });
+    target.append(shots);
+  }
   if (revising) {
     // **置いても次へ進まない**ことを、押す前に言う。
     const hint = doc.createElement('p');

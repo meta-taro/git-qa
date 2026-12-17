@@ -45,6 +45,11 @@ export interface CaptureCaseShotOptions {
    * 在れば png で撮り、相手に枠を聞いて塗ってから置く。**塗れないなら絵を残さない。**
    */
   readonly masks?: readonly string[];
+  /**
+   * ファイル名（拡張子より前）。**既定は `screen`**（判定の絵）。
+   * 人が撮った絵は `human-N` で置き、判定の絵を上書きしない（C138）。
+   */
+  readonly base?: string;
 }
 
 export async function captureCaseShot(options: CaptureCaseShotOptions): Promise<CaseScreenshot> {
@@ -79,6 +84,7 @@ export async function captureCaseShot(options: CaptureCaseShotOptions): Promise<
       format: shot.format,
       tools: options.tools ?? {},
       run: options.run ?? runTool,
+      ...(options.base === undefined ? {} : { base: options.base }),
     });
 
     // 証跡フォルダからの相対で残す。**読む人が動かしても辿れる。**

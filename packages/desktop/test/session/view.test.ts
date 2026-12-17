@@ -515,6 +515,21 @@ describe('判定の欄の組み', () => {
     expect(column('verdict').querySelector('.key-help-more [data-key="ArrowUp"]')).not.toBeNull();
   });
 
+  it('撮って残す（p）は脇の手に在り、撮った枚数が出る（C138）', () => {
+    const shot: SessionState = {
+      ...state,
+      cases: state.cases.map((c) => (c.no === 2 ? { ...c, shots: 2 } : c)),
+    };
+    renderSession(root, shot);
+    expect(column('verdict').querySelector('.key-help-more [data-key="p"]')).not.toBeNull();
+    expect(column('verdict').querySelector('.verdict-shots')?.textContent).toContain('2');
+  });
+
+  it('撮っていなければ枚数は出ない', () => {
+    renderSession(root, state);
+    expect(column('verdict').querySelector('.verdict-shots')).toBeNull();
+  });
+
   it('AI の見立ては、判定の札より上に在る（押す前に見える）', () => {
     renderSession(root, state);
     const order = [...column('verdict').querySelectorAll('.verdict-ai, .key-help')].map(

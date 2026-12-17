@@ -41,6 +41,11 @@ const ja = {
   'key.blocked.note': '証跡には BLOCKED として残る',
   'key.skip.note': '証跡には SKIP として残る',
   'key.advance.note': 'AI の判定のまま（AUTO_PASS）残る',
+  'key.shot': 'いまの画面を撮って残す',
+  'key.shot.note': '証跡の case-NNN/ に human-N として残る（判定の絵とは別・次へは進まない）',
+  'verdict.shots': '撮って残した絵: {count} 枚',
+  'verdict.shotNotNow':
+    '撮れるのは、いま判定を待っているケースだけ（済んだケースの画面はもう無い）',
 
   'verdict.aiSaid': 'AI の判定',
   'verdict.revise': '置き直し（このケースは済んでいる。置いても次へは進まない）',
@@ -240,6 +245,12 @@ const en: Record<keyof typeof ja, string> = {
   'key.blocked.note': 'Recorded as BLOCKED',
   'key.skip.note': 'Recorded as SKIP',
   'key.advance.note': "Stays as the AI's own result (AUTO_PASS)",
+  'key.shot': 'Save a picture of the screen right now',
+  'key.shot.note':
+    'Kept in the evidence as case-NNN/human-N (apart from the verdict shot; does not move on)',
+  'verdict.shots': 'Pictures you saved: {count}',
+  'verdict.shotNotNow':
+    'You can only save a picture of the case waiting for your verdict (a finished case is no longer on screen)',
 
   'verdict.aiSaid': 'AI verdict',
   'verdict.revise': 'Re-placing a verdict (this case is done; it will not move on)',

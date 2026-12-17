@@ -301,6 +301,13 @@
         "screenshot": {
           "$ref": "#/$defs/caseScreenshot"
         },
+        "humanShots": {
+          "description": "人が自分で撮って残した絵（人の番に p）。判定の絵（screenshot）は AI が判定を出した時点の 1 枚で、人が見ている間に出た札は人が撮らなければ残らない。撮れなかった分も理由ごと並ぶ。無ければ、人は撮っていない。",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/humanShot"
+          }
+        },
         "note": {
           "type": "string"
         }
@@ -524,6 +531,21 @@
         },
         "to": {
           "$ref": "#/$defs/point"
+        }
+      }
+    },
+    "humanShot": {
+      "description": "人が p で撮った 1 枚。at は撮った時刻、shot は判定の絵と同じ形（撮れなかったときは failed と理由）。",
+      "type": "object",
+      "required": ["at", "shot"],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "shot": {
+          "$ref": "#/$defs/caseScreenshot"
         }
       }
     },

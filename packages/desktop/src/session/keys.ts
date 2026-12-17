@@ -53,7 +53,12 @@ export type KeyCommand =
   | { readonly kind: 'zoomPixels' }
   /** 見ているケースを前後に動かす。**実行の進行とは別のカーソル**（Issue 013）。 */
   | { readonly kind: 'prev' }
-  | { readonly kind: 'next' };
+  | { readonly kind: 'next' }
+  /**
+   * **いまの画面を撮って残す**（C138・12 月の改善案）。判定ではないので次へ進まない。
+   * 人が見ている間に出た札（許可の問い・エラーの帯）を、撮って貼る手間なしに証跡へ入れる。
+   */
+  | { readonly kind: 'shot' };
 
 /** 割り当ての正本。**画面へ出す説明もここから作る**ので、説明と実装がずれない。 */
 export interface KeyBinding {
@@ -87,6 +92,8 @@ export const KEY_BINDINGS: readonly KeyBinding[] = [
   { key: ' ', labelKey: 'key.advance', noteKey: 'key.advance.note' },
   { key: 'ArrowUp', labelKey: 'key.prev', noteKey: 'key.move.note' },
   { key: 'ArrowDown', labelKey: 'key.next', noteKey: 'key.move.note' },
+  // 人が見ている間に出た札を残す口（C138）。判定の札とは別の塊に出す。
+  { key: 'p', labelKey: 'key.shot', noteKey: 'key.shot.note' },
   // **見えないものに判定は置けない**（外部レビュー #13）。打鍵だけにしない。
   { key: '+', labelKey: 'key.zoomIn', noteKey: 'key.zoom.note' },
   { key: '-', labelKey: 'key.zoomOut', noteKey: 'key.zoom.note' },
@@ -107,9 +114,13 @@ export function commandForKey(press: KeyPress): KeyCommand | undefined {
   // **押しっぱなしで判定を置かない**（2026-10-20）。連打を受けると、`d` を押し続けるだけで
   // 各ケースが受け付けを始めた瞬間に VERIFIED になる —— 人が見ていないのに「見た」が残る。
   // 判定と「置かずに次へ」は、押した 1 回だけを受ける。
-  if ((humanResult !== undefined || key === ' ') && press.repeat === true) return undefined;
+  if ((humanResult !== undefined || key === ' ' || key === 'p') && press.repeat === true) {
+    return undefined;
+  }
   if (humanResult !== undefined) return { kind: 'verdict', humanResult };
   if (key === ' ') return { kind: 'advance' };
+  // 撮って残す。**押しっぱなしで何十枚も置かない**（上で連打を落としてある）。
+  if (key === 'p') return { kind: 'shot' };
   if (key === 'Escape') return { kind: 'stop' };
   // 映像の拡大。**判定のキー（d/f/a/s）とスペースは奪っていない。**
   if (key === '+' || key === '=') return { kind: 'zoom', by: 1 };

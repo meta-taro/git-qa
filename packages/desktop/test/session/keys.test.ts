@@ -42,6 +42,13 @@ describe('commandForKey', () => {
     expect(commandForKey({ key: 'd', altKey: true })).toBeUndefined();
   });
 
+  it('p で、いまの画面を撮って残す（判定ではない・C138）', () => {
+    expect(commandForKey({ key: 'p' })).toEqual({ kind: 'shot' });
+    expect(commandForKey({ key: 'P' })).toEqual({ kind: 'shot' });
+    // 押しっぱなしで何十枚も残さない。
+    expect(commandForKey({ key: 'p', repeat: true })).toBeUndefined();
+  });
+
   it('割り当てていないキーは何もしない', () => {
     expect(commandForKey({ key: 'x' })).toBeUndefined();
     expect(commandForKey({ key: 'Enter' })).toBeUndefined();

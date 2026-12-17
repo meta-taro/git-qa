@@ -43,6 +43,21 @@ describe('run.json のスキーマ', () => {
     expectInvalid(run, /reslut/);
   });
 
+  it('人が撮って残した絵（humanShots）が通り、知らない欄は落ちる（C138）', () => {
+    // **実機で踏んだ。**host の検査は通ったのに、最終の保存でスキーマが新しい欄を知らず落ちていた。
+    const run = validRun();
+    run.cases[0]!.humanShots = [
+      { at: '2026-12-17T01:18:00.000Z', shot: { state: 'saved', file: 'case-001/human-1.webp' } },
+      { at: '2026-12-17T01:18:05.000Z', shot: { state: 'failed', reason: '端末が居ない' } },
+    ];
+    expectValid(run);
+    const odd = validRun();
+    odd.cases[0]!.humanShots = [
+      { at: 'x', shot: { state: 'saved', file: 'a' }, memo: 'あ' } as never,
+    ];
+    expectInvalid(odd, /memo/);
+  });
+
   it('語彙にない結果は落ちる', () => {
     const run = validRun();
     run.cases[0]!.result = 'PASS' as never;

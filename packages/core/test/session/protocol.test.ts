@@ -22,6 +22,12 @@ describe('parseHumanInput — 画面から届いた打鍵', () => {
     expect(parseHumanInput({ kind: 'advance', caseNo: 3 })).toEqual({ kind: 'advance', caseNo: 3 });
   });
 
+  it('人が撮って残す（p）を受け取る', () => {
+    // **写真は判定ではない。**ケース番号だけを運ぶ（どの画面を撮ったかは実行器が知っている）。
+    expect(parseHumanInput({ kind: 'shot', caseNo: 2 })).toEqual({ kind: 'shot', caseNo: 2 });
+    expect(parseHumanInput({ kind: 'shot' })).toBeUndefined();
+  });
+
   it('取り消しはまだ受け取らない（実装が無いものを型で通さない）', () => {
     expect(parseHumanInput({ kind: 'undo' })).toBeUndefined();
   });
@@ -81,6 +87,13 @@ describe('parseSessionState — Node から届いた実行状態', () => {
     expect(
       parseSessionState({ ...state, cases: [{ no: 1, title: 'あ', aiResult: 'VERIFIED' }] }),
     ).toBeUndefined();
+  });
+
+  it('人が撮って残した絵の枚数を運ぶ（数でないものは持たない）', () => {
+    const shot = { ...state, cases: [{ no: 1, title: 'あ', aiResult: 'PASS', shots: 2 }] };
+    expect(parseSessionState(shot)?.cases[0]?.shots).toBe(2);
+    const odd = { ...state, cases: [{ no: 1, title: 'あ', aiResult: 'PASS', shots: '2' }] };
+    expect(parseSessionState(odd)?.cases[0]?.shots).toBeUndefined();
   });
 });
 

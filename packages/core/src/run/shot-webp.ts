@@ -23,6 +23,8 @@ export interface SaveAsWebpOptions {
   readonly tools: ImageTools;
   /** 外の道具を呼ぶ。**検査では差し替える。** */
   readonly run: (command: string, args: readonly string[]) => Promise<void>;
+  /** ファイル名の拡張子より前。**既定は `screen`**（判定の絵）。人が撮った絵は `human-N`（C138）。 */
+  readonly base?: string;
 }
 
 export interface SavedShot {
@@ -34,18 +36,20 @@ export interface SavedShot {
 
 export async function saveAsWebp(options: SaveAsWebpOptions): Promise<SavedShot> {
   const { dir, bytes, format, tools, run } = options;
+  const base = options.base ?? 'screen';
+  const webpName = `${base}.webp`;
 
   // もう webp なら触らない（ウェブは CDP がそのまま出す）。
   if (format === 'webp') {
-    await writeFile(join(dir, 'screen.webp'), bytes);
-    return { name: 'screen.webp' };
+    await writeFile(join(dir, webpName), bytes);
+    return { name: webpName };
   }
 
-  const original = `screen.${format}`;
+  const original = `${base}.${format}`;
   const originalPath = join(dir, original);
   await writeFile(originalPath, bytes);
 
-  const command = webpCommand(tools, originalPath, join(dir, 'screen.webp'));
+  const command = webpCommand(tools, originalPath, join(dir, webpName));
   // 道具が無い。**撮れた形のまま置く**（失敗ではない）。
   if (command === undefined) return { name: original };
 
@@ -61,5 +65,5 @@ export async function saveAsWebp(options: SaveAsWebpOptions): Promise<SavedShot>
 
   // 変換できたので、元の形は残さない（同じ絵が 2 つ残ると、どちらが証跡か分からない）。
   await rm(originalPath, { force: true });
-  return { name: 'screen.webp' };
+  return { name: webpName };
 }

@@ -235,7 +235,19 @@ export interface RunCase {
    * 2026-09-11 まで、証跡フォルダには `run.json` しか無かった。
    */
   screenshot?: CaseScreenshot;
+  /**
+   * **人が自分で撮って残した絵**（C138）。判定の絵は AI が判定を出した時点の 1 枚で、
+   * 人が見ている間に出た札（許可の問い・エラーの帯）は、人が撮らなければ残らない。
+   * 無ければ、人は撮っていない。
+   */
+  humanShots?: HumanShot[];
   note?: string;
+}
+
+/** 人が `p` で撮った 1 枚。撮れなかったときも、理由ごと並べる（黙って抜けると枚数が合わない）。 */
+export interface HumanShot {
+  at: string;
+  shot: CaseScreenshot;
 }
 
 export interface Finding {

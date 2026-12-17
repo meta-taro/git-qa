@@ -7,12 +7,14 @@ import { promisify } from 'node:util';
 
 import {
   assertRunnableSheet,
+  captureCaseShot,
   caseDir,
   createSheetCaseRunner,
   executeRun,
   framesToWebmCommand,
   resolveCaseResult,
   sheetDestination,
+  sheetMaskedFields,
   sheetWaitMs,
   toCaseSubjects,
 } from '@git-qa/core';
@@ -24,6 +26,7 @@ import type {
   HumanAction,
   HumanInputCounts,
   HumanResult,
+  HumanShot,
   HumanVerdict,
   LiveViewEvent,
   Pointing,
@@ -194,10 +197,11 @@ function applyHumanTrace(
   revised: ReadonlyMap<number, HumanResult>,
   touched: ReadonlyMap<number, HumanAction[]>,
   typed: ReadonlyMap<number, HumanInputCounts>,
+  shots: ReadonlyMap<number, HumanShot[]>,
   operator: Actor,
   now: () => Date,
 ): Run {
-  if (revised.size === 0 && touched.size === 0 && typed.size === 0) return run;
+  if (revised.size === 0 && touched.size === 0 && typed.size === 0 && shots.size === 0) return run;
   const at = now().toISOString();
 
   return {
@@ -206,13 +210,17 @@ function applyHumanTrace(
       const humanResult = revised.get(entry.no);
       const actions = touched.get(entry.no);
       const counts = typed.get(entry.no);
+      const taken = shots.get(entry.no);
 
       // **触っていないケースには足さない。**「触らずに見た」も記録のうち。
       const withActions =
         actions === undefined || actions.length === 0 ? entry : { ...entry, humanActions: actions };
       // **打っていないケースにも足さない。**0 を並べると、打った 0 回と未実施が同じ形になる。
-      const withCounts =
+      const withTyped =
         counts === undefined ? withActions : { ...withActions, humanInputs: counts };
+      // **撮っていないケースにも足さない**（C138）。撮れなかった分も、理由ごと並ぶ。
+      const withCounts =
+        taken === undefined || taken.length === 0 ? withTyped : { ...withTyped, humanShots: taken };
 
       if (humanResult === undefined) return withCounts;
       return {
@@ -431,6 +439,12 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
    * 受け取った打鍵だけを数える —— 宛先違いで捨てたものは、人の手数ではない。
    */
   const typed = new Map<number, HumanInputCounts>();
+  /**
+   * **人が `p` で撮って残した絵**（C138）。判定の絵（AI が判定を出した時点）とは別に、
+   * 人が見ている間に出た札を人の手で残す。ケースのフォルダに `human-N` で置く。
+   */
+  const shots = new Map<number, HumanShot[]>();
+  const masks = sheetMaskedFields(options.sheet.meta);
   const countInput = (no: number, kind: 'verdict' | 'advance'): void => {
     const before = typed.get(no) ?? { verdict: 0, advance: 0 };
     typed.set(no, { ...before, [kind]: before[kind] + 1 });
@@ -507,6 +521,40 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
       if (input.kind === 'verdict' && revise(input.caseNo, input.humanResult)) {
         countInput(input.caseNo, 'verdict');
       }
+      return;
+    }
+
+    if (input.kind === 'shot') {
+      /**
+       * **人の番のときだけ撮る**（待っている＝画面はそのケースのもの）。
+       * 触る操作と同じ列に並べる —— 触っている最中に撮ると、どちらの画面か分からない。
+       * `# 伏せる:` の欄は判定の絵と同じく塗る（人が撮った絵だけ素のまま残さない）。
+       */
+      humanWork = humanWork
+        .then(async () => {
+          const at = (options.now ?? (() => new Date()))().toISOString();
+          const n = (shots.get(input.caseNo)?.length ?? 0) + 1;
+          const shot = await captureCaseShot({
+            session: live.session,
+            runsRoot,
+            runId: options.runId,
+            caseNo: input.caseNo,
+            tools: imageTools(),
+            base: `human-${String(n)}`,
+            ...(masks.length === 0 ? {} : { masks }),
+          });
+          shots.set(input.caseNo, [...(shots.get(input.caseNo) ?? []), { at, shot }]);
+          if (shot.state !== 'saved') {
+            // **撮れなかったことを黙らない。**人は撮れたつもりで次へ行ってしまう。
+            tellInput(`撮れなかった: ${'reason' in shot ? shot.reason : shot.state}`);
+            return;
+          }
+          patch(input.caseNo, { shots: n });
+          // **枚数を人の画面へ出す。**前の失敗の表示が残っていれば、ここで消える。
+          tellInput(undefined);
+          publish();
+        })
+        .catch((error: unknown) => tellInput(error));
       return;
     }
 
@@ -856,6 +904,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
       revised,
       touched,
       typed,
+      shots,
       options.operator,
       options.now ?? (() => new Date()),
     );

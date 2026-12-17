@@ -54,7 +54,9 @@ next to it, and the AI starts the next case on its own. You never touch the page
 
 **3. The record stays.** When the last case is placed, the run says how many a person verified, and
 `runs/<run id>/run.json` keeps every case as it was judged: the AI's result, your verdict, your handle,
-the time, and the screen at that moment (`case-001/screen.webp`).
+the time, and the screen at that moment (`case-001/screen.webp`). While a case waits for you,
+`p` saves another picture of the screen as it is right then (`case-001/human-1.webp`), for the
+permission prompt or error bar you want in the evidence without pasting it by hand.
 
 ```json
 {
@@ -168,6 +170,7 @@ under version control.
       run.json       verdicts, steps, who placed them and when
       case-001/
         screen.webp  the screen at the moment the verdict was placed
+        human-1.webp a picture you saved with `p` while the case waited (only if you did)
         screen.webm  video of the run — **only when asked for** (`--record`,
                      or "Record video" on the app's start screen)
 ```

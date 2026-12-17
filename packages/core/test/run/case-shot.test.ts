@@ -54,6 +54,29 @@ describe('captureCaseShot', () => {
     expect(new Uint8Array(written)).toEqual(PNG);
   });
 
+  /** **人が撮った絵は、判定の絵と別の名前で置く**（C138）。上書きすると判定時の画面が消える。 */
+  it('名前を渡せば、その名前で置く（人が撮った絵を判定の絵と分ける）', async () => {
+    const root = await tempDir();
+    const result = await captureCaseShot({
+      session: sessionWith(() =>
+        Promise.resolve({
+          format: 'png' as const,
+          bytes: PNG,
+          capturedAt: '2026-12-17T09:00:00.000Z',
+        }),
+      ),
+      runsRoot: root,
+      runId: '20261217-090000',
+      caseNo: 1,
+      base: 'human-2',
+    });
+
+    expect(result).toEqual({ state: 'saved', file: 'case-001/human-2.png' });
+    await expect(
+      readFile(join(root, '20261217-090000', 'case-001', 'human-2.png')),
+    ).resolves.toBeDefined();
+  });
+
   /** **置き場所が無いなら、撮らない。**失敗ではない。 */
   it('置き場所が無ければ、撮っていないと言う', async () => {
     const result = await captureCaseShot({

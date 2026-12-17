@@ -48,6 +48,8 @@ export function humanInputFor(
   if (command.kind === 'verdict') {
     return { kind: 'verdict', caseNo, humanResult: command.humanResult };
   }
+  // 撮って残す（C138）。見ているケースの番号で送る —— 実行器は待っているケース宛てだけ撮る。
+  if (command.kind === 'shot') return { kind: 'shot', caseNo };
   return undefined;
 }
 
