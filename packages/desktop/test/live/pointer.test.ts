@@ -47,6 +47,8 @@ describe('showPointer', () => {
     showPointer(root, { x: 100, y: 200, screen: { x: 200, y: 400 } });
 
     expect(root.querySelectorAll('.live-pointer')).toHaveLength(1);
+    // **飾りなので読み上げない**（2026-12-18）。「➤」と読まれても、何の意味も無い。
+    expect(root.querySelector('.live-pointer')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('同じ所を続けて指しても、増やさない', () => {

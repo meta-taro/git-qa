@@ -13,9 +13,9 @@
   --ink: #16211d;
   --ink-2: #334440;
   --ink-3: #556660;
-  --ink-4: #8a9994;
-  --accent: #059669;
-  --accent-2: #047857;
+  --ink-4: #627370;
+  --accent: #047857;
+  --accent-2: #065f46;
   --accent-soft: rgba(5, 150, 105, 0.1);
   --on-accent: #ffffff;
   --fail: #a95f00;
@@ -43,7 +43,7 @@
     --ink: #eef4f1;
     --ink-2: #cfdad5;
     --ink-3: #9db0a9;
-    --ink-4: #6d7f79;
+    --ink-4: #7d8f89;
     --accent: #34d399;
     --accent-2: #6ee7b7;
     --accent-soft: rgba(52, 211, 153, 0.14);
@@ -117,6 +117,29 @@ pre code {
   left: -999px;
   top: 8px;
 }
+/*
+ * 読み上げにだけ届く文字（見出しの段を飛ばさないため・2026-12-18）。見た目は変えない。
+ */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * キーで移った焦点に印を出す（2026-12-18・アクセシビリティ）。マウスで押したときは出さない。
+ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .skip:focus {
   left: 16px;
   z-index: 100;

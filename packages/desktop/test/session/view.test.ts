@@ -119,6 +119,8 @@ describe('renderSession', () => {
     // 積み上げない。**古い理由が残ると、いまの状態が読めない。**
     expect(errors).toHaveLength(1);
     expect(errors[0]?.textContent).toContain('500');
+    // **読み上げにも割り込んで届く**（2026-12-18・アクセシビリティ）。目を離していても止まったと分かる。
+    expect(errors[0]?.getAttribute('role')).toBe('alert');
   });
 
   it('実行が終わったら、待っているケースは無い', () => {
@@ -532,6 +534,8 @@ describe('判定の欄の組み', () => {
     renderSession(root, shot);
     expect(column('verdict').querySelector('.key-help-more [data-key="p"]')).not.toBeNull();
     expect(column('verdict').querySelector('.verdict-shots')?.textContent).toContain('2');
+    // 撮れたことは控えめに読み上げる（割り込まない）。
+    expect(column('verdict').querySelector('.verdict-shots')?.getAttribute('role')).toBe('status');
   });
 
   it('撮っていなければ枚数は出ない', () => {

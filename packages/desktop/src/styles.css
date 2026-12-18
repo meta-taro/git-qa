@@ -16,7 +16,7 @@
    * 画面の中で「いま人がやること」を 1 つだけ強く出すためだけに使う。
    * 明暗で少し振る（暗い地では明るいほうが沈まない）。
    */
-  --accent: #059669;
+  --accent: #047857;
   --on-accent: #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
 
@@ -32,8 +32,8 @@
   --muted: color-mix(in srgb, CanvasText 62%, Canvas);
   /* 判定の語の色。ライトでは白い地で読める濃さに落とす（DESIGN.md「ライトの判定の色」）。 */
   --result-verified: #047857;
-  --result-fail: #c2410c;
-  --result-auto: color-mix(in srgb, CanvasText 55%, Canvas);
+  --result-fail: #b53d0b;
+  --result-auto: color-mix(in srgb, CanvasText 60%, Canvas);
   /* アイコンの地と印（DESIGN.md「アイコン」）。明暗で変えない。 */
   --icon-ground: #34d399;
   --icon-mark: #ffffff;
@@ -1404,6 +1404,29 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .live-pointer-arrow {
     animation: none;
+  }
+}
+
+/*
+ * **キーで移った焦点に印を出す**（2026-12-18・アクセシビリティ）。
+ * 人の番はキーだけで判定を置く作りなので、いまどこに焦点があるかが見えないと押せない。
+ * マウスで押したときは出さない（`:focus-visible`）。色はアクセント（DESIGN.md）。
+ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/*
+ * **「動きを減らす」設定では、全部の動きを止める**（2026-12-18・アクセシビリティ）。
+ * 1 か所ずつ止めていたので、足した動き（判定の札・矢印の揺れ・カーソル）が漏れていた。
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

@@ -299,6 +299,8 @@ function renderVerdict(root: HTMLElement, state: SessionState, cursor: number | 
   if (awaiting.shots !== undefined && awaiting.shots > 0) {
     const shots = doc.createElement('p');
     shots.className = 'verdict-shots';
+    // 撮れたことは控えめに読み上げる（割り込まない・2026-12-18）。
+    shots.setAttribute('role', 'status');
     shots.textContent = t('verdict.shots', { count: String(awaiting.shots) });
     target.append(shots);
   }
@@ -504,6 +506,8 @@ export function showSessionError(root: HTMLElement, message: string): void {
 
   const paragraph = root.ownerDocument.createElement('p');
   paragraph.className = 'session-error';
+  // **読み上げにも割り込んで届く**（2026-12-18・アクセシビリティ）。目を離していても止まったと分かる。
+  paragraph.setAttribute('role', 'alert');
   paragraph.textContent = message;
   target.append(paragraph);
 }

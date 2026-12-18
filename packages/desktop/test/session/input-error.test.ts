@@ -32,6 +32,8 @@ describe('showInputError', () => {
     showInputError(root, 'dbboard を前面に出せなかった（いま前面に居るのは git-qa-desktop）');
 
     expect(root.querySelector('.live-input-error')?.textContent).toContain('前面に出せなかった');
+    // **読み上げにも割り込んで届く**（2026-12-18・アクセシビリティ）。
+    expect(root.querySelector('.live-input-error')?.getAttribute('role')).toBe('alert');
   });
 
   /** **直ったら消す。**出したままだと、直っているのに直っていないように見える。 */

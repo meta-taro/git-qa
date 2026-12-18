@@ -129,6 +129,7 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
         framed?.remove();
         const frameMark = doc.createElement('div');
         frameMark.className = 'live-frame';
+        frameMark.setAttribute('aria-hidden', 'true');
         frameMark.dataset['box'] = want;
         frameMark.style.left = `${String(left)}px`;
         frameMark.style.top = `${String(top)}px`;
@@ -151,6 +152,8 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
   const mark = doc.createElement('div');
   mark.className = aim.diagonal ? 'live-pointer is-diagonal' : 'live-pointer';
   mark.dataset['at'] = key;
+  // **飾りなので読み上げない**（2026-12-18・アクセシビリティ）。どこを押したかは足跡の文で残る。
+  mark.setAttribute('aria-hidden', 'true');
   mark.style.left = `${String(Math.round(on.x - box.left))}px`;
   mark.style.top = `${String(Math.round(on.y - box.top))}px`;
 
