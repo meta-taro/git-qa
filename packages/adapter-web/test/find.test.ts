@@ -224,6 +224,18 @@ describe('disabledElementMessage', () => {
  * **囲むには大きさが要る。**中心だけでは枠を描けない
  * （当て推量で広げると、別のものを囲む）。
  */
+/**
+ * **運ぶときは一瞬で運ぶ**（狭い幅でリンクを押しても移らない、の報告）。
+ *
+ * ページが \`scroll-behavior: smooth\` を持つと、運び始めた直後に測った位置は運ぶ途中のもので、
+ * 押す頃には要素がそこに無い。広い幅では運ぶ必要が無いので、狭い幅でだけ外れていた。
+ */
+describe('見える所へ運ぶ', () => {
+  it('ページの smooth の指定に関わらず、一瞬で運んでから測る', () => {
+    expect(findElementScript('保存')).toContain("behavior: 'instant'");
+  });
+});
+
 describe('見つけた所の大きさも返す（2026-09-24）', () => {
   it('探す道が、大きさも返す', () => {
     const script = findElementScript('保存');

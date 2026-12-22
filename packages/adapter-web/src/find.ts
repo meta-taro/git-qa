@@ -122,7 +122,9 @@ export function findElementScript(ref: string, kind?: ElementKind, match?: 'pref
    */
   const point = (hit) => {
     if (!hit) return null;
-    hit.el.scrollIntoView({ block: 'center', inline: 'center' });
+    // **一瞬で運ぶ。**ページが scroll-behavior: smooth だと、運ぶ途中の位置を測って外れる
+    // （広い幅では運ばないので、狭い幅でだけ「押しても移らない」になった）。
+    hit.el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     const box = hit.el.getBoundingClientRect();
     // **大きさも返す**（2026-09-24）。枠で囲むのに要る —— 中心だけでは描けない。
     return {
