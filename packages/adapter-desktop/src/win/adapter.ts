@@ -15,7 +15,9 @@ import type {
   Action,
   ActReport,
   AdapterCapabilities,
+  Box,
   ElementKind,
+  FieldBoxes,
   LiveView,
   Observation,
   PointerRef,
@@ -25,11 +27,13 @@ import type {
   TargetSession,
 } from '@git-qa/core';
 
+import { fieldBoxesIn, textBoxesIn, withoutKind } from '../ax.js';
 import { fingerprintOf } from '../fingerprint.js';
 import { isExactOcrMatch, matchesInOcr, parseOcr } from '../ocr.js';
 import type { OcrLine } from '../ocr.js';
 import { parseWinWindows, pickWindow, whyUnusable, winArgs } from './tool.js';
 import type { WinWindow } from './tool.js';
+import { asAxElements } from './tree.js';
 import type { DesktopAdapterOptions } from '../adapter.js';
 
 /**
@@ -332,6 +336,34 @@ function createSession(deps: SessionDeps): TargetSession {
       ensureOpen();
       const shot = await shoot();
       return { format: 'png', bytes: shot.bytes, capturedAt: now().toISOString() };
+    },
+
+    /**
+     * **その文字を含む部品の枠**（2026-12-22・束 C「この欄の中に出る」の Windows）。
+     * 絵は窓だけを実寸で撮るので、窓の左上を 0 にした画面の画素がそのまま絵の画素（`fieldBoxes` も同じ）。
+     */
+    async textBoxes(text: string): Promise<readonly Box[]> {
+      ensureOpen();
+      const target = await refresh();
+      return textBoxesIn(asAxElements(await readText()), text, target, 1);
+    },
+
+    /**
+     * **その名前の欄が、絵のどこに在るか**（「この欄の中に出る」と `# 伏せる:`）。
+     * 名前の付いた部品の枠と、名札なら続く入力欄（値の入る所）の枠。mac の段 1 と同じ決め方（`fieldBoxesIn`）。
+     */
+    async fieldBoxes(ref: string): Promise<FieldBoxes> {
+      ensureOpen();
+      const target = await refresh();
+      const boxes = fieldBoxesIn(asAxElements(await readText()), ref, target, 1);
+      return boxes.length === 0 ? { state: 'absent' } : { state: 'found', boxes };
+    },
+
+    /** **その種類の部品の字を除いた画面の文字**（束 C「ボタンの字は除く」の Windows）。ボタンの枠の中の字も除く。 */
+    async textExcept(kind: ElementKind): Promise<string> {
+      ensureOpen();
+      const kept = withoutKind(asAxElements(await readText()), kind);
+      return [...new Set(kept.map((el) => el.name).filter((name) => name !== ''))].join('\n');
     },
 
     /** **相手が走行中に入れ替わっていないか**（外部レビュー meta-taro/git-qa#3）。 */
