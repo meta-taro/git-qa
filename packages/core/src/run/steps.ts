@@ -46,7 +46,18 @@ export interface PlannedSeek {
   readonly direction: 'down' | 'up';
 }
 
-export type PlannedStep = PlannedAction | PlannedSeek | PlannedHold;
+/**
+ * **コマンドを流す**（C146・画面の無い相手）。`「cargo test」を流す`。
+ * `Action` にはしない —— 画面のある相手の操作ではなく、流せると名乗った相手（`runCommand`）だけが受ける。
+ */
+export interface PlannedCommand {
+  readonly kind: 'command';
+  readonly text: string;
+  /** 鉤括弧の中そのまま。**流す前に、この全文を人に見せる。** */
+  readonly command: string;
+}
+
+export type PlannedStep = PlannedAction | PlannedSeek | PlannedCommand | PlannedHold;
 
 export interface PlanOptions {
   /**
@@ -87,6 +98,11 @@ export interface PlanOptions {
    * どのパッケージかが端末と地域で変わるのが理由。**その問題が無い相手にまで押し付けない。**
    */
   readonly appId?: 'package-or-url' | 'name';
+  /**
+   * **コマンドを流せるか**（C146）。画面の無い相手の入口だけが名乗る。
+   * 名乗らない相手で `「…」を流す` は人へ回す（流す前に人が全文を見る口が無い）。
+   */
+  readonly commands?: boolean;
   /**
    * **シートに書けない値を外から取る**（C113・§14）。手順の値が `$NAME` のとき、ここに聞く。
    * **無ければ `$NAME` は使えない**（保留になる）。値は足跡に出ない（原文の `$NAME` が残る）。
@@ -452,6 +468,9 @@ function planOneStep(
   can: Can,
   values: ValueSource | undefined,
 ): PlannedStep {
+  const command = COMMAND.exec(text);
+  if (command?.groups) return planCommand(text, command.groups['command'] ?? '', can.commands);
+
   const double = DOUBLE_TAP.exec(text);
   if (double?.groups) return planDoubleTap(text, double.groups, can);
 
@@ -615,10 +634,27 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
     geolocation: options.geolocation ?? false,
     longPress: options.longPress ?? false,
     windows: options.windows ?? false,
+    commands: options.commands ?? false,
   };
   return lines.map((line) =>
     planOneStep(line, options.app, textInput, appId, keyInput, can, options.values),
   );
+}
+
+/** `「cargo test」を流す`・`「ls」を実行する`（C146）。 */
+const COMMAND = /^「(?<command>[^」]+)」を(?:流す|実行する)$/;
+
+function planCommand(text: string, command: string, commands: boolean): PlannedStep {
+  if (!commands) {
+    return {
+      kind: 'hold',
+      text,
+      reason:
+        'コマンドを流せるのは、画面の無い相手の入口（pnpm run:sheet:cli）だけ' +
+        '（流す前に全文を人に見せて、人が押してから流す）',
+    };
+  }
+  return { kind: 'command', text, command: command.trim() };
 }
 
 /** 画面に在るかどうかで決まる期待結果。 */
@@ -628,8 +664,9 @@ export interface ExpectationContains {
   /**
    * **何を読んで見るか**（C123）。無ければ画面の文字（`innerText`）。
    * `html` はブラウザが持つ DOM を文字にしたもの —— 画面に出ない head の中身を見るため。ウェブだけ。
+   * `output` は、その件で流したコマンドの出力（C146・画面の無い相手だけ）。
    */
-  readonly source?: 'html';
+  readonly source?: ExpectationSource;
   /**
    * **この種類の部品の字は数に入れない**（2026-12-17・束 C）。`（ボタンの字は除く）`。
    * 相手が部品の木からその種類を除いた文字（`textExcept`）を言えるときだけ見られる。
@@ -646,7 +683,7 @@ export interface ExpectationContains {
 export interface ExpectationAbsent {
   readonly kind: 'absent';
   readonly text: string;
-  readonly source?: 'html';
+  readonly source?: ExpectationSource;
   readonly except?: ElementKind;
 }
 
@@ -661,6 +698,25 @@ export interface ExpectationMore {
   readonly kind: 'more';
   readonly text: string;
   readonly except?: ElementKind;
+}
+
+/** 何を読んで見るか。無ければ画面の文字。 */
+export type ExpectationSource = 'html' | 'output';
+
+/** **終了コード**（C146）。`終了コードが 0`。その件で最後に流したコマンドの終わり方。 */
+export interface ExpectationExit {
+  readonly kind: 'exit';
+  readonly code: number;
+}
+
+/**
+ * **ファイルの末尾**（C146）。`ファイル「out.log」の末尾に「完了」が出る`。
+ * 場所はシートの置き場所から数える。末尾は最後の 20 行。
+ */
+export interface ExpectationFileTail {
+  readonly kind: 'fileTail';
+  readonly path: string;
+  readonly text: string;
 }
 
 /** 数の比べ方。 */
@@ -704,6 +760,8 @@ export type ExpectationCheck =
   | ExpectationMore
   | ExpectationNumber
   | ExpectationWithin
+  | ExpectationExit
+  | ExpectationFileTail
   | ExpectationHold;
 
 /** 機械で見られる期待結果（判断保留でないもの）。 */
@@ -915,7 +973,9 @@ export function planExpectation(expectedText: string): ExpectationCheck {
   if (
     planned.kind === 'number' ||
     planned.kind === 'within' ||
-    ('source' in planned && planned.source === 'html')
+    planned.kind === 'exit' ||
+    planned.kind === 'fileTail' ||
+    ('source' in planned && planned.source !== undefined)
   ) {
     return {
       kind: 'hold',
@@ -950,7 +1010,29 @@ function exceptReading(
   return { rest: expectedText.slice(0, hit.index), word, kind: KIND_WORDS[word] };
 }
 
+/** `終了コードが 0`・`終了コードが 2 になる`（C146）。 */
+const EXIT = /^\s*終了コードが\s*(?<code>\d+)\s*(?:になる|である|で終わる)?\s*[。.]?\s*$/;
+/** `ファイル「out.log」の末尾に「完了」が出る`（C146）。 */
+const FILE_TAIL =
+  /^\s*ファイル「(?<path>[^」]+)」の末尾に「(?<text>[^」]+)」(?:が|は)?\s*(?:出る|在る|ある|書かれ(?:る|ている)|入る|含まれる)\s*[。.]?\s*$/;
+const OUTPUT_BEFORE = /(?:コマンドの)?\s*出力\s*(?:に|の中に)\s*$/;
+const OUTPUT_AFTER = /^(?:が|は|も)?\s*(?:出|含まれ|入っ|在|あ|表示され)/;
+
+function outputReading(before: string, after: string): 'contains' | 'absent' | undefined {
+  if (!OUTPUT_BEFORE.test(before)) return undefined;
+  const rest = after.trimStart();
+  if (!OUTPUT_AFTER.test(rest)) return undefined;
+  return DENIES.test(rest) ? 'absent' : 'contains';
+}
+
 function planExpectationBody(expectedText: string): ExpectationCheck {
+  const exit = EXIT.exec(expectedText);
+  if (exit?.groups) return { kind: 'exit', code: Number(exit.groups['code']) };
+  const tail = FILE_TAIL.exec(expectedText);
+  if (tail?.groups) {
+    return { kind: 'fileTail', path: tail.groups['path'] ?? '', text: tail.groups['text'] ?? '' };
+  }
+
   const matches = [...expectedText.matchAll(QUOTED)].filter((m) => (m[1] ?? '') !== '');
 
   // **この欄の中に出る**（束 C）。鉤括弧 2 つのうち、この言い方だけは機械で見られる。
@@ -967,6 +1049,9 @@ function planExpectationBody(expectedText: string): ExpectationCheck {
     // **HTML を見ると書いてあれば、HTML**（C123）。ウェブだけの口で、無い相手では実行側が判断保留にする。
     const html = htmlReading(before, after);
     if (html !== undefined) return { kind: html, text, source: 'html' };
+    // **コマンドの出力に**（C146）。画面の無い相手だけの口で、無い相手では実行側が判断保留にする。
+    const output = outputReading(before, after);
+    if (output !== undefined) return { kind: output, text, source: 'output' };
 
     // **新しく出る・数で比べる**（束 C）。どちらも鉤括弧の直後の言い方で決まる。
     const more = newReading(after);
@@ -1203,6 +1288,7 @@ function planPrefixTap(
 
 /** 相手が名乗った、押し方の能力（#42）。 */
 interface Can {
+  readonly commands: boolean;
   readonly elementKinds: boolean;
   readonly doubleClick: boolean;
   readonly geolocation: boolean;

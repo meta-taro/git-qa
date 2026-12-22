@@ -73,12 +73,12 @@ export type BrowserProfileKind = 'fresh' | 'provided' | 'personal';
 
 export interface Target {
   /**
-   * `ios` は iPhone / iPad（2026-09-19）。
+   * `ios` は iPhone / iPad（2026-09-19）。`command` は画面の無い相手（コマンドを流す・C146）。
    *
    * **Android と分けてある。**触れ方が違う（押す口が無く、端末側にアプリを入れるには
    * 署名が要る）ので、**証跡を読む人が「Android と同じように操作した」と読まないため。**
    */
-  kind: 'web' | 'android' | 'ios' | 'desktop';
+  kind: 'web' | 'android' | 'ios' | 'desktop' | 'command';
   /**
    * 実際に見に行った場所（シートの `行き先`）。
    *
@@ -241,7 +241,26 @@ export interface RunCase {
    * 無ければ、人は撮っていない。
    */
   humanShots?: HumanShot[];
+  /**
+   * **その件で流したコマンド**（C146・画面の無い相手）。流した全文・終わり方・出力。
+   * 画面の無い相手では、これが画面の絵の代わりの証跡になる。
+   */
+  commands?: RunCommand[];
   note?: string;
+}
+
+/** 流したコマンド 1 本（C146）。 */
+export interface RunCommand {
+  /** シートに書かれた全文（人が見て押したもの）。 */
+  command: string;
+  /** 合図で終わった・時間切れで止めたなら `null`。 */
+  exitCode: number | null;
+  timedOut: boolean;
+  durationMs: number;
+  /** 標準出力と標準エラーを出た順に。長ければ末尾 64 KiB。 */
+  output: string;
+  /** 長くて頭を切ったか。 */
+  outputCut?: boolean;
 }
 
 /** 人が `p` で撮った 1 枚。撮れなかったときも、理由ごと並べる（黙って抜けると枚数が合わない）。 */

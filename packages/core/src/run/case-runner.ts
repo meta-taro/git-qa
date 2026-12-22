@@ -1,8 +1,16 @@
 import type { ElementKind, TargetSession } from '../adapter/types.js';
 import type { TestSpecSheet } from '../tsv/types.js';
-import type { AiResult } from './types.js';
+import type { AiResult, RunCommand } from './types.js';
 import type { CaseContext, CaseVerdict } from './execute.js';
-import type { PlannedAction, PlannedSeek, PlannedStep, ValueSource } from './steps.js';
+import type {
+  PlannedAction,
+  PlannedCommand,
+  PlannedSeek,
+  PlannedStep,
+  ValueSource,
+} from './steps.js';
+import type { CommandOutcome } from '../adapter/types.js';
+import { isCommandExpectation, judgeCommandExpectation } from './command-judge.js';
 import { seekUntilVisible } from './seek.js';
 import { sheetPreconditions } from './precondition.js';
 import { expandDates } from './dates.js';
@@ -191,12 +199,35 @@ function holdBeforeTouching(steps: PlannedStep[]): CaseVerdict | undefined {
   };
 }
 
+/** その件で流したコマンド（C146）。 */
+interface Ran {
+  last?: CommandOutcome;
+  all: RunCommand[];
+}
+
+/** 証跡に残す出力の長さの上限。長い出力は末尾を残す（落ちた所は末尾に出る）。 */
+const OUTPUT_KEEP_CHARS = 64 * 1024;
+
+function commandRecord(command: string, outcome: CommandOutcome): RunCommand {
+  const cut = outcome.output.length > OUTPUT_KEEP_CHARS;
+  return {
+    command,
+    exitCode: outcome.exitCode,
+    timedOut: outcome.timedOut,
+    durationMs: Math.round(outcome.durationMs),
+    output: cut ? outcome.output.slice(-OUTPUT_KEEP_CHARS) : outcome.output,
+    ...(cut ? { outputCut: true } : {}),
+  };
+}
+
 /** 順に操作する。落ちたら、どの手順で落ちたかを返す。 */
 async function actAll(
   ctx: CaseContext,
-  steps: (PlannedAction | PlannedSeek)[],
+  steps: (PlannedAction | PlannedSeek | PlannedCommand)[],
   options: SheetCaseRunnerOptions,
   guard: ForegroundGuard,
+  /** その件で流したコマンドを置く所（C146）。 */
+  ran: Ran = { all: [] },
 ): Promise<string | undefined> {
   for (const step of steps) {
     ctx.step(step.text);
@@ -207,7 +238,18 @@ async function actAll(
     const taken = await guard.check(ctx.session, step.text);
     if (taken !== undefined) return taken;
     try {
-      if (step.kind === 'seek') {
+      if (step.kind === 'command') {
+        // **流す前に全文を人に見せ、人が押してから流す**のは相手の仕事（`runCommand`・C146）。
+        const run = ctx.session.runCommand?.bind(ctx.session);
+        if (run === undefined) throw new Error('この相手はコマンドを流せない');
+        ran.last = await run(step.command);
+        ran.all.push(commandRecord(step.command, ran.last));
+        ctx.note?.(
+          ran.last.timedOut
+            ? '時間の上限で止めた'
+            : `終了コード ${ran.last.exitCode === null ? '無し（合図で終わった）' : String(ran.last.exitCode)}`,
+        );
+      } else if (step.kind === 'seek') {
         // **見えるまで送る**（C109）。何回送って見えたかを足跡へ。
         ctx.note?.(
           await seekUntilVisible(ctx.session, step, {
@@ -283,14 +325,21 @@ export function createSheetCaseRunner(
       ...(options.appId === undefined ? {} : { appId: options.appId }),
       // **シートに書けない値の取り口**（C113）。無ければ `$NAME` の行は保留になる。
       ...(options.values === undefined ? {} : { values: options.values }),
+      // **コマンドを流せるかは、相手が口を持つかで決まる**（C146）。
+      ...(ctx.session.runCommand === undefined ? {} : { commands: true }),
     });
     const held = holdBeforeTouching(planned);
     if (held !== undefined) return withDates(held);
 
     // ここまで来た時点で hold は無い。型の上でも落として、キャストを持ち込まない。
     const actions = planned.filter(
-      (step): step is PlannedAction | PlannedSeek => step.kind !== 'hold',
+      (step): step is PlannedAction | PlannedSeek | PlannedCommand => step.kind !== 'hold',
     );
+    /**
+     * **コマンドを流す件では、押す前の画面を比べる元にしない**（C146）。
+     * 出力は流すたびに新しく、前の件の出力が「押す前から在った」に化ける。
+     */
+    const runsCommand = actions.some((step) => step.kind === 'command');
 
     /**
      * **押す前の画面を読んでおく**（2026-09-24・人の指示）。
@@ -309,11 +358,17 @@ export function createSheetCaseRunner(
     const expectation = planExpectation(expectedText.text);
     const exceptKind = 'except' in expectation ? expectation.except : undefined;
     const readExcept = exceptReader(ctx.session, exceptKind);
-    const before = await (readExcept ?? options.readScreenText)(ctx.session).catch(() => undefined);
+    const before = runsCommand
+      ? ''
+      : await (readExcept ?? options.readScreenText)(ctx.session).catch(() => undefined);
 
-    const failure = await actAll(ctx, actions, options, guard);
+    const ran: Ran = { all: [] };
+    const failure = await actAll(ctx, actions, options, guard, ran);
+    /** **流したコマンドは、どの結末でも証跡へ**（C146）。何を流したかが残らないと、後から追えない。 */
+    const withCommands = (verdict: CaseVerdict): CaseVerdict =>
+      ran.all.length === 0 ? verdict : { ...verdict, commands: [...ran.all] };
     if (failure !== undefined) {
-      return withDates({ aiResult: 'BLOCKED', note: failure });
+      return withDates(withCommands({ aiResult: 'BLOCKED', note: failure }));
     }
 
     /**
@@ -327,6 +382,12 @@ export function createSheetCaseRunner(
     if (expectation.kind === 'hold') {
       // 操作は済んでいる。**人がライブで見て判断できる所まで進めるのが AI の仕事。**
       return withDates({ aiResult: 'BLOCKED', note: expectation.reason });
+    }
+    // **出力・終了コード・ファイルの末尾**（C146）。流し終えた時点で決まっているので読み直さない。
+    if (isCommandExpectation(expectation)) {
+      return withDates(
+        withCommands(await judgeCommandExpectation(ctx.session, expectation, ran.last)),
+      );
     }
 
     /**

@@ -15,6 +15,7 @@ import type {
   LiveViewEvent,
   Run,
   RunCase,
+  RunCommand,
   RunPrecondition,
   RunMode,
   Runner,
@@ -63,6 +64,8 @@ export interface CaseVerdict {
    * **何日を押したのかを証跡に残す**ため、判定と一緒に持ち上げる。
    */
   dates?: { said: string; resolved: string }[];
+  /** その件で流したコマンド（C146）。証跡へそのまま持ち上げる。 */
+  commands?: RunCommand[];
 }
 
 /** 人が出す判定。`AUTO_PASS` は型として書けない（C17）。 */
@@ -319,6 +322,9 @@ async function runOneCase(
     steps,
     // **何日を押したのか**（#29）。無ければ持たない（日付の言い方が無かったケース）。
     ...(verdict.dates === undefined || verdict.dates.length === 0 ? {} : { dates: verdict.dates }),
+    ...(verdict.commands === undefined || verdict.commands.length === 0
+      ? {}
+      : { commands: verdict.commands }),
     ...(url === undefined ? {} : { url }),
     recording,
     screenshot,

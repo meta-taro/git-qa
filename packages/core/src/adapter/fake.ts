@@ -54,6 +54,8 @@ const defaultTarget = (kind: Target['kind']): Target => {
       return { kind, browser: 'Fake Browser', build };
     case 'desktop':
       return { kind, device: 'Fake Desktop', build };
+    case 'command':
+      return { kind, build };
   }
 };
 

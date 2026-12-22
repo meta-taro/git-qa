@@ -77,7 +77,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "enum": ["web", "android", "ios", "desktop"],
+          "enum": ["web", "android", "ios", "desktop", "command"],
           "description": "ios は iPhone / iPad。Android と分けてある — 触れ方が違う（押す口が無く、端末側にアプリを入れるには署名が要る）ので、証跡を読む人が「Android と同じように操作した」と読まないため。"
         },
         "destination": {
@@ -161,21 +161,37 @@
       "required": ["at", "checked", "met"],
       "additionalProperties": false,
       "properties": {
-        "at": { "type": "string", "format": "date-time" },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
         "checked": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "met": { "type": "boolean" },
+        "met": {
+          "type": "boolean"
+        },
         "reason": {
           "description": "満たしていなかった文と理由。",
           "type": "string",
           "minLength": 1
         }
       },
-      "if": { "properties": { "met": { "const": false } } },
-      "then": { "required": ["reason"] }
+      "if": {
+        "properties": {
+          "met": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "required": ["reason"]
+      }
     },
     "liveView": {
       "description": "画面が映像を読みに来た／離れた時刻（#33）。配る側から見えるのはそれだけなので「切断」とは書かない（網か、閉じたのか、再読み込みかは区別できない）。画面を持たない実行と古い証跡には無い。",
@@ -328,6 +344,42 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/humanShot"
+          }
+        },
+        "commands": {
+          "description": "その件で流したコマンド（C146・画面の無い相手）。流した全文・終わり方・出力。画面の無い相手では、これが画面の絵の代わりの証跡になる。",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["command", "exitCode", "timedOut", "durationMs", "output"],
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "description": "シートに書かれた全文（人が見て押したもの）。",
+                "type": "string",
+                "minLength": 1
+              },
+              "exitCode": {
+                "description": "合図で終わった・時間切れで止めたなら null。",
+                "type": ["integer", "null"]
+              },
+              "timedOut": {
+                "type": "boolean"
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "output": {
+                "description": "標準出力と標準エラーを出た順に。長ければ末尾 64 KiB。",
+                "type": "string"
+              },
+              "outputCut": {
+                "description": "長くて頭を切ったか。",
+                "type": "boolean"
+              }
+            }
           }
         },
         "note": {
@@ -598,18 +650,34 @@
             "required": ["label", "x", "y", "width", "height"],
             "additionalProperties": false,
             "properties": {
-              "label": { "type": "string", "minLength": 1 },
-              "x": { "type": "number" },
-              "y": { "type": "number" },
-              "width": { "type": "number", "minimum": 0 },
-              "height": { "type": "number", "minimum": 0 }
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         },
         "notOnScreen": {
           "description": "伏せると書かれたのに、この画面には無かった欄の名前。",
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "allOf": [

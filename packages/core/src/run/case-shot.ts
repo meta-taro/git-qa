@@ -23,6 +23,8 @@ import type { CaseScreenshot, MaskedBox } from './types.js';
 
 /** 撮る口だけを借りる。**セッション全部を知らなくてよい。** */
 type Shooter = {
+  /** 画面の無い相手（`command`・C146）には撮る画面が無い。 */
+  target?: { readonly kind: string };
   screenshot?: (options?: ScreenshotOptions) => Promise<Screenshot>;
   fieldBoxes?: (ref: string) => Promise<FieldBoxes>;
 };
@@ -58,6 +60,10 @@ export async function captureCaseShot(options: CaptureCaseShotOptions): Promise<
   // **置き場所が無いなら、撮らない。**呼び側が渡していないだけで、失敗ではない。
   if (runsRoot === undefined) return { state: 'not_requested' };
 
+  // **画面の無い相手**（C146）。撮れなかったのではなく、撮る画面が無い。出力は `commands` に残る。
+  if (session.target?.kind === 'command') {
+    return { state: 'unsupported', reason: '画面の無い相手（出力は run.json の commands に残る）' };
+  }
   if (session.screenshot === undefined) {
     return { state: 'unsupported', reason: 'この相手は画面を撮る口を持っていない' };
   }

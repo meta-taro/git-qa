@@ -110,6 +110,18 @@ export interface TargetSession {
    * **持たない相手もある**ので任意（無ければ、いままでどおり何も指さない）。
    */
   locate?(ref: string): Promise<boolean>;
+  /**
+   * **コマンドを流す**（C146・画面の無い相手）。`「cargo test」を流す`。
+   *
+   * **流す前に、全文を人に見せて、人が押してから流す**（毎回）。押されなければ投げる。
+   * 人が居ない入口では、この口を持つ相手を作らない。持たない相手では、その手順は人へ回る。
+   */
+  runCommand?(command: string): Promise<CommandOutcome>;
+  /**
+   * **ファイルの末尾**（C146）。場所はシートの置き場所から数える（外へは出ない）。
+   * 末尾の `lines` 行（既定 20）を返す。無ければ投げる。
+   */
+  readFileTail?(path: string, lines?: number): Promise<string>;
   observe(): Promise<Observation>;
   /**
    * 判定を置く時点の絵。`options.format` が `'png'` なら、**塗れる形で**撮る
@@ -238,6 +250,17 @@ export interface Observation {
 export interface ScreenshotOptions {
   /** 塗るので png で。省けば相手の出しやすい形。 */
   readonly format?: 'png';
+}
+
+/** 流したコマンドの終わり方（C146）。 */
+export interface CommandOutcome {
+  /** 標準出力と標準エラーを、出た順に合わせたもの。 */
+  readonly output: string;
+  /** 終了コード。合図で終わった・時間切れで止めたなら `null`。 */
+  readonly exitCode: number | null;
+  /** 時間の上限で止めたか。 */
+  readonly timedOut: boolean;
+  readonly durationMs: number;
 }
 
 /** 絵の中の枠（画素）。 */

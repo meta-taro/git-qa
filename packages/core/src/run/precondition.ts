@@ -49,6 +49,8 @@ export function sheetPreconditions(meta: Record<string, string>): PreconditionCh
     if (
       expectation.kind === 'more' ||
       expectation.kind === 'within' ||
+      expectation.kind === 'exit' ||
+      expectation.kind === 'fileTail' ||
       ('source' in expectation && expectation.source !== undefined) ||
       ('except' in expectation && expectation.except !== undefined)
     ) {
