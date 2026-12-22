@@ -18,6 +18,7 @@ export type {
   Point,
   Run,
   RunCase,
+  RunPrecondition,
   RunMode,
   Runner,
   RunStep,
@@ -115,6 +116,15 @@ export type { CaptureCaseShotOptions } from './run/case-shot.js';
 
 // 伏せる欄（`# 伏せる:`・2026-12-13）。欄の枠は相手が言い、絵を塗るのは core。
 export { MASK_KEY, sheetMaskedFields } from './run/mask.js';
+// 前提を画面で見る（`# 前提:`・C145）。期待結果の言い方の文だけ。
+export {
+  PRECONDITION_KEY,
+  checkPreconditions,
+  sheetPreconditionCheck,
+  sheetPreconditions,
+  type CheckPreconditionsOptions,
+  type PreconditionCheck,
+} from './run/precondition.js';
 export { paintBoxes } from './run/png-paint.js';
 export { manyByPrefixMessage, noneByPrefixMessage, pickByPrefix } from './adapter/prefix.js';
 export {

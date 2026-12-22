@@ -471,6 +471,14 @@ function renderSummary(doc: Document, state: SessionState): HTMLElement[] {
  */
 function renderEvidence(doc: Document, state: SessionState): HTMLElement[] {
   const out: HTMLElement[] = [];
+  // **前提が満たされていなければ、どの件も流していない**（C145）。0 件で黙って終わらせない。
+  if (state.preconditionUnmet !== undefined) {
+    const unmet = doc.createElement('p');
+    unmet.className = 'session-error';
+    unmet.setAttribute('role', 'alert');
+    unmet.textContent = `${t('verdict.preconditionUnmet')} ${state.preconditionUnmet}`;
+    out.push(unmet);
+  }
   if (state.runJsonPath !== undefined) {
     const saved = doc.createElement('p');
     saved.className = 'verdict-evidence';

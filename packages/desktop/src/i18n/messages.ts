@@ -90,6 +90,8 @@ const ja = {
   'verdict.openOutside':
     'ブラウザで開いているので、ここからは開けない。場所をそのまま辿ってください',
   'verdict.saveFailed': '証跡を書けなかった:',
+  'verdict.preconditionUnmet':
+    'シートの前提が満たされていないので、どの件も流していません。前提を整えてから、続きから流してください:',
   // 上の帯・一覧の 2 行目・判定の欄の見出し・終わったときのまとめ（2026-10-21・DESIGN.md）
   'topbar.progress': '{total} 件のうち {placed} 件に結果',
   'topbar.phase.setup': '準備',
@@ -293,6 +295,8 @@ const en: Record<keyof typeof ja, string> = {
   'verdict.openFailed': 'Cannot open the evidence folder: {message}',
   'verdict.openOutside': 'Opened in a browser, so this cannot open it here. Follow the path above',
   'verdict.saveFailed': 'Could not write evidence:',
+  'verdict.preconditionUnmet':
+    "The sheet's precondition is not met, so no case was run. Set it up, then resume the run:",
   'topbar.progress': '{placed} of {total} cases have a result',
   'topbar.phase.setup': 'Setting up',
   'topbar.phase.running': 'AI is operating',

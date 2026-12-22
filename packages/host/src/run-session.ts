@@ -1,3 +1,4 @@
+import { preconditionOf } from './precondition.js';
 import { runnerOf } from './release.js';
 import { valuesFromEnv } from './sheet-values.js';
 import { execFile } from 'node:child_process';
@@ -311,6 +312,8 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   /** 証跡を書いた場所と、書けなかった理由。**どちらも人に見せる。** */
   let runJsonPath: string | undefined;
   let saveError: string | undefined;
+  /** 前提が満たされていなかった理由（C145）。在れば、どの件も流していない。 */
+  let preconditionUnmet: string | undefined;
   /** 映像が止まった理由。**黙って真っ黒にしない。** */
   let liveError: string | undefined;
   /** 映像は流れているのに、本物の画面を映せていない理由（FLAG_SECURE など）。 */
@@ -408,6 +411,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
       ...(inputError === undefined ? {} : { inputError }),
       ...(runJsonPath === undefined ? {} : { runJsonPath }),
       ...(saveError === undefined ? {} : { saveError }),
+      ...(preconditionUnmet === undefined ? {} : { preconditionUnmet }),
       ...(pointing === undefined ? {} : { pointing }),
       // **押さなくても進むことを、画面に出し続ける。**
       ...(options.watch === undefined ? {} : { watch: { pauseMs } }),
@@ -851,7 +855,14 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     });
   }
 
+  const check = preconditionOf(options.sheet.meta, options.readScreenText, expectation ?? {});
   const done = executeRun({
+    // **前提を 1 件目の前に見る**（C145）。満たしていなければ、理由を人の画面に出す。
+    precondition: async (session) => {
+      const result = await check(session);
+      if (result?.met === false) preconditionUnmet = result.reason ?? '';
+      return result;
+    },
     runId: options.runId,
     sheet: options.sheet,
     sheetRef: options.sheetRef,

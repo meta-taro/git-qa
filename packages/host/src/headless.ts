@@ -29,6 +29,7 @@ import type {
 } from '@git-qa/core';
 
 import { createFrameRecording } from './frame-recording.js';
+import { preconditionOf } from './precondition.js';
 import { imageTools } from './image-tools.js';
 
 /** ライブ映像の枚数（橋が流す速さ）。**動画の長さを出すのに要る。** */
@@ -156,6 +157,7 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<Run> {
   }
 
   return executeRun({
+    precondition: preconditionOf(options.sheet.meta, options.readScreenText),
     runId: options.runId,
     sheet: options.sheet,
     sheetRef: options.sheetRef,
@@ -249,6 +251,7 @@ async function runWithFrames(
 /** 無人で走らせるときの、共通の渡しもの。 */
 function baseOptions(options: RunHeadlessOptions): Omit<ExecuteRunOptions, 'runCase'> {
   return {
+    precondition: preconditionOf(options.sheet.meta, options.readScreenText),
     runId: options.runId,
     sheet: options.sheet,
     sheetRef: options.sheetRef,

@@ -4,6 +4,7 @@ import type { AiResult } from './types.js';
 import type { CaseContext, CaseVerdict } from './execute.js';
 import type { PlannedAction, PlannedSeek, PlannedStep, ValueSource } from './steps.js';
 import { seekUntilVisible } from './seek.js';
+import { sheetPreconditions } from './precondition.js';
 import { expandDates } from './dates.js';
 import { alreadyThereMessage, wasAlreadyThere } from './already-there.js';
 import { createForegroundGuard, type ForegroundGuard } from './foreground-guard.js';
@@ -156,6 +157,8 @@ export function assertRunnableSheet(
       throw new Error(`検証シートに「${column}」列が無い（列: ${names.join(' / ')}）`);
     }
   }
+  // **前提の言い方も、繋ぐ前に読む**（C145）。書けない言い方は、ここで止める。
+  sheetPreconditions(sheet.meta);
   /**
    * **行ごとの待ちも、繋ぐ前に読む**（#39 の提案 2）。
    * 走っている途中で読めないと分かると、それまでの行の跡だけが残る。

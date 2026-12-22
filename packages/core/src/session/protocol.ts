@@ -90,6 +90,11 @@ export interface SessionState {
   readonly runJsonPath?: string;
   /** 証跡を書けなかった理由。**黙って消さない。** */
   readonly saveError?: string;
+  /**
+   * **シートの前提が満たされていなかった理由**（C145・`# 前提:`）。在れば、どの件も流していない。
+   * 0 件で黙って終わると、流した人には何が起きたか分からない。
+   */
+  readonly preconditionUnmet?: string;
   /** 人の判定を待っているケース番号。待っていなければ持たない。 */
   readonly awaiting?: number;
   /**

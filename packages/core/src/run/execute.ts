@@ -15,6 +15,7 @@ import type {
   LiveViewEvent,
   Run,
   RunCase,
+  RunPrecondition,
   RunMode,
   Runner,
   RunStep,
@@ -79,6 +80,11 @@ export interface ExecuteRunOptions {
   sheetRef: SheetRef;
   /** ここで繋ぐ場合。**{@link ExecuteRunOptions.session} とはどちらか一方。** */
   adapter?: TargetAdapter;
+  /**
+   * **シートの前提を画面で見る口**（C145）。1 件目の前に 1 回だけ呼ぶ。
+   * `met: false` を返せば、どの件も走らせない。見る文が無ければ `undefined` を返す。
+   */
+  precondition?: (session: TargetSession) => Promise<RunPrecondition | undefined>;
   /**
    * 既に繋いであるセッション。**宿主は映像を出すために先に繋いでいる**ので、
    * ここで繋ぎ直すと端末を二重に掴む。渡された場合は**閉じない**（持ち主が閉じる）。
@@ -366,6 +372,8 @@ export async function executeRun(options: ExecuteRunOptions): Promise<Run> {
   const findings: Finding[] = [...(options.previous?.findings ?? [])];
   /** 途中で止めたか。**止めた実行には終わりの時刻を押さない**（それが「途中」の印）。 */
   let stopped = false;
+  /** 前提を見た結果（C145）。見る文が無ければ無い。 */
+  let precondition: RunPrecondition | undefined;
 
   /** **いまの時点の証跡。**途中経過にも、最後にも、同じ形を使う。 */
   /**
@@ -407,6 +415,7 @@ export async function executeRun(options: ExecuteRunOptions): Promise<Run> {
     sheet: options.sheetRef,
     target: session.target,
     targetCheck: compareFingerprint(before, after),
+    ...(precondition === undefined ? {} : { precondition }),
     ...liveViewOf(options.liveView),
     recording: { requested: (options.recording ?? session.recording).requested },
     cases,
@@ -416,7 +425,14 @@ export async function executeRun(options: ExecuteRunOptions): Promise<Run> {
   try {
     // 人が横で見られる状態にしてから走らせる（C4）。開けずに走ると、見る先が無い。
     if (borrowed === undefined) await session.liveView.open();
-    for (const subject of subjects) {
+    /**
+     * **前提を、1 件目の前に見る**（C145）。満たしていなければ、どの件も走らせない ——
+     * 走らせると全部が FAIL になり、製品の不具合と見分けが付かない。止まった実行は「途中」なので、
+     * 前提を整えてから続きで流せる。
+     */
+    precondition = await options.precondition?.(session);
+    if (precondition?.met === false) stopped = true;
+    for (const subject of stopped ? [] : subjects) {
       // 昨日やった分は走らせない。
       if (alreadyRan.has(subject.no)) continue;
       // **止めてくれと言われたら、ここで終わる。**走らせていないものを証跡に書かない。

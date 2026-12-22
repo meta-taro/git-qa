@@ -277,6 +277,17 @@ describe('証跡の行方', () => {
     expect(open?.dataset['path']).toBe('/Users/me/runs/x/run.json');
   });
 
+  /** 前提が満たされていなければ、0 件で黙って終わらせない（C145）。 */
+  it('前提が満たされていなかったら、その理由を出す', () => {
+    renderSession(
+      root,
+      finished({ preconditionUnmet: '満たしていない: 「接続済み」と表示される' }),
+    );
+
+    expect(column('verdict').textContent).toContain('前提');
+    expect(column('verdict').textContent).toContain('「接続済み」と表示される');
+  });
+
   it('書けていなければ、開く口を出さない（押しても何も起きないを作らない）', () => {
     renderSession(root, finished({ saveError: 'EROFS' }));
 

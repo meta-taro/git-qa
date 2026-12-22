@@ -277,6 +277,17 @@ export interface LiveViewEvent {
   kind: 'joined' | 'left';
 }
 
+/** 前提を見た結果。**満たしていなかった実行は FAIL ではない** —— 製品を見る前に止まった。 */
+export interface RunPrecondition {
+  /** 見た時刻。 */
+  at: string;
+  /** 画面で見た文（シートのまま）。 */
+  checked: string[];
+  met: boolean;
+  /** 満たしていなかった文と、その理由。`met: false` のときに付く。 */
+  reason?: string;
+}
+
 export interface Run {
   schemaVersion: typeof RUN_SCHEMA_VERSION;
   runId: string;
@@ -304,6 +315,11 @@ export interface Run {
    * 古い証跡には無いので、任意にしてある。
    */
   targetCheck?: TargetCheck;
+  /**
+   * **シートの前提を画面で見た結果**（C145・`# 前提:`）。期待結果の言い方で書いた文があるときだけ付く。
+   * `met: false` なら、どの件も走らせていない（`cases` が空で、終わりの時刻も無い）。
+   */
+  precondition?: RunPrecondition;
   /**
    * **画面が映像を読みに来た／離れた時刻**（meta-taro/git-qa#33）。
    *
