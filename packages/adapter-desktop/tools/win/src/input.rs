@@ -34,14 +34,16 @@ use windows::Win32::System::Com::{
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, ExpandCollapseState_Expanded, IUIAutomation, IUIAutomationCondition,
     IUIAutomationElement, IUIAutomationExpandCollapsePattern, IUIAutomationInvokePattern,
-    IUIAutomationLegacyIAccessiblePattern, IUIAutomationScrollPattern,
+    IUIAutomationLegacyIAccessiblePattern, IUIAutomationScrollItemPattern,
+    IUIAutomationScrollPattern,
     IUIAutomationSelectionItemPattern, IUIAutomationValuePattern, ScrollAmount_LargeDecrement,
     ScrollAmount_LargeIncrement, ScrollAmount_NoAmount, TreeScope_Descendants,
     UIA_ExpandCollapsePatternId, UIA_InvokePatternId,
     UIA_IsExpandCollapsePatternAvailablePropertyId, UIA_IsInvokePatternAvailablePropertyId,
-    UIA_IsLegacyIAccessiblePatternAvailablePropertyId, UIA_IsScrollPatternAvailablePropertyId,
+    UIA_IsLegacyIAccessiblePatternAvailablePropertyId, UIA_IsScrollItemPatternAvailablePropertyId,
+    UIA_IsScrollPatternAvailablePropertyId,
     UIA_IsSelectionItemPatternAvailablePropertyId, UIA_IsValuePatternAvailablePropertyId,
-    UIA_LegacyIAccessiblePatternId, UIA_ScrollPatternId, UIA_SelectionItemPatternId,
+    UIA_LegacyIAccessiblePatternId, UIA_ScrollItemPatternId, UIA_ScrollPatternId, UIA_SelectionItemPatternId,
     UIA_ValuePatternId, UIA_PROPERTY_ID,
 };
 
@@ -241,6 +243,32 @@ pub fn scroll(hwnd: &str, x: &str, y: &str, notches: &str) -> Result<String, Str
             }
         }
         Ok(String::new())
+    })
+}
+
+/// **その点の部品を、見える所まで送る**（2026-12-22・12 月の改善案・Windows／Electron）。
+///
+/// 窓の下端に半分だけ見えているボタンは、真ん中が窓の外にあり、本物のクリックが当たらない。
+/// 押す前に `ScrollItem` で送る。**持たない相手は、持っていないと言って失敗する**（呼ぶ側が見えている所を押す）。
+pub fn reveal(hwnd: &str, x: &str, y: &str) -> Result<String, String> {
+    let (hwnd, x, y) = place(hwnd, x, y)?;
+    with_automation(hwnd, move |automation, root| {
+        let element = unsafe {
+            at_point(
+                automation,
+                root,
+                UIA_IsScrollItemPatternAvailablePropertyId,
+                x,
+                y,
+                "見える所まで送れる",
+            )
+        }?;
+        let pattern: IUIAutomationScrollItemPattern =
+            unsafe { element.GetCurrentPatternAs(UIA_ScrollItemPatternId) }
+                .map_err(|e| format!("送る口を取り出せない: {e}"))?;
+        unsafe { pattern.ScrollIntoView() }
+            .map_err(|e| format!("見える所まで送れなかった: {e}"))?;
+        Ok("revealed".into())
     })
 }
 

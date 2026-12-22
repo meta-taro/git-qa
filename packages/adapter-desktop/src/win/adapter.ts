@@ -531,7 +531,12 @@ async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
   const found =
     at.at === 'point'
       ? undefined
-      : await byText(at.ref, deps, at.kind, 'match' in at ? at.match : undefined);
+      : await revealIfCut(
+          at,
+          window,
+          await byText(at.ref, deps, at.kind, 'match' in at ? at.match : undefined),
+          deps,
+        );
   // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。UI Automation の枠は画面の座標。枠の外は押さずに止まる。
   const point =
     found !== undefined && at.at === 'within'
@@ -549,6 +554,58 @@ async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
   });
 
   return { window, point, ...(found === undefined ? {} : { candidates: found.candidates }) };
+}
+
+type Found = Awaited<ReturnType<typeof byText>>;
+
+/**
+ * **窓の上下の縁で切れているものは、押す前に見える所まで送る**（2026-12-22・12 月の改善案・Windows／Electron）。
+ *
+ * 下端に半分だけ見えているボタンは、真ん中が窓の外にある。そこを本物のクリックで押すと、
+ * 窓の縁や後ろの窓に当たる（押す前の確かめで止まるか、別の物を押す）。
+ * UI Automation の `ScrollItem` で送り、**読み直した位置**を押す。
+ * **送れない相手なら、見えている部分の真ん中を押す**（窓の外は押さない）。
+ */
+async function revealIfCut(
+  at: Exclude<PointerRef, { at: 'point' }>,
+  window: WinWindow,
+  found: Found,
+  deps: DispatchDeps,
+): Promise<Found> {
+  const span = visibleSpan(found.box, window);
+  if (span === undefined) return found;
+  const middle = (span.top + span.bottom) / 2;
+  try {
+    await deps.tool(winArgs.reveal(window.hwnd, found.box.x, middle));
+  } catch {
+    // 送る口（ScrollItem）を持たない相手は多い。止めずに、見えている部分を押す道へ落とす。
+    return { ...found, point: { x: found.point.x, y: middle } };
+  }
+  const again = await byText(
+    at.ref,
+    { ...deps, settle: true },
+    at.kind,
+    'match' in at ? at.match : undefined,
+  );
+  const still = visibleSpan(again.box, window);
+  if (still === undefined) return again;
+  return { ...again, point: { x: again.point.x, y: (still.top + still.bottom) / 2 } };
+}
+
+/** 窓の上下の縁で切れていれば、**見えている縦の範囲**を返す。切れていなければ（大きさが無いときも）`undefined`。 */
+export function visibleSpan(
+  box: { y: number; height?: number },
+  window: Pick<WinWindow, 'y' | 'height'>,
+): { top: number; bottom: number } | undefined {
+  if (box.height === undefined || box.height <= 0) return undefined;
+  const top = box.y - box.height / 2;
+  const bottom = box.y + box.height / 2;
+  const windowBottom = window.y + window.height;
+  if (top >= window.y && bottom <= windowBottom) return undefined;
+  const shownTop = Math.max(top, window.y);
+  const shownBottom = Math.min(bottom, windowBottom);
+  if (shownBottom <= shownTop) return undefined;
+  return { top: shownTop, bottom: shownBottom };
 }
 
 /** 文字で指された所を探す。**見つからないものを、当てずっぽうで押さない。** */

@@ -59,6 +59,16 @@ export const winArgs = {
    * **相手が前面に出る**（`key` と同じ仕組み）。
    */
   keys: (hwnd: number, text: string): string[] => ['keys', String(hwnd), text],
+  /**
+   * **その点の部品を、見える所まで送る**（UI Automation の `ScrollItem`・2026-12-22）。
+   * 窓の縁で切れているボタンを押す前に使う。送る口が無い相手では、道具が理由を言って失敗する。
+   */
+  reveal: (hwnd: number, x: number, y: number): string[] => [
+    'reveal',
+    String(hwnd),
+    String(Math.round(x)),
+    String(Math.round(y)),
+  ],
   exe: (pid: number): string[] => ['exe', String(pid)],
   /**
    * **前面へ出すだけ**（C108）。押し終えて静かになったら、人が見ている git-qa の窓へ返すのに使う。

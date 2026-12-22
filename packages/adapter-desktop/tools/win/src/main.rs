@@ -45,6 +45,7 @@ fn main() -> ExitCode {
         ["dblclick", hwnd, x, y] => click::double_click(hwnd, x, y),
         ["type", hwnd, x, y, text] => input::type_text(hwnd, x, y, text),
         ["scroll", hwnd, x, y, notches] => input::scroll(hwnd, x, y, notches),
+        ["reveal", hwnd, x, y] => input::reveal(hwnd, x, y),
         ["key", hwnd, key] => key::press_key(hwnd, key),
         ["keys", hwnd, text] => key::type_focused(hwnd, text),
         ["exe", pid] => window::exe_path(pid),
@@ -110,6 +111,7 @@ const USAGE: &str = "\
   git-qa-win dblclick <窓> <x> <y>   ダブルクリック（相手が前面に出る）
   git-qa-win type <窓> <x> <y> <文字>  その欄の中身を置き換える
   git-qa-win scroll <窓> <x> <y> <回数>  回す（正で下・負で上）
+  git-qa-win reveal <窓> <x> <y>     その点の部品を見える所まで送る
   git-qa-win key <窓> <キー>         キーを押す（相手が前面に出る）
   git-qa-win keys <窓> <文字>        焦点のある欄へ 1 文字ずつ打つ（相手が前面に出る）
   git-qa-win exe <プロセス番号>      実行ファイルの場所
