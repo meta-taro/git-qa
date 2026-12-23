@@ -960,6 +960,19 @@ body {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
+/* 人の番（C147）。やることは手順の欄と同じ左に揃え、案内は注記と同じ強さ。 */
+.handing-task {
+  margin: 0;
+  padding: 0.5rem 0.875rem 0;
+  font-weight: 600;
+}
+
+.handing-hint {
+  margin: 0;
+  padding: 0.25rem 0.875rem 0.5rem;
+  font-size: 0.75rem;
+}
+
 .verdict-revise,
 .verdict-not-yet {
   margin: 0;

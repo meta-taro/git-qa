@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionCase } from '@git-qa/core/session';
 
-import { humanInputFor, nextCursor } from '../../src/session/cursor.js';
+import { handingInput, humanInputFor, nextCursor } from '../../src/session/cursor.js';
 
 /**
  * 「いま見ているケース」を動かす所と、打鍵をどのケースへ送るか。
@@ -93,5 +93,33 @@ describe('humanInputFor — 止める', () => {
   /** 宛先が無ければ送らない（ほかと同じ）。 */
   it('どのケースを見ているか分からなければ、送らない', () => {
     expect(humanInputFor({ kind: 'stop' }, undefined)).toBeUndefined();
+  });
+});
+
+/**
+ * **人の番の打鍵**（C147）。Space は「済んだ」として待っている件へ送る（まだ機械の判定が無いので、
+ * 置けるかの確かめを通すと「まだ走っていない」で止まる）。判定のキーは送らずに理由を出す。
+ */
+describe('handingInput', () => {
+  const handing = { awaiting: 2, handing: { task: 'ログインする' } };
+
+  it('人の番でなければ、ここでは扱わない', () => {
+    expect(handingInput({ kind: 'advance' }, { awaiting: 2 })).toBeUndefined();
+  });
+
+  it('Space は、待っている件へ「済んだ」として送る', () => {
+    expect(handingInput({ kind: 'advance' }, handing)).toEqual({
+      send: { kind: 'advance', caseNo: 2 },
+    });
+  });
+
+  it('判定のキーは送らず、理由を返す', () => {
+    const got = handingInput({ kind: 'verdict', humanResult: 'VERIFIED' }, handing);
+    expect(got).toHaveProperty('error');
+  });
+
+  it('判定に関わらないキー（撮る・拡大）は、ここでは扱わない', () => {
+    expect(handingInput({ kind: 'shot' }, handing)).toBeUndefined();
+    expect(handingInput({ kind: 'zoom', by: 1 }, handing)).toBeUndefined();
   });
 });

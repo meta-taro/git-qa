@@ -27,7 +27,7 @@ import { renderColumns, updateColumnTexts } from './render.js';
 import { installColumnResizers } from './resize.js';
 import { installFolding } from './fold.js';
 import { connectControl, controlUrlFromLocation, sendHumanInput } from './session/control.js';
-import { humanInputFor, nextCursor, whyCannotPlace } from './session/cursor.js';
+import { handingInput, humanInputFor, nextCursor, whyCannotPlace } from './session/cursor.js';
 import { applyZoom } from './live/apply-zoom.js';
 import { nextZoom, sourcePixelRatio, zoomForPixels } from './live/zoom.js';
 import { showStretchNote } from './live/stretch.js';
@@ -790,6 +790,22 @@ function startControl(controlUrl: string): void {
       const input = humanInputFor(command, at);
       if (input === undefined) return;
       sendHumanInput(controlUrl, input).catch((error: unknown) => {
+        showSessionError(app, error instanceof Error ? error.message : String(error));
+      });
+      return;
+    }
+
+    /**
+     * **人の番**（C147）。Space は「済んだ」として待っている件へ送り、判定のキーは理由を出して送らない。
+     * 置いた合図は光らせない（判定を置いたのではない）。
+     */
+    const hand = latest === undefined ? undefined : handingInput(command, latest);
+    if (hand !== undefined) {
+      if ('error' in hand) {
+        showSessionError(app, hand.error);
+        return;
+      }
+      sendHumanInput(controlUrl, hand.send).catch((error: unknown) => {
         showSessionError(app, error instanceof Error ? error.message : String(error));
       });
       return;

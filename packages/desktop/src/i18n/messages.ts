@@ -51,6 +51,11 @@ const ja = {
   'verdict.revise': '置き直し（このケースは済んでいる。置いても次へは進まない）',
   'verdict.notYet':
     'このケースはまだ走っていない。AI が操作したら置ける（先回りして置くことはできない）',
+  'verdict.handing': '人の番',
+  'verdict.handing.hint':
+    'シートでは、ここは人がやる行です。済んだら Space（AI が次の行から続けます）。止めるなら Esc。映像の中を触っても、別の窓へ行ってもかまいません',
+  'verdict.handing.done': '済んだ（次の行へ）',
+  'verdict.handing.stop': '止める（この件は判断保留）',
   'key.prev': '前のケースを見る',
   'key.next': '次のケースを見る',
   'key.move.note': '見る場所が動く。走ったケースなら、戻って置き直せる',
@@ -260,6 +265,11 @@ const en: Record<keyof typeof ja, string> = {
   'verdict.revise': 'Re-placing a verdict (this case is done; it will not move on)',
   'verdict.notYet':
     'This case has not run yet. You can place a verdict once the AI has operated it (not before)',
+  'verdict.handing': 'Your turn',
+  'verdict.handing.hint':
+    'The sheet says a person does this step. Press Space when done (the AI continues with the next step), or Esc to stop. You may touch the live view or switch to another window',
+  'verdict.handing.done': 'Done (next step)',
+  'verdict.handing.stop': 'Stop (this case stays blocked)',
   'key.prev': 'Look at the previous case',
   'key.next': 'Look at the next case',
   'key.move.note': 'Moves what you are looking at; you can re-place on cases that ran',

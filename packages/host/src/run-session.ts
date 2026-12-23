@@ -28,6 +28,7 @@ import type {
   HumanInputCounts,
   HumanResult,
   HumanShot,
+  HumanHand,
   HumanVerdict,
   LiveViewEvent,
   Pointing,
@@ -314,6 +315,8 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   let saveError: string | undefined;
   /** 前提が満たされていなかった理由（C145）。在れば、どの件も流していない。 */
   let preconditionUnmet: string | undefined;
+  /** **人の番**（C147）。在れば、`awaiting` の件の途中で人がやることを待っている。 */
+  let handing: string | undefined;
   /** 映像が止まった理由。**黙って真っ黒にしない。** */
   let liveError: string | undefined;
   /** 映像は流れているのに、本物の画面を映せていない理由（FLAG_SECURE など）。 */
@@ -412,6 +415,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
       ...(runJsonPath === undefined ? {} : { runJsonPath }),
       ...(saveError === undefined ? {} : { saveError }),
       ...(preconditionUnmet === undefined ? {} : { preconditionUnmet }),
+      ...(handing === undefined ? {} : { handing: { task: handing } }),
       ...(pointing === undefined ? {} : { pointing }),
       // **押さなくても進むことを、画面に出し続ける。**
       ...(options.watch === undefined ? {} : { watch: { pauseMs } }),
@@ -639,6 +643,18 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
       return;
     }
 
+    /**
+     * **人の番では、判定のキーを判定にしない**（C147）。機械の判定がまだ無い件に、人の判定は置けない。
+     * 済んだ（Space）だけを受け、手数にも数えない（判定を置かずに送ったのではない）。
+     */
+    if (handing !== undefined && awaiting === input.caseNo) {
+      if (input.kind !== 'advance') return;
+      const resolveHand = waiting.get(input.caseNo);
+      waiting.delete(input.caseNo);
+      resolveHand?.(input);
+      return;
+    }
+
     const resolve = waiting.get(input.caseNo);
     if (resolve === undefined) return;
     waiting.delete(input.caseNo);
@@ -812,6 +828,36 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   };
 
   /**
+   * **件の途中で人へ渡す**（C147・シートの `（人）ログインする`）。
+   * 人の打鍵を受けるために、機械の操作はここで一度切る。済んだら（Space）機械が次の行から続ける。
+   * 鑑賞モードでも、人が済ませるまで待つ（ログインは見ているだけでは済まない）。
+   */
+  const askHumanStep = async (ctx: CaseContext, task: string): Promise<HumanHand> => {
+    if (aborted !== undefined) return { done: false, reason: aborted };
+    actionEnded();
+    pointing = undefined;
+    phase = 'waiting';
+    awaiting = ctx.subject.no;
+    handing = task;
+    publish();
+    try {
+      const input = await new Promise<HumanInput | undefined>((resolve) => {
+        waiting.set(ctx.subject.no, resolve);
+      });
+      // 止めた（Esc）・閉じた。**済んだことにしない。**
+      if (input === undefined) return { done: false, reason: aborted ?? '止めた' };
+      return { done: true, by: options.operator.handle };
+    } finally {
+      handing = undefined;
+      awaiting = undefined;
+      phase = 'running';
+      publish();
+      // ここから機械の操作に戻る（#34：操作中に届いた判定は受けない）。
+      acting = true;
+    }
+  };
+
+  /**
    * **証跡の置き場**（ケースの画面・途中経過・録画）。渡されなければ `run.json` と同じ逃がし方
    * （打った場所の `runs/`。打った場所が `/` なら書類フォルダの下・#43）。
    */
@@ -904,6 +950,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     },
     runCase,
     askHuman,
+    askHumanStep,
     ...(options.now === undefined ? {} : { now: options.now }),
   }).then(async (run) => {
     phase = 'finished';

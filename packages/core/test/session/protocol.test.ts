@@ -405,3 +405,23 @@ describe('parseSessionState — 証跡の置き場所・書けなかった理由
     },
   );
 });
+
+/** **人の番**（C147・`（人）ログインする`）。やることを画面に出す。 */
+describe('parseSessionState — 人の番', () => {
+  const base = { runId: 'r', phase: 'waiting', awaiting: 1, cases: [] };
+
+  it('やることを写す', () => {
+    expect(parseSessionState({ ...base, handing: { task: 'ログインする' } })).toMatchObject({
+      handing: { task: 'ログインする' },
+    });
+  });
+
+  it('形が違えば受け取らない', () => {
+    expect(parseSessionState({ ...base, handing: { task: 5 } })).toBeUndefined();
+    expect(parseSessionState({ ...base, handing: 'ログインする' })).toBeUndefined();
+  });
+
+  it('無ければ付けない', () => {
+    expect(parseSessionState(base)).not.toHaveProperty('handing');
+  });
+});

@@ -76,3 +76,22 @@ export function whyCannotPlace(
   }
   return undefined;
 }
+
+/**
+ * **人の番の打鍵**（C147・シートの `（人）ログインする`）。人の番でなければ `undefined`（いつもの道）。
+ *
+ * Space は「済んだ」として待っている件へ送る。いつもの道を通すと、まだ機械の判定が無い件なので
+ * 「まだ走っていない」で止まり、置いた合図（AUTO_PASS）まで光る。判定のキーは送らずに理由を返す。
+ * 撮る・拡大・見る件の移動は判定ではないので、いつもの道へ返す。
+ */
+export function handingInput(
+  command: KeyCommand,
+  state: { readonly awaiting?: number; readonly handing?: { readonly task: string } },
+): { send: HumanInput } | { error: string } | undefined {
+  if (state.handing === undefined || state.awaiting === undefined) return undefined;
+  if (command.kind === 'advance') return { send: { kind: 'advance', caseNo: state.awaiting } };
+  if (command.kind === 'verdict') {
+    return { error: `人の番です（${state.handing.task}）。済んだら Space、止めるなら Esc` };
+  }
+  return undefined;
+}

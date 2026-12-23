@@ -98,6 +98,11 @@ export interface SessionState {
   /** 人の判定を待っているケース番号。待っていなければ持たない。 */
   readonly awaiting?: number;
   /**
+   * **人の番**（C147・シートの `（人）ログインする`）。在るときは、`awaiting` の件の途中で
+   * 人がやることを待っている（判定ではない）。済んだら Space（`advance`）、止めるなら Esc。
+   */
+  readonly handing?: { readonly task: string };
+  /**
    * **いま指している場所**（要望シート No.1・2026-09-04）。
    *
    * > ある場所に矢印うにうにしたり、該当箇所四角く案内したりできますかね？
@@ -441,6 +446,13 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
     texts[key] = value;
   }
 
+  const handingRaw = raw['handing'];
+  let handing: { task: string } | undefined;
+  if (handingRaw !== undefined) {
+    if (!isRecord(handingRaw) || typeof handingRaw['task'] !== 'string') return undefined;
+    handing = { task: handingRaw['task'] };
+  }
+
   // **形が違えば、状態ごと捨てる。**当て推量で別の場所を指すと、人を誤らせる。
   let pointing: Pointing | undefined;
   if (raw['pointing'] !== undefined) {
@@ -470,6 +482,7 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
     ...(inputError === undefined ? {} : { inputError }),
     ...(liveBlocked === undefined ? {} : { liveBlocked }),
     ...texts,
+    ...(handing === undefined ? {} : { handing }),
     ...(pointing === undefined ? {} : { pointing }),
     ...(watch === undefined ? {} : { watch }),
     cases,

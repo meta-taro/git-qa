@@ -591,3 +591,30 @@ describe('終わったときのまとめ', () => {
     expect(column('verdict').querySelector('.summary-note')).toBeNull();
   });
 });
+
+/** **人の番**（C147・`（人）ログインする`）。判定の札ではなく、やることと「済んだ」を出す。 */
+describe('renderSession — 人の番', () => {
+  const handingState: SessionState = {
+    runId: '20261223-130000',
+    phase: 'waiting',
+    awaiting: 1,
+    handing: { task: 'ログインする' },
+    cases: [{ no: 1, title: 'ログインのあと' }],
+  };
+
+  it('やることと、済んだ（Space）・止める（Esc）を出し、判定の札は出さない', () => {
+    renderSession(root, handingState);
+    const verdict = column('verdict');
+    expect(verdict.querySelector('.handing-task')?.textContent).toBe('ログインする');
+    const keys = [...verdict.querySelectorAll<HTMLElement>('.key-action')].map(
+      (b) => b.dataset['key'],
+    );
+    expect(keys).toEqual([' ', 'Escape']);
+    expect(verdict.querySelector('.handing')?.getAttribute('role')).toBe('alert');
+  });
+
+  it('人の番でなければ出さない', () => {
+    renderSession(root, { ...handingState, handing: undefined } as unknown as SessionState);
+    expect(column('verdict').querySelector('.handing')).toBeNull();
+  });
+});

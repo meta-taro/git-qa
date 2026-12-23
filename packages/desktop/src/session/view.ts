@@ -219,7 +219,10 @@ function renderKeyHelp(doc: Document, enabled: boolean): HTMLElement[] {
   return [list, moreLabel, more];
 }
 
-function sectionLabel(doc: Document, key: 'verdict.yours' | 'verdict.aiView'): HTMLElement {
+function sectionLabel(
+  doc: Document,
+  key: 'verdict.yours' | 'verdict.aiView' | 'verdict.handing',
+): HTMLElement {
   const label = doc.createElement('p');
   label.className = 'verdict-section-label';
   label.textContent = t(key);
@@ -288,6 +291,12 @@ function renderVerdict(root: HTMLElement, state: SessionState, cursor: number | 
     target.append(renderField(doc, field));
   }
 
+  // **人の番**（C147）。判定の札ではなく、やることと「済んだ」を出す（まだ機械の判定が無い）。
+  if (state.handing !== undefined && !revising) {
+    target.append(renderHanding(doc, state.handing.task));
+    return;
+  }
+
   /**
    * **AI の見立ては、判定の札より上。**AI が何と言ったかは、押す前に見える所に在るべき
    * （札を大きくしたので、下へ置くと画面の外へ押し出される）。
@@ -319,6 +328,46 @@ function renderVerdict(root: HTMLElement, state: SessionState, cursor: number | 
   }
 
   target.append(...renderKeyHelp(doc, true));
+}
+
+/**
+ * **人の番**（C147・シートの `（人）ログインする`）。済んだら Space、止めるなら Esc。
+ * 札は判定の札と同じ作り（押しても打鍵と同じ道を通る）。割り込んで読み上げる（人が動く番なので）。
+ */
+function renderHanding(doc: Document, task: string): HTMLElement {
+  const box = doc.createElement('div');
+  box.className = 'handing';
+  box.setAttribute('role', 'alert');
+
+  const label = sectionLabel(doc, 'verdict.handing');
+  const what = doc.createElement('p');
+  what.className = 'handing-task';
+  what.textContent = task;
+  const hint = doc.createElement('p');
+  hint.className = 'handing-hint';
+  hint.textContent = t('verdict.handing.hint');
+
+  const keys = doc.createElement('div');
+  keys.className = 'key-help';
+  for (const [key, labelKey] of [
+    [' ', 'verdict.handing.done'],
+    ['Escape', 'verdict.handing.stop'],
+  ] as const) {
+    const action = doc.createElement('button');
+    action.type = 'button';
+    action.className = 'key-action';
+    action.dataset['key'] = key;
+    const cap = doc.createElement('span');
+    cap.className = 'key-binding';
+    cap.textContent = keyCap(key);
+    const text = doc.createElement('span');
+    text.className = 'key-label';
+    text.textContent = t(labelKey);
+    action.append(cap, text);
+    keys.append(action);
+  }
+  box.append(label, what, hint, keys);
+  return box;
 }
 
 /** シートの 1 欄。**書いた人の言葉のまま出す**（外部レビュー meta-taro/git-qa#19）。 */
