@@ -396,6 +396,9 @@ function parsePointing(raw: unknown): Pointing | undefined {
   };
 }
 
+/** 文字だけを運ぶ欄。**在れば写し、文字でなければ状態ごと捨てる**（ほかの文字の欄と同じ）。 */
+const TEXT_KEYS = ['runJsonPath', 'saveError', 'preconditionUnmet'] as const;
+
 export function parseSessionState(raw: unknown): SessionState | undefined {
   if (!isRecord(raw) || typeof raw['runId'] !== 'string') return undefined;
   if (!isOneOf(PHASES, raw['phase'])) return undefined;
@@ -426,6 +429,18 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
   const liveBlocked = raw['liveBlocked'];
   if (liveBlocked !== undefined && typeof liveBlocked !== 'string') return undefined;
 
+  /**
+   * **証跡の置き場所・書けなかった理由・前提の理由**（2026-12-23）。実行器は載せていたのに、
+   * ここで写していなかったので画面に届いていなかった（画面の検査は描く所だけを見ていた）。
+   */
+  const texts: Partial<Record<(typeof TEXT_KEYS)[number], string>> = {};
+  for (const key of TEXT_KEYS) {
+    const value = raw[key];
+    if (value === undefined) continue;
+    if (typeof value !== 'string') return undefined;
+    texts[key] = value;
+  }
+
   // **形が違えば、状態ごと捨てる。**当て推量で別の場所を指すと、人を誤らせる。
   let pointing: Pointing | undefined;
   if (raw['pointing'] !== undefined) {
@@ -454,6 +469,7 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
     ...(liveError === undefined ? {} : { liveError }),
     ...(inputError === undefined ? {} : { inputError }),
     ...(liveBlocked === undefined ? {} : { liveBlocked }),
+    ...texts,
     ...(pointing === undefined ? {} : { pointing }),
     ...(watch === undefined ? {} : { watch }),
     cases,

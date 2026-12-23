@@ -385,3 +385,23 @@ describe('parseSessionState — 黒いまま流れている理由', () => {
     expect(parseSessionState(base)).not.toHaveProperty('liveBlocked');
   });
 });
+
+/**
+ * **実行器が載せた文字の欄は、画面まで届く**（2026-12-23）。
+ * 証跡の置き場所・書けなかった理由・前提の理由を、ここで写していなかった。
+ * 画面の検査は描く所だけを見ていたので、橋を通すと消えることに気づかなかった。
+ */
+describe('parseSessionState — 証跡の置き場所・書けなかった理由・前提の理由', () => {
+  const base = { runId: 'r', phase: 'finished', cases: [] };
+
+  it.each(['runJsonPath', 'saveError', 'preconditionUnmet'])('%s を写す', (key) => {
+    expect(parseSessionState({ ...base, [key]: '中身' })).toMatchObject({ [key]: '中身' });
+  });
+
+  it.each(['runJsonPath', 'saveError', 'preconditionUnmet'])(
+    '%s が文字列でなければ受け取らない',
+    (key) => {
+      expect(parseSessionState({ ...base, [key]: 5 })).toBeUndefined();
+    },
+  );
+});
