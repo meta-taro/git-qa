@@ -36,6 +36,7 @@ export type {
   CaseSubject,
   CaseVerdict,
   ExecuteRunOptions,
+  HumanHand,
   HumanVerdict,
 } from './run/execute.js';
 export {

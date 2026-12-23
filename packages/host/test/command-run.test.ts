@@ -28,14 +28,14 @@ const sheet = parseTestSpecTsv(
   ].join('\r\n'),
 );
 
-const run = (answers: string[]) => {
+const run = (answers: string[], sheetToRun = sheet) => {
   const asked: string[] = [];
   const written: string[] = [];
   return {
     asked,
     written,
     done: runCommandSheet({
-      sheet,
+      sheet: sheetToRun,
       sheetRef: { path: 'cli.tsv', sha256: '0'.repeat(64) },
       runId: '20261223-040000',
       runsRoot: join(dir, 'runs'),
@@ -87,5 +87,40 @@ describe('runCommandSheet', () => {
     expect(result.cases[0]?.aiResult).toBe('BLOCKED');
     expect(result.cases[0]?.note).toContain('流さなかった');
     expect(result.cases[0]?.result).toBe('SKIP');
+  });
+
+  /** **人がやる行**（C147）。端末で人の番を出し、済んだと答えたら次の行から流す。 */
+  it('（人）の行は人の番を出し、済んだら続けて、足跡に人のハンドルを残す', async () => {
+    const withHuman = parseTestSpecTsv(
+      [
+        '#! md-business:test-spec-tsv/v1',
+        '# タイトル: 人の番がある',
+        'No.:number!\t項目!\t手順:multiline!\t期待結果:multiline!',
+        '1\tログインのあと\t1. （人）ログインする\\n2. 「echo ok」を流す\t出力に「ok」が出る',
+      ].join('\r\n'),
+    );
+    const { asked, done } = run(['y', 'y', 'v'], withHuman);
+    const result = await done;
+    expect(asked[0]).toContain('人の番');
+    expect(asked[0]).toContain('ログインする');
+    expect(result.cases[0]?.result).toBe('VERIFIED');
+    expect(result.cases[0]?.steps[0]).toEqual(
+      expect.objectContaining({ label: '（人）ログインする', humanBy: 'octocat' }),
+    );
+  });
+
+  it('人の番で済んでいないと答えたら、その件は判断保留', async () => {
+    const withHuman = parseTestSpecTsv(
+      [
+        '#! md-business:test-spec-tsv/v1',
+        '# タイトル: 人の番がある',
+        'No.:number!\t項目!\t手順:multiline!\t期待結果:multiline!',
+        '1\tログインのあと\t（人）ログインする\t出力に「ok」が出る',
+      ].join('\r\n'),
+    );
+    const { done } = run(['n', 'b'], withHuman);
+    const result = await done;
+    expect(result.cases[0]?.aiResult).toBe('BLOCKED');
+    expect(result.cases[0]?.note).toContain('人が済ませなかった');
   });
 });

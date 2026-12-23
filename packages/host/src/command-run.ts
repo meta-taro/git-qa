@@ -2,6 +2,7 @@ import { assertRunnableSheet, createSheetCaseRunner, executeRun, sheetWaitMs } f
 import type {
   Actor,
   CaseVerdict,
+  HumanHand,
   HumanResult,
   HumanVerdict,
   Run,
@@ -85,7 +86,22 @@ export async function runCommandSheet(options: RunCommandSheetOptions): Promise<
     },
     runCase,
     askHuman: (ctx, verdict) => askVerdict(options, ctx.subject.no, verdict),
+    askHumanStep: (ctx, task) => askHand(options, ctx.subject.no, task),
   });
+}
+
+/** **人の番**（C147）。やることを見せて、済んだかを聞く。`y` だけが「済んだ」。 */
+async function askHand(
+  options: RunCommandSheetOptions,
+  no: number,
+  task: string,
+): Promise<HumanHand> {
+  const answer = await options.ask(
+    `\n── No.${String(no)} 人の番 ──\n${task}\n済んだら y、止めるならそれ以外: `,
+  );
+  return answer.trim().toLowerCase() === 'y'
+    ? { done: true, by: options.operator.handle }
+    : { done: false, reason: '端末で止めた' };
 }
 
 /** 機械の判定を見せて、人の判定を 1 つ受け取る。知らない打鍵は聞き直す。 */

@@ -57,7 +57,18 @@ export interface PlannedCommand {
   readonly command: string;
 }
 
-export type PlannedStep = PlannedAction | PlannedSeek | PlannedCommand | PlannedHold;
+/**
+ * **人がやる手順**（C147）。`（人）ログインする`。
+ * 機械はこの行で人へ渡し、人が済ませたら次の行から続ける。**機械は何も操作しない。**
+ */
+export interface PlannedHuman {
+  readonly kind: 'human';
+  readonly text: string;
+  /** 印を剥がした、人がやること。人の画面にそのまま出す。 */
+  readonly task: string;
+}
+
+export type PlannedStep = PlannedAction | PlannedSeek | PlannedCommand | PlannedHuman | PlannedHold;
 
 export interface PlanOptions {
   /**
@@ -103,6 +114,11 @@ export interface PlanOptions {
    * 名乗らない相手で `「…」を流す` は人へ回す（流す前に人が全文を見る口が無い）。
    */
   readonly commands?: boolean;
+  /**
+   * **人へ渡す口があるか**（C147）。人が見ている実行だけが持つ。
+   * 無ければ `（人）…` の行は保留になる（自動の実行で、誰も居ない所へ渡さない）。
+   */
+  readonly humanHand?: boolean;
   /**
    * **シートに書けない値を外から取る**（C113・§14）。手順の値が `$NAME` のとき、ここに聞く。
    * **無ければ `$NAME` は使えない**（保留になる）。値は足跡に出ない（原文の `$NAME` が残る）。
@@ -636,9 +652,29 @@ export function planSteps(stepsText: string, options: PlanOptions = {}): Planned
     windows: options.windows ?? false,
     commands: options.commands ?? false,
   };
-  return lines.map((line) =>
-    planOneStep(line, options.app, textInput, appId, keyInput, can, options.values),
-  );
+  return lines.map((line) => {
+    const human = HUMAN.exec(line);
+    if (human !== null) return planHuman(line, human.groups?.['task'] ?? '', options.humanHand);
+    return planOneStep(line, options.app, textInput, appId, keyInput, can, options.values);
+  });
+}
+
+/** `（人）ログインする`・`(人) …`・`人: …`・`人：…`（C147）。 */
+const HUMAN = /^(?:[（(]人[）)]|人\s*[:：])\s*(?<task>.*)$/;
+
+function planHuman(text: string, task: string, humanHand = false): PlannedStep {
+  const what = task.trim();
+  if (what === '') {
+    return { kind: 'hold', text, reason: '人がやることが書かれていない（（人）のあとに書く）' };
+  }
+  if (!humanHand) {
+    return {
+      kind: 'hold',
+      text,
+      reason: `人がやる行（${what}）。人が見ている実行で流す（自動の実行には渡す相手が居ない）`,
+    };
+  }
+  return { kind: 'human', text, task: what };
 }
 
 /** `「cargo test」を流す`・`「ls」を実行する`（C146）。 */

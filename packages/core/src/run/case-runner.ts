@@ -5,6 +5,7 @@ import type { CaseContext, CaseVerdict } from './execute.js';
 import type {
   PlannedAction,
   PlannedCommand,
+  PlannedHuman,
   PlannedSeek,
   PlannedStep,
   ValueSource,
@@ -220,10 +221,28 @@ function commandRecord(command: string, outcome: CommandOutcome): RunCommand {
   };
 }
 
+/** 人へ渡して、済むまで待つ（C147）。済まなければ、止まった理由を返す。 */
+async function handOver(ctx: CaseContext, step: PlannedHuman): Promise<string | undefined> {
+  const hand = ctx.handToHuman;
+  // 計画の時点で口が在ることは見ている。ここで無いのは呼び出し側の食い違い。
+  if (hand === undefined) return `「${step.text}」で止まった: 人へ渡す口が無い`;
+  try {
+    const result = await hand(step.task);
+    if (!result.done) {
+      return `「${step.text}」で止まった: 人が済ませなかった${result.reason === undefined ? '' : `（${result.reason}）`}`;
+    }
+    ctx.byHuman?.(result.by);
+    ctx.note?.(`人がした（${result.by}）`);
+    return undefined;
+  } catch (error: unknown) {
+    return `「${step.text}」で止まった: ${errorMessage(error)}`;
+  }
+}
+
 /** 順に操作する。落ちたら、どの手順で落ちたかを返す。 */
 async function actAll(
   ctx: CaseContext,
-  steps: (PlannedAction | PlannedSeek | PlannedCommand)[],
+  steps: (PlannedAction | PlannedSeek | PlannedCommand | PlannedHuman)[],
   options: SheetCaseRunnerOptions,
   guard: ForegroundGuard,
   /** その件で流したコマンドを置く所（C146）。 */
@@ -231,6 +250,16 @@ async function actAll(
 ): Promise<string | undefined> {
   for (const step of steps) {
     ctx.step(step.text);
+    /**
+     * **人の番**（C147）。前面の見張りは掛けない —— 人はログインのために別の窓へ行ってよい。
+     * 済んだら、人が動かした前面に追い付いてから次の行へ。
+     */
+    if (step.kind === 'human') {
+      const left = await handOver(ctx, step);
+      if (left !== undefined) return left;
+      await guard.remember(ctx.session);
+      continue;
+    }
     /**
      * **触る前に、前面が替わっていないかを見る**（C121）。
      * 別の人が端末を使い始めていれば、その上でこちらの手順を押さない。触らずに人へ渡す。
@@ -327,13 +356,16 @@ export function createSheetCaseRunner(
       ...(options.values === undefined ? {} : { values: options.values }),
       // **コマンドを流せるかは、相手が口を持つかで決まる**（C146）。
       ...(ctx.session.runCommand === undefined ? {} : { commands: true }),
+      // **人へ渡す口は、人が見ている実行だけが持つ**（C147）。
+      ...(ctx.handToHuman === undefined ? {} : { humanHand: true }),
     });
     const held = holdBeforeTouching(planned);
     if (held !== undefined) return withDates(held);
 
     // ここまで来た時点で hold は無い。型の上でも落として、キャストを持ち込まない。
     const actions = planned.filter(
-      (step): step is PlannedAction | PlannedSeek | PlannedCommand => step.kind !== 'hold',
+      (step): step is PlannedAction | PlannedSeek | PlannedCommand | PlannedHuman =>
+        step.kind !== 'hold',
     );
     /**
      * **コマンドを流す件では、押す前の画面を比べる元にしない**（C146）。

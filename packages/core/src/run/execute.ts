@@ -53,7 +53,18 @@ export interface CaseContext {
   readonly step: (label?: string) => void;
   /** **直前の足跡に、何をどう操作したかを付ける**（#42）。アダプタが言ったものをそのまま。 */
   readonly note?: (detail: string) => void;
+  /**
+   * **人へ渡す**（C147・`（人）ログインする`）。済むまで待つ。人が見ている実行だけが持つ。
+   * 無い実行では、人がやる行は触る前に保留になる。
+   */
+  readonly handToHuman?: (task: string) => Promise<HumanHand>;
+  /** **直前の足跡を「人がした」にする**（C147）。済ませた人のハンドル。 */
+  readonly byHuman?: (by: string) => void;
 }
+
+/** 人へ渡した手順の結末（C147）。`by` は個人名ではなくハンドル。 */
+export type HumanHand =
+  { readonly done: true; readonly by: string } | { readonly done: false; readonly reason?: string };
 
 /** AI が出す判定。`VERIFIED` は型として書けない（C17）。 */
 export interface CaseVerdict {
@@ -109,6 +120,11 @@ export interface ExecuteRunOptions {
    * `AUTO_PASS` になる。繰り上げない。
    */
   askHuman?: (ctx: CaseContext, verdict: CaseVerdict) => Promise<HumanVerdict | undefined>;
+  /**
+   * **件の途中で人へ渡す**（C147）。シートの `（人）…` の行で呼ぶ。
+   * 人が見ている実行（auto 以外）だけが渡せる。渡さなければ、その行は保留になる。
+   */
+  askHumanStep?: (ctx: CaseContext, task: string) => Promise<HumanHand>;
   /**
    * 証跡の置き場所。**渡すと、ケースごとに画面を 1 枚残す。**
    * 渡さなければ撮らない（`screenshot.state` が `not_requested` になる）。
@@ -211,7 +227,14 @@ export function toCaseSubjects(sheet: TestSpecSheet): CaseSubject[] {
 }
 
 /** 設定同士の食い違いは、走らせる前に落とす。走ってからでは実行が 1 本無駄になる。 */
-function assertModeMatchesAskHuman(mode: RunMode, hasAskHuman: boolean): void {
+function assertModeMatchesAskHuman(
+  mode: RunMode,
+  hasAskHuman: boolean,
+  hasAskHumanStep = false,
+): void {
+  if (mode === 'auto' && hasAskHumanStep) {
+    throw new Error('mode が auto の実行では askHumanStep を渡せない（人へ渡しても誰も居ない）');
+  }
   if (mode === 'auto' && hasAskHuman) {
     throw new Error('mode が auto の実行では askHuman を渡せない（誰も見ない実行のはずなので）');
   }
@@ -251,7 +274,15 @@ async function runOneCase(
       const last = steps.at(-1);
       if (last !== undefined && detail !== '') last.detail = detail;
     },
+    byHuman: (by: string): void => {
+      const last = steps.at(-1);
+      if (last !== undefined) last.humanBy = by;
+    },
   };
+  const askStep = options.askHumanStep;
+  if (askStep !== undefined) {
+    Object.assign(ctx, { handToHuman: (task: string) => askStep(ctx, task) });
+  }
 
   const startedAt = now().toISOString();
   /**
@@ -364,7 +395,11 @@ export function keepOnly(
 export async function executeRun(options: ExecuteRunOptions): Promise<Run> {
   const now = options.now ?? ((): Date => new Date());
   assertOneTarget(options);
-  assertModeMatchesAskHuman(options.mode, options.askHuman !== undefined);
+  assertModeMatchesAskHuman(
+    options.mode,
+    options.askHuman !== undefined,
+    options.askHumanStep !== undefined,
+  );
   const subjects = keepOnly(toCaseSubjects(options.sheet), options.only);
 
   // **続きなら、始まりは前のまま。**今日始めたことにしない。
