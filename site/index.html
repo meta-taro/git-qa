@@ -441,7 +441,7 @@
                 に入れられます。判定を置き終わると「証跡の場所を開く」で、その場所がファイル管理ソフトで開きます。
               </p>
             </div>
-            <pre><code>runs/&lt;日時&gt;/
+            <pre tabindex="0"><code>runs/&lt;日時&gt;/
   run.json        … 判定・手順・誰がいつ置いたか
   case-001/
     screen.webp   … 判定を置く時点の画面
@@ -458,7 +458,7 @@
                 走らせていないケースは証跡に書きません。「止めたので保留」と書くと、走らせた末に保留になったケースと見分けが付かなくなるからです。シートが書き換わっていれば続きからは走らせません。
               </p>
             </div>
-            <pre><code>$ pnpm check:run runs/&lt;日時&gt;/run.json
+            <pre tabindex="0"><code>$ pnpm check:run runs/&lt;日時&gt;/run.json
 証跡: 20260911-190000
 シート: サンプル 検証シート（docs/test-specs/001.tsv）
 人が見て置いた判定: 4 件 / 全 5 件
@@ -521,7 +521,9 @@
                 外の道具から、シートとケースを指して起動することもできます（<code>git-qa://run?sheet=…&amp;case=…</code>）。検証の漏れを並べる側の道具のアイコンから、そのケースだけを始められます。
               </p>
             </div>
-            <pre><code>$ pnpm mcp                                              # Android（既定）
+            <pre
+              tabindex="0"
+            ><code>$ pnpm mcp                                              # Android（既定）
 $ GIT_QA_MCP_TARGET=web GIT_QA_MCP_URL=http://localhost:3000/ pnpm mcp
 $ GIT_QA_MCP_TARGET=desktop GIT_QA_MCP_APP=メモ pnpm mcp
 

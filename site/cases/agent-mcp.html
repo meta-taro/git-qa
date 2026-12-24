@@ -127,7 +127,9 @@
             git-qa のクローンから <code>pnpm mcp</code> で起きます（Claude Code なら
             <code>.mcp.json</code> に登録済み）。相手は環境変数で選びます。
           </p>
-          <pre><code>$ pnpm mcp                                                        # Android（既定）
+          <pre
+            tabindex="0"
+          ><code>$ pnpm mcp                                                        # Android（既定）
 $ GIT_QA_MCP_TARGET=web GIT_QA_MCP_URL=http://localhost:3000/ pnpm mcp   # ウェブ
 $ GIT_QA_MCP_TARGET=desktop GIT_QA_MCP_APP=メモ pnpm mcp                 # デスクトップ</code></pre>
           <figure class="shot">
@@ -147,7 +149,7 @@ $ GIT_QA_MCP_TARGET=desktop GIT_QA_MCP_APP=メモ pnpm mcp                 # デ
             <code>element_tap</code>
             に渡せば、座標を当てにいかなくて済みます。名前を推し量ると、外れたときにしか気づけません。
           </p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <tr>
                 <th><code>element_list</code></th>

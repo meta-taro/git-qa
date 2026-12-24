@@ -76,3 +76,33 @@ describe('配布ページ：見出しの順', () => {
     expect(skips).toEqual([]);
   });
 });
+
+/**
+ * **横に送れる箱へ、キーボードで入れる**（2026-12-25・axe の scrollable-region-focusable・serious）。
+ * 狭い幅ではコードの箱（pre）と表の囲み（.table-wrap）が横に送れる。中に押せる物が無いと、
+ * キーボードだけの人は送れない。箱そのものに焦点が入るようにする（tabindex="0"）。
+ */
+describe('配布ページ：横に送れる箱', () => {
+  const all = [
+    'index.html',
+    'en/index.html',
+    'download.html',
+    'releases.html',
+    'roadmap.html',
+    'cases/index.html',
+    'cases/agent-mcp.html',
+    'cases/regression-sheet.html',
+    'cases/who-verified.html',
+  ];
+
+  it.each(all)('%s：pre と .table-wrap に焦点が入る', (page) => {
+    const html = readFileSync(
+      fileURLToPath(new URL(`../../../../site/${page}`, import.meta.url)),
+      'utf8',
+    );
+    const boxes = [...html.matchAll(/<pre\b[^>]*>|<div class="table-wrap"[^>]*>/g)].map(
+      (m) => m[0],
+    );
+    expect(boxes.filter((tag) => !tag.includes('tabindex="0"'))).toEqual([]);
+  });
+});

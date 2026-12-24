@@ -153,14 +153,14 @@
           <p>
             途中で落ちても、そこまでに置いた判定は残ります。終わりの時刻が無ければ途中、というのが目印です。
           </p>
-          <pre><code>runs/&lt;日時&gt;/
+          <pre tabindex="0"><code>runs/&lt;日時&gt;/
   run.json        … 判定・手順・誰がいつ置いたか（1 件終わるたびに書く）
   case-001/
     screen.webp   … 判定を置く時点の画面
     screen.webm   … AI が操作している間の動画（録画を選んだとき）</code></pre>
 
           <h2>3. 結果の語彙は 5 つ</h2>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <tr>
                 <th><code>VERIFIED</code></th>
@@ -191,7 +191,7 @@
             置かれた判定がどのシートの、どの文面に対するものかは、後から確かめられます。シートが書き換わっていれば落ちます。ウェブなら判定した時点の
             URL も残り、同じ見た目の別ページを絵だけで見分けなくて済みます（クエリの値は伏せます）。
           </p>
-          <pre><code>$ pnpm check:run runs/&lt;日時&gt;/run.json
+          <pre tabindex="0"><code>$ pnpm check:run runs/&lt;日時&gt;/run.json
 証跡: 20260911-190000
 シート: サンプル 検証シート（docs/test-specs/001.tsv）
 人が見て置いた判定: 4 件 / 全 5 件

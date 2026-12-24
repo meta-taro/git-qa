@@ -439,7 +439,7 @@
                 evidence folder in your file manager.
               </p>
             </div>
-            <pre><code>runs/&lt;timestamp&gt;/
+            <pre tabindex="0"><code>runs/&lt;timestamp&gt;/
   run.json        … verdicts, steps, who signed off and when
   case-001/
     screen.webp   … the screen at the moment of the verdict
@@ -502,7 +502,9 @@
                 write <code>VERIFIED</code>, the point of the tool would be gone.
               </p>
             </div>
-            <pre><code>$ pnpm mcp                                                    # Android (default)
+            <pre
+              tabindex="0"
+            ><code>$ pnpm mcp                                                    # Android (default)
 $ GIT_QA_MCP_TARGET=web GIT_QA_MCP_URL=http://localhost:3000/ pnpm mcp
 $ GIT_QA_MCP_TARGET=desktop GIT_QA_MCP_APP=Notes pnpm mcp
 
