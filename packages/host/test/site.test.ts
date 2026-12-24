@@ -272,3 +272,35 @@ describe('紹介ページ — ページの頭（検索）', () => {
     expect(types).toContain('FAQPage');
   });
 });
+
+/**
+ * **共有カード（og:image）はページごとに 1 枚**（2026-12-24）。全部が同じ絵だと、
+ * どのページを貼っても同じカードが出て、貼った先で見分けが付かない。
+ * 英語のページは英語の帯のカード。絵は `pnpm og:pages` が描く（地は実行画面・帯に頁の題）。
+ */
+describe('紹介ページ — ページごとの共有カード', () => {
+  const ogImage = (html: string): string | undefined =>
+    /property="og:image"\s+content="([^"]+)"/.exec(html)?.[1];
+  const pngSize = (path: string): [number, number] => {
+    const b = readFileSync(path);
+    return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  };
+
+  it.each(pages.map((f) => [rel(f), f]))('%s は自分のカードを指し、その絵が在る', (_n, path) => {
+    const html = read(path);
+    const url = ogImage(html) ?? '';
+    const en = rel(path).startsWith('en/');
+    expect(url.startsWith(`${BASE}${en ? 'en/og/' : 'og/'}`), url).toBe(true);
+    const file = join(site, url.slice(BASE.length));
+    expect(existsSync(file), file).toBe(true);
+    expect(pngSize(file)).toEqual([1200, 630]);
+    expect(/property="og:image:width"\s+content="1200"/.test(html)).toBe(true);
+    expect(/property="og:image:height"\s+content="630"/.test(html)).toBe(true);
+    expect(/name="twitter:image"\s+content="([^"]+)"/.exec(html)?.[1]).toBe(url);
+  });
+
+  it('カードはページごとに別の絵', () => {
+    const urls = pages.map((f) => ogImage(read(f)));
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});

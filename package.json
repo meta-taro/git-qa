@@ -23,6 +23,7 @@
     "run:sheet:ios": "pnpm --filter @git-qa/host exec vite-node src/run-ios-cli.ts",
     "run:sheet:cli": "pnpm --filter @git-qa/host exec vite-node src/run-command-cli.ts",
     "check:run": "pnpm --filter @git-qa/host exec vite-node src/check-run-cli.ts",
+    "og:pages": "node scripts/og-pages.mjs",
     "report:run": "pnpm --filter @git-qa/host exec vite-node src/report-run-cli.ts",
     "bench:run": "pnpm --filter @git-qa/host exec vite-node src/bench-run-cli.ts",
     "ws:init": "pnpm --filter @git-qa/host exec vite-node src/workspace-cli.ts",
