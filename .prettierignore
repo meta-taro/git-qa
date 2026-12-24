@@ -18,3 +18,6 @@ packages/*/src-tauri/gen/
 
 # 束ねた配布物。生成物なので整形しない。
 packages/desktop/src-tauri/resources/
+
+# Lighthouse が書いた報告（手で直さない・比べるために書かれたまま残す）
+docs/lighthouse/*/

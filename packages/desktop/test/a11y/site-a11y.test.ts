@@ -40,6 +40,11 @@ describe('配布ページ：焦点と動き', () => {
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid/);
   });
 
+  /** 文の中のリンクを色だけで見分けさせない（WCAG 1.4.1・Lighthouse の link-in-text-block）。 */
+  it('フッターの文の中のリンクには下線がある', () => {
+    expect(css).toMatch(/\.site-foot p a\s*\{[^}]*text-decoration:\s*underline/);
+  });
+
   it('「動きを減らす」設定で、動きを止める', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
   });
@@ -47,7 +52,18 @@ describe('配布ページ：焦点と動き', () => {
 
 /** 見出しの段を飛ばさない（h1 の次が h3 などにしない）。読み上げで頁の形をたどれるように。 */
 describe('配布ページ：見出しの順', () => {
-  const pages = ['index.html', 'en/index.html', 'download.html'];
+  // 全部の頁（2026-12-24・Lighthouse でロードマップの頁が h1 の次に h3 だった）。
+  const pages = [
+    'index.html',
+    'en/index.html',
+    'download.html',
+    'releases.html',
+    'roadmap.html',
+    'cases/index.html',
+    'cases/agent-mcp.html',
+    'cases/regression-sheet.html',
+    'cases/who-verified.html',
+  ];
 
   it.each(pages)('%s：h1 は 1 つ・段を飛ばさない', (page) => {
     const html = readFileSync(

@@ -369,7 +369,9 @@ section.soft {
   color: var(--ink-3);
   margin: 0;
 }
-h3 {
+h3,
+.stage h2,
+.card h2 {
   color: var(--ink);
   font-size: 19px;
   line-height: 1.4;
@@ -768,7 +770,7 @@ th {
   right: 20px;
   top: 20px;
 }
-.stage h3 {
+.stage h2 {
   padding-right: 110px;
 }
 .stage ul {
@@ -864,6 +866,10 @@ th {
 }
 .site-foot a:hover {
   color: var(--ink);
+}
+/* 文の中のリンクは色だけで見分けさせない（WCAG 1.4.1）。並びのリンク（nav）はそのまま。 */
+.site-foot p a {
+  text-decoration: underline;
 }
 .site-foot p {
   margin: 6px 0 0;
