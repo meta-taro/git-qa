@@ -1,0 +1,12 @@
+#! md-business:test-spec-tsv/v1
+# タイトル: Web page sample sheet (English)
+# 文書番号: TEST-git-qa-005
+# 対象: http://127.0.0.1:8731/page-en.html
+# 版: 0.1.0
+# ステータス: 未実施
+No.:number!	項目!	手順:multiline!	期待結果:multiline!
+1	Pressing the button changes the text	「Press」をクリックする	「Pressed」と表示される
+2	Opening the page again brings back the first text	ページを起動する	「Not pressed yet」と表示される
+3	Pressing again changes it again (catches a button that only works once)	「Press」をクリックする	「Pressed」と表示される
+4	Pressing shows no error	「Press」をクリックする	「Error」と表示されない
+5	The page carries the noindex mark in its head	ページを開く	HTML に「<meta name="robots" content="noindex">」が含まれる

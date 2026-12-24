@@ -14,12 +14,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const server = createServer((request, response) => {
   const path = (request.url ?? '/').split('?')[0];
-  if (path !== '/page.html' && path !== '/') {
+  // 英語の見本（`sheets/web-sample-en.tsv`）は /page-en.html を見る。
+  const file = path === '/page-en.html' ? 'page-en.html' : 'page.html';
+  if (path !== '/page.html' && path !== '/page-en.html' && path !== '/') {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-    response.end('そのページは無い（/page.html だけを出す）\n');
+    response.end('そのページは無い（/page.html と /page-en.html だけを出す）\n');
     return;
   }
-  readFile(join(here, 'page.html'), 'utf8').then(
+  readFile(join(here, file), 'utf8').then(
     (body) => {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       response.end(body);

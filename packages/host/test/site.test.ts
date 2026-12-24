@@ -299,6 +299,26 @@ describe('紹介ページ — ページごとの共有カード', () => {
     expect(/name="twitter:image"\s+content="([^"]+)"/.exec(html)?.[1]).toBe(url);
   });
 
+  /** `pnpm og:pages` が描いたときに数えた行の数と地の絵（`site/og/cards.json`）。 */
+  const made = JSON.parse(read(join(site, 'og/cards.json'))) as {
+    page: string;
+    card: string;
+    lines: number;
+    ground: string;
+  }[];
+
+  it('どのカードも、帯の題が 2 行に収まっている', () => {
+    expect(made.map((m) => [m.card, m.lines]).filter(([, lines]) => Number(lines) > 2)).toEqual([]);
+  });
+
+  it('全部のページのカードが描かれていて、英語のページは英語の画面を地にしている', () => {
+    expect(made.map((m) => m.page).sort()).toEqual(pages.map(rel).sort());
+    for (const m of made) {
+      expect(m.ground, m.card).toBe(m.page.startsWith('en/') ? 'img/run-en.png' : 'img/run.png');
+      expect(ogImage(read(join(site, m.page)))).toBe(`${BASE}${m.card}`);
+    }
+  });
+
   it('カードはページごとに別の絵', () => {
     const urls = pages.map((f) => ogImage(read(f)));
     expect(new Set(urls).size).toBe(urls.length);

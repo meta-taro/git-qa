@@ -1,0 +1,65 @@
+[
+  {
+    "page": "index.html",
+    "card": "og/top.png",
+    "title": "AI が操作し、人が見て、1 打鍵で判定を置く。",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "en/index.html",
+    "card": "en/og/top.png",
+    "title": "Your test sheet runs itself. You watch, and sign off each case with one key.",
+    "lines": 2,
+    "ground": "img/run-en.png"
+  },
+  {
+    "page": "download.html",
+    "card": "og/download.png",
+    "title": "git-qa をダウンロード",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "releases.html",
+    "card": "og/releases.png",
+    "title": "git-qa の過去の版",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "roadmap.html",
+    "card": "og/roadmap.png",
+    "title": "git-qa のロードマップ",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "cases/index.html",
+    "card": "og/cases.png",
+    "title": "git-qa の事例",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "cases/regression-sheet.html",
+    "card": "og/case-regression-sheet.png",
+    "title": "出す前の回帰シートを、手で通すのをやめる",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "cases/who-verified.html",
+    "card": "og/case-who-verified.png",
+    "title": "「で、誰が確かめたの？」に証跡で答える",
+    "lines": 1,
+    "ground": "img/run.png"
+  },
+  {
+    "page": "cases/agent-mcp.html",
+    "card": "og/case-agent-mcp.png",
+    "title": "AI エージェントが作った機能を、実機で確かめさせる",
+    "lines": 2,
+    "ground": "img/run.png"
+  }
+]

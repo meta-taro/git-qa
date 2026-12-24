@@ -51,6 +51,15 @@ export const CARDS = [
   { page: 'cases/agent-mcp.html', out: 'og/case-agent-mcp.png', lang: 'ja' },
 ];
 
+/** 地の絵の中で、カードに出す所（元の絵の画素）。高さはカードの縦横の比で決まる。 */
+const CROP = { x: 380, y: 150, w: 900 };
+
+/** 地の絵。英語のページは英語のシートと英語の表示で撮った画面。 */
+const GROUND = { ja: 'img/run.png', en: 'img/run-en.png' };
+
+/** 帯の題は 2 行まで。 */
+const MAX_LINES = 2;
+
 const SUB = {
   ja: '人が判定する QA ランナー ／ MIT',
   en: 'human-in-the-loop QA runner / MIT',
@@ -92,21 +101,65 @@ function cardHtml(card, ground) {
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", sans-serif;
     color: #f2f5f4; display: flex; flex-direction: column;
   }
-  .shot { flex: 1; overflow: hidden; background: url("${ground}") center top / cover no-repeat; }
+  /* **寄せて拡大する**（2026-12-25）：全体を縮めると真ん中の暗い所ばかりになり、何の画面か分からない。
+     元の絵（1280×800）の (${CROP.x}, ${CROP.y}) から幅 ${CROP.w} を、カードの幅いっぱいに伸ばす
+     —— 見つけた文字の赤い印と、判定の欄が入る所。 */
+  .shot {
+    flex: 1; overflow: hidden; background: url("${ground}") no-repeat;
+    background-size: ${(1280 * W) / CROP.w}px auto;
+    background-position: -${(CROP.x * W) / CROP.w}px -${(CROP.y * W) / CROP.w}px;
+  }
   .band {
     flex: none; height: 120px; border-top: 3px solid #2fd39a; background: #0e1211;
     padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 28px;
   }
-  .cap { font-size: 36px; font-weight: 700; line-height: 1.25; overflow: hidden; max-height: 92px; }
+  /* 日本語は文節で折る（語の途中で折らない）。行の数は撮る前に数え、3 行以上なら止める。 */
+  .cap { font-size: 36px; font-weight: 700; line-height: 1.25; word-break: auto-phrase; }
   .who { flex: none; text-align: right; color: #a9b3b0; font-size: 18px; line-height: 1.5; }
   .who b { display: block; color: #f2f5f4; font-size: 26px; letter-spacing: 0.02em; }
 </style></head><body>
 <div class="shot"></div>
 <div class="band">
-  <div class="cap">${esc(card.title)}</div>
+  <div class="cap" id="cap">${esc(card.title)}</div>
   <div class="who"><b>git-qa</b>${esc(SUB[card.lang])}</div>
 </div>
+<script>
+  const cap = document.getElementById('cap');
+  const lines = Math.round(cap.getBoundingClientRect().height / parseFloat(getComputedStyle(cap).lineHeight));
+  document.body.dataset.lines = String(lines);
+</script>
 </body></html>`;
+}
+
+/** 帯の題が何行になるかを、Chrome に組ませて数える（`--dump-dom` の body に書かせる）。 */
+function countLines(chrome, page, profile) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      chrome,
+      [
+        '--headless',
+        '--disable-gpu',
+        '--no-first-run',
+        '--disable-background-networking',
+        '--virtual-time-budget=2000',
+        `--window-size=${W},${H}`,
+        `--user-data-dir=${profile}`,
+        '--dump-dom',
+        `file://${page}`,
+      ],
+      { stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    let dom = '';
+    child.stdout.on('data', (chunk) => {
+      dom += String(chunk);
+      const found = /data-lines="(\d+)"/.exec(dom);
+      if (found !== null) {
+        child.kill('SIGKILL');
+        resolve(Number(found[1]));
+      }
+    });
+    child.on('exit', () => reject(new Error(`${page} の行の数を数えられなかった`)));
+  });
 }
 
 /**
@@ -158,17 +211,32 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const tmp = mkdtempSync(join(tmpdir(), 'git-qa-og-'));
-  const ground = `file://${join(SITE, 'img/run.png')}`;
+  const made = [];
   try {
     for (const [i, base] of CARDS.entries()) {
       const card = { ...base, title: base.title ?? titleOf(base.page) };
       const page = join(tmp, `card-${String(i)}.html`);
-      writeFileSync(page, cardHtml(card, ground));
+      writeFileSync(page, cardHtml(card, `file://${join(SITE, GROUND[card.lang])}`));
+      const lines = await countLines(chrome, page, join(tmp, 'profile'));
+      if (lines > MAX_LINES) {
+        throw new Error(
+          `${card.out} の題が ${String(lines)} 行になった（${String(MAX_LINES)} 行まで）: ${card.title}`,
+        );
+      }
       const out = join(SITE, card.out);
       mkdirSync(dirname(out), { recursive: true });
       await shoot(chrome, page, out, join(tmp, 'profile'));
-      console.log(`${card.out}（${card.title}）`);
+      console.log(`${card.out}（${card.title}・${String(lines)} 行）`);
+      made.push({
+        page: card.page,
+        card: card.out,
+        title: card.title,
+        lines,
+        ground: GROUND[card.lang],
+      });
     }
+    // **描いた結果を残す**（検査が読む：題・行の数・地の絵）。
+    writeFileSync(join(SITE, 'og/cards.json'), `${JSON.stringify(made, null, 2)}\n`);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
