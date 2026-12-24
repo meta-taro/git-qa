@@ -338,6 +338,11 @@
                   押さずに <kbd>スペース</kbd> で送ると
                   <span class="chip wait">AUTO_PASS</span> のまま残ります。合格へは繰り上げません
                 </li>
+                <li>
+                  手順の行頭に
+                  <code>（人）</code> を付けた行（ログイン・二段階認証など）は人の番。済んだら
+                  <kbd>スペース</kbd> で、次の行から AI が続けます。証跡に「人がした」と残ります
+                </li>
               </ul>
             </div>
             <figure class="shot">
@@ -353,7 +358,7 @@
 
           <div class="feature flip">
             <div class="feature-text">
-              <h3>見る相手は 4 種類</h3>
+              <h3>見る相手は 4 種類、画面の無い CLI も</h3>
               <p>
                 USB で繋いだ
                 <strong>Android 端末・エミュレータ</strong
@@ -366,6 +371,11 @@
                 ウェブは入っているブラウザを選べ、証跡に版が残ります。macOS
                 のデスクトップアプリは前面に出さずに押せ、文字はアクセシビリティと OCR の 2
                 段で読みます。
+              </p>
+              <p>
+                画面の無い <strong>CLI・バッチ</strong> は端末から（<code>pnpm run:sheet:cli</code
+                >）。流す前に毎回コマンドの全文を出し、人が
+                <kbd>y</kbd> を押したときだけ流して、出力・終了コード・ファイルの末尾を見ます。
               </p>
             </div>
             <figure class="shot">

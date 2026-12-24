@@ -337,6 +337,11 @@
                   <kbd>Space</kbd> moves on without a verdict: the case stays
                   <span class="chip wait">AUTO_PASS</span>, never promoted to a pass
                 </li>
+                <li>
+                  A step that starts with <code>（人）</code> (logging in, a two-factor code) is
+                  your turn. Press <kbd>Space</kbd> when it is done and the AI carries on; the
+                  evidence records that a person did it
+                </li>
               </ul>
             </div>
             <figure class="shot">
@@ -352,7 +357,7 @@
 
           <div class="feature flip">
             <div class="feature-text">
-              <h3>Four kinds of target</h3>
+              <h3>Four kinds of target, and command-line tools</h3>
               <p>
                 <strong>Android devices and emulators</strong> over USB (adb),
                 <strong>web pages</strong> in Chrome, Edge, Firefox or Safari at the same width,
@@ -363,6 +368,12 @@
                 For web you pick an installed browser and its version goes into the evidence. On
                 macOS, desktop apps are pressed without bringing them to the front, and text is read
                 in two passes: accessibility first, then OCR.
+              </p>
+              <p>
+                <strong>Command-line tools and batch jobs</strong>, which have no screen, run from
+                the terminal (<code>pnpm run:sheet:cli</code>). The full command is shown before
+                every run and runs only when you press <kbd>y</kbd>; the sheet checks its output,
+                exit code or the end of a file.
               </p>
             </div>
             <figure class="shot">

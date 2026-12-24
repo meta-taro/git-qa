@@ -8,6 +8,8 @@ git-qa does not let an AI declare "everything passed". The AI operates the devic
 
 - Test sheets are TSV files you can write in any spreadsheet. git-qa never writes back to the sheet.
 - Targets: Android devices and emulators (adb), web pages (Chrome, Edge, Firefox, Safari, driven over CDP), desktop apps on macOS and Windows, iPhone / iPad (USB mirroring; tapping needs WebDriverAgent on the device).
+- Command-line tools and batch jobs, which have no screen, run from the terminal (`pnpm run:sheet:cli <sheet.tsv>`): the sheet checks output, exit code or the end of a file. The full command is shown before every run and runs only when a person presses `y`; commands never run unattended.
+- A step marked `（人）` (logging in, a two-factor code) is handed to the person mid-case; the run carries on after they say it is done, and the evidence records whose handle did that step.
 - The person watches a live view, not a recording. They only look at three things: cases the AI could not judge, cases that changed since last time, and failures. Everything else stays `AUTO_PASS`.
 - Evidence goes to `runs/<timestamp>/`: `run.json` (verdicts, steps, who signed off and when) plus a screenshot and optional video per case. No machine-specific paths or personal names, so the folder can live in a public git repository.
 - Unattended runs (`--no-ui`) for overnight checks; a person reviews failures later. Stop and resume the next day without re-judging.

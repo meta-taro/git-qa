@@ -149,3 +149,28 @@ describe('名乗り — MCP の公式一覧（server.json）', () => {
     expect(`v${version}`).toBe(latest);
   });
 });
+
+/**
+ * **できることの説明を、今の動きにそろえる。**画面の無い相手（端末の入口）と、
+ * 人がやる行（`（人）`）は、README・配布ページ・llms.txt のどれにも書く。
+ * 「CLI は別扱い」の古い文が残ると、使える物を使えないと読まれる。
+ */
+describe('できることの説明 — 端末の入口と人がやる行', () => {
+  const places = [
+    'README.md',
+    'README.ja.md',
+    'site/index.html',
+    'site/en/index.html',
+    'site/llms.txt',
+  ] as const;
+
+  it.each(places)('%s に、端末の入口（run:sheet:cli）と（人）の行が書いてある', (path) => {
+    const text = read(path);
+    expect(text).toContain('run:sheet:cli');
+    expect(text).toContain('（人）');
+  });
+
+  it('README.ja.md の対象の表に、CLI / バッチを「別扱い」とする古い行が無い', () => {
+    expect(read('README.ja.md')).not.toMatch(/CLI \/ バッチ \| 別扱い/);
+  });
+});
