@@ -234,3 +234,41 @@ describe('紹介ページ — アクセス解析', () => {
     );
   });
 });
+
+/**
+ * **検索に全ページを見つけてもらう頭**（2026-12-24）。github.io のプロジェクトのページは
+ * 根に robots.txt を置けないので、ページの中で言う（robots・sitemap）。
+ */
+describe('紹介ページ — ページの頭（検索）', () => {
+  const head = (html: string): string =>
+    (/<head>[\s\S]*?<\/head>/.exec(html)?.[0] ?? '').replace(/\s+/g, ' ');
+  const attr = (h: string, re: RegExp): string | undefined => re.exec(h)?.[1];
+
+  it.each(pages.map((f) => [rel(f), f]))('%s の頭がそろっている', (_n, path) => {
+    const h = head(read(path));
+    expect(h).toContain(`<link rel="sitemap" type="application/xml" href="${BASE}sitemap.xml" />`);
+    expect(h).toContain('<meta name="robots" content="index,follow,max-image-preview:large" />');
+    expect(h).toContain(
+      `<link rel="alternate" type="text/plain" href="${BASE}llms.txt" title="llms.txt" />`,
+    );
+    expect(attr(h, /property="og:url"\s+content="([^"]+)"/)).toBe(
+      attr(h, /rel="canonical"\s+href="([^"]+)"/),
+    );
+    expect(attr(h, /property="og:image:alt"\s+content="([^"]+)"/)).toBeDefined();
+    expect(attr(h, /name="twitter:card"\s+content="([^"]+)"/)).toBe('summary_large_image');
+  });
+
+  it.each(['index.html', 'en/index.html'])('%s は ja・en・x-default の 3 本を持つ', (page) => {
+    const h = head(read(join(site, page)));
+    expect(h).toContain(`<link rel="alternate" hreflang="ja" href="${BASE}" />`);
+    expect(h).toContain(`<link rel="alternate" hreflang="en" href="${BASE}en/" />`);
+    expect(h).toContain(`<link rel="alternate" hreflang="x-default" href="${BASE}" />`);
+  });
+
+  it.each(['index.html', 'en/index.html'])('%s の構造化データに WebSite がある', (page) => {
+    const types = jsonLd(read(join(site, page))).map((d) => d['@type']);
+    expect(types).toContain('WebSite');
+    expect(types).toContain('SoftwareApplication');
+    expect(types).toContain('FAQPage');
+  });
+});
