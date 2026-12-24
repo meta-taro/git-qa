@@ -1,0 +1,42 @@
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { renderMorningReport } from '@git-qa/core';
+import type { Run } from '@git-qa/core';
+
+import { fromInvocationDir } from './paths.js';
+
+/**
+ * **夜に流した結果を、朝に 1 枚で読む。**
+ *
+ *   pnpm report:run runs/20261225-000000          # フォルダでも
+ *   pnpm report:run runs/20261225-000000/run.json # run.json でも
+ *
+ * 出すのは Markdown（そのまま割符・PR・メモに貼れる）。画面の場所は、その実行のフォルダから数える。
+ * 終了コードは `--no-ui` と同じ：0 全部通った・1 落ちた件が在る・2 保留の件が在る。
+ *
+ * **ここは配線なので検査していない。**中身は `@git-qa/core` の `morning-report.ts` にあり、そちらは検査してある。
+ */
+const given = process.argv[2];
+if (given === undefined) {
+  console.error('使い方: pnpm report:run <runs/日時> または <runs/日時/run.json>');
+  process.exit(2);
+}
+
+const resolved = fromInvocationDir(given);
+const isDir = await stat(resolved)
+  .then((s) => s.isDirectory())
+  .catch(() => false);
+const runJson = isDir ? join(resolved, 'run.json') : resolved;
+
+let run: Run;
+try {
+  run = JSON.parse(await readFile(runJson, 'utf8')) as Run;
+} catch {
+  console.error(`[git-qa] 証跡を読めない: ${runJson}`);
+  process.exit(1);
+}
+
+process.stdout.write(renderMorningReport(run));
+const results = run.cases.map((c) => c.result);
+process.exit(results.includes('FAIL') ? 1 : results.includes('BLOCKED') ? 2 : 0);
