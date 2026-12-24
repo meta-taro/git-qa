@@ -172,18 +172,77 @@ pub fn spawn<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 }
 
 /// 終わるときに道連れにする。残ると端末を掴んだままになる。
+///
+/// **いきなり殺さない**（2026-12-24・配布版で実測）。殺すと Node 側は後片付けができず、
+/// 実行器が立てた試験用のブラウザが残った。標準入力を閉じる（Node 側はそれで止まり、
+/// ブラウザを閉じる）。上限まで待って、まだ居れば殺す。
 pub fn stop<R: Runtime>(app: &AppHandle<R>) {
   let state = app.state::<HostState>();
   let taken = { state.child.lock().unwrap().take() };
-  if let Some(mut child) = taken {
-    let _ = child.kill();
-    let _ = child.wait();
+  if let Some(child) = taken {
+    // Node 側の後片付けの上限（stop-serving.ts の 5 秒）より少し長く待つ。
+    let _ = finish(child, std::time::Duration::from_secs(6));
   }
+}
+
+/// 標準入力を閉じて、自分で終わるのを `grace` まで待つ。終わらなければ殺す。
+/// 自分で終わったなら、その終わり方を返す（殺したら終了コードは無い）。
+pub(crate) fn finish(
+  mut child: Child,
+  grace: std::time::Duration,
+) -> Option<std::process::ExitStatus> {
+  drop(child.stdin.take());
+  let deadline = std::time::Instant::now() + grace;
+  while std::time::Instant::now() < deadline {
+    match child.try_wait() {
+      Ok(Some(status)) => return Some(status),
+      Ok(None) => std::thread::sleep(std::time::Duration::from_millis(50)),
+      // 様子が読めないなら待っても分からない。殺して終える。
+      Err(_) => break,
+    }
+  }
+  let _ = child.kill();
+  child.wait().ok()
 }
 
 #[cfg(test)]
 mod tests {
   use super::{node_major, parse_url, plain};
+
+  /// **⌘Q で、実行器が立てた試験用の Chrome が残った**（2026-12-24・配布版で実測）。
+  /// いきなり殺すと、Node 側は後片付け（ブラウザを閉じる）をできない。
+  /// 標準入力を閉じて待ち、自分で終わったものは殺さない。
+  #[cfg(unix)]
+  mod finish {
+    use super::super::finish;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn 標準入力を閉じると自分で終わる相手は殺さない() {
+      let child = Command::new("sh")
+        .args(["-c", "cat >/dev/null; exit 7"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+      let status = finish(child, Duration::from_secs(5));
+      // 自分で終わった（殺されていれば終了コードが無い）。
+      assert_eq!(status.and_then(|s| s.code()), Some(7));
+    }
+
+    #[test]
+    fn 待っても終わらない相手は上限で殺す() {
+      let child = Command::new("sh")
+        .args(["-c", "trap '' HUP; exec sleep 30"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+      let started = Instant::now();
+      let status = finish(child, Duration::from_millis(300));
+      assert!(started.elapsed() < Duration::from_secs(5));
+      assert_eq!(status.and_then(|s| s.code()), None);
+    }
+  }
 
   /// **アプリが拾った node が、ターミナルの node と違っていた**（2026-11-10・Windows の席で実測）。
   /// fnm の v25 はターミナルだけに効き、スタートメニューからの起動は Program Files の v20 を拾った。
