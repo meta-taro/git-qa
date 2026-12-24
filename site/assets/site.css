@@ -18,11 +18,12 @@
   --accent-2: #065f46;
   --accent-soft: rgba(5, 150, 105, 0.1);
   --on-accent: #ffffff;
-  --fail: #a95f00;
+  --fail: #985500;
   --fail-soft: #fbf3e0;
   --wait: #526079;
   --wait-soft: #eef1f6;
-  --ok: #059669;
+  /* 札の字。薄い緑の地（--ok-soft）の上で 4.5:1 に届く濃さ（2026-12-25・#059669 は 3.42 だった） */
+  --ok: #047857;
   --ok-soft: #e9f7f1;
   --shadow: 0 1px 2px rgba(20, 30, 26, 0.06), 0 12px 32px rgba(20, 30, 26, 0.1);
   --radius: 14px;
@@ -268,7 +269,6 @@ pre code {
 }
 .btn small {
   font-weight: 500;
-  opacity: 0.8;
 }
 .btn svg {
   width: 18px;

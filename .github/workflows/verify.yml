@@ -38,3 +38,8 @@ jobs:
 
       - name: カバレッジ
         run: pnpm test:coverage
+
+      # 配布ページを axe（WCAG 2.2 AA）で 4 つの幅で測る。違反が 1 つでもあれば落ちる（C148）。
+      # ブラウザはランナーに入っている Chrome を使う（Playwright のブラウザは落とさない）。
+      - name: 配布ページのアクセシビリティ（axe）
+        run: pnpm check:site-a11y

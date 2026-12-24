@@ -23,6 +23,7 @@
     "run:sheet:ios": "pnpm --filter @git-qa/host exec vite-node src/run-ios-cli.ts",
     "run:sheet:cli": "pnpm --filter @git-qa/host exec vite-node src/run-command-cli.ts",
     "check:run": "pnpm --filter @git-qa/host exec vite-node src/check-run-cli.ts",
+    "check:site-a11y": "node scripts/site-axe.mjs",
     "og:pages": "node scripts/og-pages.mjs",
     "report:run": "pnpm --filter @git-qa/host exec vite-node src/report-run-cli.ts",
     "bench:run": "pnpm --filter @git-qa/host exec vite-node src/bench-run-cli.ts",
@@ -41,10 +42,12 @@
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.0",
     "@types/node": "^22.18.12",
     "@vitest/coverage-v8": "^3.2.4",
     "eslint": "^9.39.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",

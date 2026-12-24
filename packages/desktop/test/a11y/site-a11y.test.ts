@@ -23,6 +23,15 @@ describe('配布ページ：文字と地のコントラスト（WCAG AA 4.5）',
   it('明るい配色', () => {
     expect(shortPairs(light, TEXTS, GROUNDS)).toEqual([]);
     expect(shortPairs(light, ['on-accent'], ['accent'])).toEqual([]);
+    // 札（.chip.ok / .fail / .wait）は、その色の薄い地の上に字を置く（2026-12-25・axe で ok が 3.41 だった）。
+    for (const kind of ['ok', 'fail', 'wait']) {
+      expect(shortPairs(light, [kind], [`${kind}-soft`])).toEqual([]);
+    }
+  });
+
+  /** ボタンの中の小さい字を、透かして薄くしない（透かすと地との差が 4.5 を切る）。 */
+  it('ボタンの中の小さい字を透かさない', () => {
+    expect(blockOf(css, '.btn small')).not.toMatch(/opacity:\s*0\./);
   });
 
   it('暗い配色', () => {
