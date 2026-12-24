@@ -47,6 +47,16 @@
         ]
       }
     </script>
+    <!-- 訪問の数を測る（Google アナリティクス・フッターに止め方） -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NQTG8SG4W4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-NQTG8SG4W4');
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">本文へ</a>
@@ -190,6 +200,13 @@
         <div>
           <a class="brand" href="./"><img src="icon.png" alt="" width="22" height="22" />git-qa</a>
           <p>人が判定する QA ランナー。合格は、人が見て押したときにだけ付く。MIT ライセンス。</p>
+          <p>
+            このサイトは、訪問の数を知るために Google アナリティクスを使っています（Cookie
+            を使います）。止めるには、ブラウザで Cookie を拒むか、<a
+              href="https://tools.google.com/dlpage/gaoptout"
+              >Google アナリティクス オプトアウト アドオン</a
+            >を入れてください。git-qa のアプリ自体は、何も送りません。
+          </p>
         </div>
         <nav aria-label="フッター">
           <a href="cases/">事例</a><a href="download.html">ダウンロード</a

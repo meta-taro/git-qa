@@ -205,3 +205,32 @@ describe('紹介ページ — 版数は本文に書かない（リリースか�
     }
   });
 });
+
+/**
+ * **訪問の数を測る（GA4）と、検索の側の確認（Search Console）**（2026-12-24）。
+ * 測るなら、**測っていることをページに書く**（何を使うか・Cookie・止め方）。
+ * 書かずに測ると、読む人には分からないまま Cookie が置かれる。
+ */
+describe('紹介ページ — アクセス解析', () => {
+  const GA = 'G-NQTG8SG4W4';
+
+  it.each(pages.map((f) => [rel(f), f]))(
+    '%s に gtag が入り、使っていることを書いている',
+    (_n, path) => {
+      const html = read(path);
+      expect(html).toContain(`https://www.googletagmanager.com/gtag/js?id=${GA}`);
+      expect(html).toContain(`gtag('config', '${GA}')`);
+      const foot = /<footer[\s\S]*?<\/footer>/.exec(html)?.[0] ?? '';
+      expect(foot).toMatch(/Google (アナリティクス|Analytics)/);
+      expect(foot).toContain('Cookie');
+      expect(foot).toContain('https://tools.google.com/dlpage/gaoptout');
+    },
+  );
+
+  it('トップページの head に Search Console の確認タグがある', () => {
+    const head = /<head>[\s\S]*?<\/head>/.exec(read(join(site, 'index.html')))?.[0] ?? '';
+    expect(head).toContain(
+      '<meta name="google-site-verification" content="rkE2Mg0ghcZ-H_UVv6_2hvQBgS3XpRj09SdzxDdAQlQ" />',
+    );
+  });
+});

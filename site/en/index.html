@@ -109,6 +109,16 @@
         ]
       }
     </script>
+    <!-- 訪問の数を測る（Google アナリティクス・フッターに止め方） -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NQTG8SG4W4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-NQTG8SG4W4');
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -643,6 +653,12 @@ no tool places a verdict. Only a person passes a case.</code></pre>
             key. MIT license.<br />Please write requests in your own words, right after using it, in
             <a href="https://github.com/meta-taro/git-qa/issues">Issues</a>. Summaries lose the part
             that actually hurt.
+          </p>
+          <p>
+            This site uses Google Analytics (with Cookies) to count visits. To opt out, block
+            Cookies in your browser or install the
+            <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out add-on</a>.
+            The git-qa app itself sends nothing.
           </p>
         </div>
         <nav aria-label="Footer">
