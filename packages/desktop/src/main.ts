@@ -44,7 +44,7 @@ import {
   startMenuActions,
   tauriOpenSheetBridge,
 } from './session/menu-actions.js';
-import { installTextSender } from './session/typing.js';
+import { installTextSender, updateTextSenderTexts } from './session/typing.js';
 import { installDeviceTouch } from './session/touch.js';
 import { installDeviceWheel } from './session/wheel.js';
 import {
@@ -181,6 +181,7 @@ void startAppearanceSync().catch((error: unknown) => {
  */
 const redrawTexts = (): void => {
   updateColumnTexts(root);
+  updateTextSenderTexts(root);
   if (latest !== undefined) {
     paintSession(latest);
     return;

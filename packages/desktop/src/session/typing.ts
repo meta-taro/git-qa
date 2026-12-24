@@ -57,3 +57,13 @@ export function installTextSender(root: HTMLElement, options: TextSenderOptions)
   bar.append(input, button);
   column.append(bar);
 }
+
+/**
+ * 言語が変わったときに、欄の案内と［送る］を書き直す。**欄は作り直さない**（打ちかけの文字を消さない）。
+ */
+export function updateTextSenderTexts(root: HTMLElement): void {
+  const input = root.querySelector<HTMLInputElement>('.typing-input');
+  if (input !== null) input.placeholder = t('typing.placeholder');
+  const button = root.querySelector('.typing-send');
+  if (button !== null) button.textContent = t('typing.send');
+}

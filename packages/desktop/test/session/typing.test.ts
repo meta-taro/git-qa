@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderColumns } from '../../src/render.js';
-import { installTextSender } from '../../src/session/typing.js';
+import { setLocale } from '../../src/i18n/current.js';
+import { installTextSender, updateTextSenderTexts } from '../../src/session/typing.js';
 
 /**
  * 端末へ文字を送る欄（Issue 013 の続き）。
@@ -78,5 +79,28 @@ describe('installTextSender', () => {
     installTextSender(root, { onSend: vi.fn(), onError: vi.fn() });
 
     expect(root.querySelectorAll('.typing-input')).toHaveLength(1);
+  });
+});
+
+/** **言語を切り替えたら、欄と［送る］も書き直す**（2026-12-25・英語に切り替えても日本語のまま残っていた）。 */
+describe('updateTextSenderTexts', () => {
+  it('切り替えた言語で、欄の案内と［送る］を書き直す（打ちかけの文字は消さない）', () => {
+    setLocale('ja');
+    installTextSender(root, { onSend: vi.fn(), onError: vi.fn() });
+    field().value = 'abc';
+
+    setLocale('en');
+    updateTextSenderTexts(root);
+
+    expect(field().placeholder).toContain('Type into the device');
+    expect(send().textContent).toBe('Send');
+    expect(field().value).toBe('abc');
+    setLocale('ja');
+  });
+
+  it('欄が無ければ何もしない', () => {
+    expect(() => {
+      updateTextSenderTexts(root);
+    }).not.toThrow();
   });
 });
