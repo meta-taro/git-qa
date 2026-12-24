@@ -29,7 +29,7 @@ with the name, the time, and the screen at that moment.
 **An AI agent built the feature — now it should check it, on a real device.**
 Over MCP, Claude Code (or any agent) can screenshot, read the screen, list what can be pressed and tap it,
 on Android, web, desktop or iPhone. It can run the sheet unattended overnight (`--no-ui`);
-in the morning `pnpm report:run runs/<run id>` gives one page with the counts and only the failed and blocked cases, each with its reason and screenshot. **The pass is still yours to give.**
+in the morning `pnpm report:run --latest` gives one page with the counts and only the failed and blocked cases, each with its reason and screenshot ([scheduling it nightly](./docs/night-run.md), in Japanese). **The pass is still yours to give.**
 The server is listed in the official MCP registry as `io.github.meta-taro/git-qa`; it runs from this clone (there is no npm package).
 
 ## One test, start to finish
