@@ -1,7 +1,7 @@
 import { MAIN_COLUMN_ID } from '../columns.js';
 
 /**
- * **映像は流れているのに黒いまま、の理由を画面へ出す**（2026-12-09・主指標の計測で踏んだ）。
+ * **映像は流れているのに黒いまま、の理由を画面へ出す**（主指標の計測で踏んだ）。
  *
  * アプリが撮影を禁じる画面（Android の FLAG_SECURE）では、映像は止まらずに**黒い絵が流れ続ける。**
  * 止まっていないので「映像が止まった理由」（`showLiveViewError`）の道には乗らず、
@@ -29,7 +29,7 @@ export function showLiveBlocked(root: HTMLElement, message: string | undefined):
   said.textContent = message;
   // 映像のすぐ下。**届かなかった理由や案内より上** —— 黒い枠を見ている目のいちばん近くに。
   //
-  // **枠の直後に差す**（2026-12-13・エミュレータで実測）。列の末尾に足すと、文字を打ち込む帯の下
+  // **枠の直後に差す**（エミュレータで実測）。列の末尾に足すと、文字を打ち込む帯の下
   // ＝画面の外（流した先）に出て、人は黒い枠を見たまま理由に気づけなかった。
   const stage = column.querySelector<HTMLElement>('.live-stage');
   if (stage !== null) {

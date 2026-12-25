@@ -5,7 +5,7 @@ import type { EventSourceLike } from '../../src/agent/client.js';
 import type { AgentCommand } from '../../src/agent/types.js';
 
 /**
- * 入口サーバからの指示を受ける線（C120）。**届いた順に 1 つずつ。**
+ * 入口サーバからの命令を受ける線（C120）。**届いた順に 1 つずつ。**
  */
 
 class FakeEvents implements EventSourceLike {

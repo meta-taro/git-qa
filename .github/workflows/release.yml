@@ -26,7 +26,7 @@ on:
 permissions:
   contents: write
 
-# **配った版が、自分の名乗りを持つようにする**（2026-09-18）。
+# **配った版が、自分の名乗りを持つようにする**。
 #
 # `beta.3` も `beta.12` も名乗りは `0.2.0` のままだった。**どれを使っているか
 # 本人にも分からない。**試験導入先で「beta.8 で直した」が効いていない場面があり、
@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # **README と配布ページが出す版に追いついていなければ、建てない**（2026-12-15・docs/release-checklist.md）。
+  # **README と配布ページが出す版に追いついていなければ、建てない**（docs/release-checklist.md）。
   check:
     runs-on: ubuntu-latest
     steps:
@@ -240,7 +240,7 @@ jobs:
 
   windows:
     needs: [check]
-    # **x64 と ARM64 を、それぞれの機械で建てる**（2026-10-05）。
+    # **x64 と ARM64 を、それぞれの機械で建てる**。
     # x64 は Intel・AMD の両方で動く（AMD64 と同じもの）。ARM の Windows（Snapdragon など）には arm64 が要る。
     # 交差で建てるより、その機械で建てるほうが手堅い（Rust の道具 git-qa-win もその機械の形で建つ）。
     strategy:
@@ -336,7 +336,7 @@ jobs:
           fi
 
       # **`-`（`v0.2.0-beta.3` など）の付くタグだけ prerelease。**付かないタグ（`v0.2.0`）は正式版として載せる
-      # （2026-11-11・ベータを終えた）。prerelease は `releases/latest` に出ないので、ここを間違えると更新の通知が止まる。
+      # （ベータを終えた）。prerelease は `releases/latest` に出ないので、ここを間違えると更新の通知が止まる。
       - name: Release に載せる
         env:
           GH_TOKEN: ${{ github.token }}

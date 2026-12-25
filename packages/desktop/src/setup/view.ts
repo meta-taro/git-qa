@@ -22,7 +22,7 @@ export interface RenderSetupOptions {
     /** 名前の無いブラウザの場所。 */
     browserPath?: string;
     /**
-     * **鑑賞モードで始める**（2026-09-11・人の指示）。
+     * **鑑賞モードで始める**。
      *
      * 人は画面を眺めて、AI のテストを見守る使い方。
      *
@@ -31,7 +31,7 @@ export interface RenderSetupOptions {
      */
     watch?: true;
     /**
-     * **録画する**（2026-11-07・人の指摘）。
+     * **録画する**。
      *
      * 動画の仕組みは在った（CLI の `--record`）のに、**アプリの起動画面に頼む口が無く**、
      * アプリから走らせた検証には動画が残っていなかった。
@@ -39,7 +39,7 @@ export interface RenderSetupOptions {
      */
     record?: true;
     /**
-     * **続きから**（2026-09-12・人の指示）。止まった実行の ID。
+     * **続きから**。止まった実行の ID。
      *
      * 渡すと、**その実行に足す。**新しい実行にすると証跡が 2 本に割れ、
      * 読む人が突き合わせることになる。
@@ -47,7 +47,7 @@ export interface RenderSetupOptions {
     resume?: string;
   }) => void;
   /**
-   * **この配布物の名乗り**（2026-09-18）。
+   * **この配布物の名乗り**。
    *
    * `beta.3` も `beta.12` も名乗りは `0.2.0` のままで、**報告に版が書けなかった。**
    * 「直したはずのものが直っていない」という話が噛み合わなくなる。
@@ -56,13 +56,13 @@ export interface RenderSetupOptions {
    */
   readonly release?: string;
   /**
-   * **配布ページを OS のブラウザで開く**（2026-09-18）。
+   * **配布ページを OS のブラウザで開く**。
    *
    * アプリの窓からは外へ出られないので、**押しても何も起きないリンク**にしない。
    */
   readonly onDownloads?: () => void;
   /**
-   * **新しい版を、その場で入れて再起動する**（2026-12-13・C124）。
+   * **新しい版を、その場で入れて再起動する**（C124）。
    *
    * 配布ページを開くだけでは入れ替わらなかった。アプリの中から入れられる（Tauri の中に居る）ときだけ渡す。
    * `report` に進み具合を言い、終われば再起動して戻らない。入れられなかったら投げる（理由は人に見せる）。
@@ -163,7 +163,7 @@ function pickList(
 const RESUME_SHOWN = 3;
 
 /**
- * **古い実行で画面を埋めない**（2026-10-21・実物の画面で見た）。
+ * **古い実行で画面を埋めない**（実物の画面で見た）。
  *
  * 30 本近くが並び、「始める」が画面の外へ押し出されていた。
  * 新しいほうから 3 本だけ出し、残りは開く口から出す。**消さない**（続きから選べる道は残す）。
@@ -319,7 +319,7 @@ export function renderSetup(
   /**
    * ハンドルの規則。**証跡の schema が正本**（C18）で、そこは ASCII に限っている。
    * ここで通すと、5 件置き終わったあとの保存で落ちる
-   * — 実際に人が実機で置いた 5 件が 2 回とも消えた（2026-09-04）。
+   * — 実際に人が実機で置いた 5 件が 2 回とも消えた。
    */
   const operatorRule = doc.createElement('p');
   operatorRule.className = 'setup-hint';
@@ -471,7 +471,7 @@ export function renderSetup(
   sheetHeading.textContent = t('setup.sheet');
 
   /**
-   * **鑑賞モード**（2026-09-11・人の指示）。
+   * **鑑賞モード**。
    *
    * 人は画面を眺めて、AI のテストを見守る使い方。
    *
@@ -488,7 +488,7 @@ export function renderSetup(
   watchLabel.append(watch, watchText);
 
   /**
-   * **録画する**（2026-11-07・人の指摘）。
+   * **録画する**。
    *
    * 1 件ごとに `screen.webm` が証跡に残る。**ffmpeg が無ければ絵だけ残り**、
    * 証跡には「持っていない」と書かれる（入口では確かめない。実行側が言う）。
@@ -503,7 +503,7 @@ export function renderSetup(
   recordLabel.append(record, recordText);
 
   /**
-   * **途中で止まった検証**（2026-09-12・人の指示）。
+   * **途中で止まった検証**。
    *
    * 選ぶと、**その実行に足す。**シートは実行が覚えているので、人は選び直さない。
    * **どこまで人が見て置いたか**を添える —— 選ぶときに、いちばん知りたいのがそこ。
@@ -516,7 +516,7 @@ export function renderSetup(
           doc,
           state.resumable.map((r) => ({
             value: r.runId,
-            // **どのシートの続きかを大きく**（2026-10-21）。実行 ID と置いた数はその下に小さく。
+            // **どのシートの続きかを大きく**。実行 ID と置いた数はその下に小さく。
             label: splitPath(r.sheetPath).label,
             sub: t('setup.resume.item', {
               runId: r.runId,
@@ -600,7 +600,7 @@ export function renderSetup(
     const empty = doc.createElement('p');
     empty.className = 'setup-empty';
     /**
-     * **数えられなかったのか、1 つも繋がっていないのかを分ける**（2026-09-12）。
+     * **数えられなかったのか、1 つも繋がっていないのかを分ける**。
      *
      * `adb` が入っていない機械では、端末は 1 つも出ない。それ自体は普通のことで、
      * **ウェブだけ見るなら URL を入れて進める。**ところが「USB で繋ぐか…」としか
@@ -697,7 +697,7 @@ export function renderSetup(
   }
 
   /**
-   * **新しい版が出ていることを言う**（2026-09-18）。
+   * **新しい版が出ていることを言う**。
    *
    * 2 日で 10 本出した。**受け取る側は、出たことを知る手段を持っていなかった。**
    * **勝手に入れ替えない。**出ていることを言うだけで、入れるかは人が決める。
@@ -705,7 +705,7 @@ export function renderSetup(
   if (state.update !== undefined) {
     section.append(...updateNotice(doc, state.update.version, options));
   } else if (state.upToDate === true) {
-    // **確かめた上で最新なら、そう言う**（2026-11-10）。
+    // **確かめた上で最新なら、そう言う**。
     // 黙っていると「聞きに行けなかった」と見分けがつかず、「更新があるか分からない」になる。
     const said = doc.createElement('p');
     said.className = 'setup-uptodate';
@@ -713,7 +713,7 @@ export function renderSetup(
     section.append(said);
   }
 
-  // **版は、人が報告へ書き写せる所に置く**（2026-09-18）。
+  // **版は、人が報告へ書き写せる所に置く**。
   // 分からないときは出さない —— 空の欄は「版が消えた」ように見える。
   const release = options.release?.trim();
   if (release !== undefined && release !== '') {
@@ -729,7 +729,7 @@ export function renderSetup(
 }
 
 /**
- * **新しい版のお知らせ**（2026-09-18・C71 → 2026-12-13・C124）。
+ * **新しい版のお知らせ**（C71 → 2026-12-13・C124）。
  *
  * アプリの中から入れられる（`onInstallUpdate` が在る）なら「入れて再起動する」。
  * 押したら進み具合を出し、終われば再起動して戻らない。入れられなかったら理由を出して、

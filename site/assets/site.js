@@ -4,7 +4,7 @@
 // 読めないときは Releases のページへ落とす（リンクは HTML 側で既にそこを指している）。
 // GitHub から読んだ文字は、そのまま HTML に入れない（textContent で入れる）。
 // 見ている PC に合う札へ「この PC」の印を付け、過去の版の一覧も同じ読み方で作る。
-// 仕組みは、同じ系列の製品の紹介ページと同じ作りにした（2026-11-09）。
+// 仕組みは、同じ系列の製品の紹介ページと同じ作りにした。
 
 export const REPO = 'meta-taro/git-qa';
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=50`;

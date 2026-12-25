@@ -38,7 +38,7 @@ export function missingAssets(
 }
 
 /**
- * **OS ごとの宣言を重ねる**（2026-09-11）。
+ * **OS ごとの宣言を重ねる**。
  *
  * `git-qa-ocr`（Vision）・`git-qa-input`（CoreGraphics）・`git-qa-record`
  * （ScreenCaptureKit）は **macOS 専用**で、Windows では建てられない。

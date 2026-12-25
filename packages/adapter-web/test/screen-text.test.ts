@@ -36,7 +36,7 @@ describe('readWebScreenText', () => {
 });
 
 /**
- * **HTML を返す**（2026-11-27・C123）。画面に出ない head の中身（`<meta name="robots">`）を
+ * **HTML を返す**（C123）。画面に出ない head の中身（`<meta name="robots">`）を
  * 期待結果で見るため。ブラウザが持つ DOM を文字にしたもの（`outerHTML`）。
  */
 describe('readWebPageSource', () => {

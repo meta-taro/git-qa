@@ -86,7 +86,7 @@ import type { WindowRef } from './window.js';
  *
  * **アプリの作りで線を引かない。**触れ方を段で持ち、上から順に試す。
  *
- * | 段 | 手 | 実測（2026-09-06・warifu = Tauri） |
+ * | 段 | 手 | 実測（warifu = Tauri） |
  * |---|---|---|
  * | 1 | アクセシビリティ | 8 個 / 1,322 ms |
  * | 2 | 絵から文字を読む | **29 行 / 1,149 ms** |
@@ -112,9 +112,9 @@ const capabilities: AdapterCapabilities = {
   keyInput: true,
   // 窓の持ち主の名前そのもの。**パッケージ名は無い。**
   appId: 'name',
-  // **種類（ボタン・セル等）で絞れる**（2026-12-15）。段 1 の role から。絵から読んだ文字では絞れない。
+  // **種類（ボタン・セル等）で絞れる**。段 1 の role から。絵から読んだ文字では絞れない。
   elementKinds: true,
-  // **題で窓を選べる**（2026-12-16・束 E）。`「設定」の窓を前に出す` で 2 つ目の窓を見る。
+  // **題で窓を選べる**（束 E）。`「設定」の窓を前に出す` で 2 つ目の窓を見る。
   windows: true,
 };
 
@@ -182,7 +182,7 @@ export function createDesktopAdapter(options: DesktopAdapterOptions): TargetAdap
     async connect(): Promise<TargetSession> {
       const window = parseWindow(await osa(windowScript(options.app)));
       /**
-       * **同じ名前の窓が 2 つ以上あるなら、黙って選ばない**（2026-09-24・実物で踏んだ）。
+       * **同じ名前の窓が 2 つ以上あるなら、黙って選ばない**（実物で踏んだ）。
        *
        * `CGWindowList` は**前にあるほう**を先に返すので、
        * **前後が入れ替わるたびに、見る窓が変わる。**
@@ -237,7 +237,7 @@ function createSession(deps: SessionDeps): TargetSession {
   const { app, build, now } = deps;
   let window = deps.window;
   /**
-   * **選んだ窓の題**（2026-12-16・束 E）。`「設定」の窓を前に出す` のあとは、
+   * **選んだ窓の題**（束 E）。`「設定」の窓を前に出す` のあとは、
    * 同じアプリの窓が 2 つあっても、この題を含む窓だけを見る。
    */
   let chosenTitle: string | undefined;
@@ -301,7 +301,7 @@ function createSession(deps: SessionDeps): TargetSession {
   };
 
   /**
-   * **題でその窓を選び、前に出す**（2026-12-16・束 E）。`「設定」の窓を前に出す`。
+   * **題でその窓を選び、前に出す**（束 E）。`「設定」の窓を前に出す`。
    *
    * 以後の手順と絵は、その窓で取る（`refreshWindow` が題で探す）。**アプリ全体は前面に出さない**
    * （人の作業の上で走る）。無ければ、いま出ている窓の題を並べて止まる。
@@ -309,7 +309,7 @@ function createSession(deps: SessionDeps): TargetSession {
   const chooseWindow = async (title: string): Promise<ActReport> => {
     /**
      * **出るまで少し待つ。**設定・ダイアログは、前の手順（キー・クリック）の直後にはまだ無い
-     * （2026-12-16・辞書の設定で実測：`command+,` の直後に探すと「見つからない」だった）。
+     * （辞書の設定で実測：`command+,` の直後に探すと「見つからない」だった）。
      */
     const WAIT_MS = 3_000;
     const EVERY_MS = 200;
@@ -371,7 +371,7 @@ function createSession(deps: SessionDeps): TargetSession {
   /**
    * 段 1 を読む。**道具が在れば道具で読む**（osascript を通さない）。
    *
-   * 実測（2026-09-15・実物 2 つ）:
+   * 実測（実物 2 つ）:
    *
    * ```text
    * osascript 越し  1702 ms / 3016 ms
@@ -483,7 +483,7 @@ function createSession(deps: SessionDeps): TargetSession {
       return closed;
     },
     /**
-     * **映像の実寸。**取り直してから答える（2026-09-25・人が実物で見つけた）。
+     * **映像の実寸。**取り直してから答える（人が実物で見つけた）。
      *
      * デスクトップアプリの窓を拡大すると、クリック位置がずれた。
      *
@@ -503,7 +503,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **見る場所を、押さずに指す**（2026-09-24・人の指示）。
+     * **見る場所を、押さずに指す**。
      *
      * 探し方は押すときと**同じ道**（`resolvePoint`）。別の探し方を作ると、
      * **指した所と押す所がずれる。**
@@ -546,7 +546,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+     * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。
      * 段 1（AX）の枠を、窓の左上を 0 にして倍率を掛けた画素で返す（`fieldBoxesIn`）。
      * 段 2（OCR）は使わない —— 名札の文字は読めても、値の入る所の枠が分からない。
      * 段 1 が空のアプリ（自分で絵を描く）では `absent` になり、core は「その欄は無い」と記す。
@@ -669,7 +669,7 @@ async function resolvePoint(
   const seen = await look();
 
   /**
-   * **種類を書いたときは、段 1 のその種類だけで探す**（2026-12-15）。絵から読んだ文字に種類は無い。
+   * **種類を書いたときは、段 1 のその種類だけで探す**。絵から読んだ文字に種類は無い。
    * 無ければ種類を言って止まり、名前だけで探す書き方を案内する（段 2 へは降りない）。
    */
   if (ref.kind !== undefined) {
@@ -700,7 +700,7 @@ async function resolvePoint(
   }
 
   /**
-   * **名前の頭で探す**（2026-12-14）。段 1 の名前、無ければ段 2 の行から、その頭で始まるものが
+   * **名前の頭で探す**。段 1 の名前、無ければ段 2 の行から、その頭で始まるものが
    * 1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
    */
   let name = ref.ref;
@@ -735,7 +735,7 @@ async function resolvePoint(
       ...(byAx.height === undefined ? {} : { height: byAx.height }),
       label: ref.ref,
     });
-    // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+    // **部品の左上からの座標**（12 月の改善案 D）。枠の外は押さずに止まる。
     if (ref.at === 'within') return resolveWithinCenter(KIND, ref, byAx);
     return byAx;
   }
@@ -891,7 +891,7 @@ async function dispatch(
   /**
    * **なぞるのは、前面に出さずにできる**（2026-09-07 実測）。
    * 指は一度その場所へ運ぶ必要があるが、**終わったら元へ返す。**
-   * （人の指摘）スクロールと DnD のときだけ、一瞬前面に出てマウスポインタが飛んでいた。
+   * スクロールと DnD のときだけ、一瞬前面に出てマウスポインタが飛んでいた。
    */
   if (inputPath !== undefined) {
     const done = await run(inputPath, [

@@ -52,7 +52,7 @@ export interface EvidenceOpenerOptions {
 }
 
 /**
- * **証跡を開く**（2026-11-07・人の指摘）。
+ * **証跡を開く**。
  *
  * 判定の画面に「証跡を書いた: …」と場所は出ていたのに、判定時の画面（`screen.webp`）も
  * 動画（`screen.webm`）もアプリの中からは辿れなかった。**書いた場所（`run.json`）を

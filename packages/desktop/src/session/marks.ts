@@ -21,7 +21,7 @@ export function markFor(result: string | undefined): string {
 }
 
 /**
- * **一覧の札**（2026-10-21・DESIGN.md「ケース一覧の札」）。
+ * **一覧の札**（DESIGN.md「ケース一覧の札」）。
  *
  * 記号（🟢 など）の代わりに、**短い語を色付きの札で出す。**色だけに頼らず、語でも読める。
  * 人が見たもの（VRF / FAIL / BLK）と、AI が通しただけのもの（AUTO）は**別の語**になる（C1）。

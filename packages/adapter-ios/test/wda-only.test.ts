@@ -6,7 +6,7 @@ import { createIosAdapter, wdaMjpegUrl } from '../src/adapter.js';
 import type { WdaClient } from '../src/wda.js';
 
 /**
- * **WebDriverAgent だけで動く形**（2026-10-07・Windows から iPhone を扱うため）。
+ * **WebDriverAgent だけで動く形**（Windows から iPhone を扱うため）。
  *
  * USB で映す道具（`git-qa-ios`）は macOS でしか建たない。WDA は網越しの HTTP なので、
  * **一覧・画面の絵・映像・押す**を全部 WDA から取れば、OS を選ばない。
@@ -55,7 +55,7 @@ describe('createIosAdapter — WebDriverAgent だけで', () => {
     await session.close();
   });
 
-  /** `# 伏せる:` の枠は口（部品の木）から。口の返りがそのまま found / absent になる（2026-12-14）。 */
+  /** `# 伏せる:` の枠は口（部品の木）から。口の返りがそのまま found / absent になる。 */
   it('伏せる欄の枠を口から読む。無ければ absent', async () => {
     const client = wda();
     const asked: string[] = [];
@@ -89,7 +89,7 @@ describe('createIosAdapter — WebDriverAgent だけで', () => {
   });
 
   /**
-   * **絵から読む道具が無くても、口から画面の文字を読む**（2026-10-13・Windows の席で踏んだ）。
+   * **絵から読む道具が無くても、口から画面の文字を読む**（Windows の席で踏んだ）。
    * 読めないと、判定は「文字が現れなかった」になり、押す所も探せなかった。
    */
   it('絵から読む道具が無ければ、画面の文字は口（部品の名前）から読む', async () => {
@@ -118,7 +118,7 @@ describe('createIosAdapter — WebDriverAgent だけで', () => {
   });
 
   /**
-   * **画面の大きさは、口から取って画素で返す**（2026-11-10・iPhone 17 の席で踏んだ）。
+   * **画面の大きさは、口から取って画素で返す**（iPhone 17 の席で踏んだ）。
    * `「X」が見えるまで送る` が「この相手は画面の大きさが分からない」で止まっていた。
    * 画面の文字も押す座標も画素（ポイント × 倍率）なので、大きさも画素で揃える。
    */

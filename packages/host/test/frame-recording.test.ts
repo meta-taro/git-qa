@@ -80,7 +80,7 @@ describe('createFrameRecording', () => {
 
     expect(saved).toMatchObject({ state: 'failed' });
     /**
-     * **なぜ来なかったのかまで言う**（2026-09-18・実物で踏んだ）。
+     * **なぜ来なかったのかまで言う**（実物で踏んだ）。
      *
      * 人が見ている実行では、**画面が繋がるまで映像が流れない。**
      * アプリが起ち上がる前に終わった 1 件目は、**1 枚も来ないまま終わる。**
@@ -128,7 +128,7 @@ describe('createFrameRecording', () => {
 describe('createFrameRecording — 止まっている画面も録る', () => {
   /**
    * **時計は擬似のものを進める。**実時間で待つと、機械が忙しいとき（全テスト並列＋build）に
-   * 10ms の間隔が 2 回しか回らず落ちた（2026-11-30・版の commit の hook で）。
+   * 10ms の間隔が 2 回しか回らず落ちた（版の commit の hook で）。
    * 見たいのは「間隔ごとに置く」ことで、実時間の速さではない。
    */
   beforeEach(() => {

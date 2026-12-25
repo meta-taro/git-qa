@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AgentActionError, parseAgentAction } from '../src/agent-action.js';
 
 /**
- * エージェントの専用カーソルへの指示（C120）。
+ * エージェントの専用カーソルへの命令（C120）。
  *
  * **画面へ流す前に形を検査する。**おかしければ理由つきで断る。黙って捨てると、
  * 呼んだ側は「届いたのに動かない」と受け取る。

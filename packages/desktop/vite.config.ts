@@ -9,7 +9,7 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     /**
-     * **Rust の建てた先を見張らない**（2026-09-12・Windows 機で実測して足した）。
+     * **Rust の建てた先を見張らない**（Windows 機で実測して足した）。
      *
      * `tauri dev` は、この開発サーバを起こしてから Rust を建てる。監視が
      * `src-tauri/target` に入ると、**書き込み中の `.dll` を掴んで落ちる。**

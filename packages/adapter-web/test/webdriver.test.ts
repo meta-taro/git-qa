@@ -27,7 +27,7 @@ describe('createWebDriverClient', () => {
 
   /**
    * **断られた理由をそのまま渡す。**
-   * 実測（2026-09-06）: `You must enable 'Allow remote automation' …` が返る。
+   * 実測: `You must enable 'Allow remote automation' …` が返る。
    * この 1 文が人に届かないと、何をすればいいか分からない。
    */
   it('断られたら、Safari が書いた理由で落ちる', async () => {

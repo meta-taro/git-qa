@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { kindLabel, noneByKindMessage } from '../../src/index.js';
 
-/** **種類の言い方は 1 か所**（2026-12-15）。Android と iPhone が同じ文で止まる。 */
+/** **種類の言い方は 1 か所**。Android と iPhone が同じ文で止まる。 */
 describe('kindLabel / noneByKindMessage', () => {
   it('種類を人の言い方にする', () => {
     expect(kindLabel('button')).toBe('ボタン');

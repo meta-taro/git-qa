@@ -33,7 +33,7 @@ export interface AdapterCapabilities {
   /**
    * 文字を送れるか。
    *
-   * `'none'` は**送る口を持たない**（2026-09-12・Windows のデスクトップ検証）。
+   * `'none'` は**送る口を持たない**（Windows のデスクトップ検証）。
    * **`ascii-only` と名乗らせない** —— 送れないものを送ろうとして、実行時に落ちる。
    * 持たないと言えば、**planning の段で「人が入力する」に倒せる。**
    */
@@ -54,12 +54,12 @@ export interface AdapterCapabilities {
   readonly elementKinds?: boolean;
   /** **ダブルクリックを送れるか**（#42）。無ければ送れない（人へ回す）。 */
   readonly doubleClick?: boolean;
-  /** **位置を偽れるか**（2026-12-14）。Chrome 系のウェブだけ。無ければ `位置を「…」にする` は人へ回る。 */
+  /** **位置を偽れるか**。Chrome 系のウェブだけ。無ければ `位置を「…」にする` は人へ回る。 */
   readonly geolocation?: boolean;
-  /** **長押しを送れるか**（2026-12-14）。Android・iPhone（WDA）・Chrome 系。無ければ人へ回る。 */
+  /** **長押しを送れるか**。Android・iPhone（WDA）・Chrome 系。無ければ人へ回る。 */
   readonly longPress?: boolean;
   /**
-   * **題で窓を選べるか**（2026-12-16・束 E）。mac のデスクトップだけ。無ければ
+   * **題で窓を選べるか**（束 E）。mac のデスクトップだけ。無ければ
    * `「設定」の窓を前に出す` は人へ回る（窓は 1 つしか見られない）。
    */
   readonly windows?: boolean;
@@ -99,7 +99,7 @@ export interface TargetSession {
    */
   screenSize?(): Promise<{ readonly width: number; readonly height: number }>;
   /**
-   * **見る場所を、押さずに指す**（2026-09-24・人の指示）。
+   * **見る場所を、押さずに指す**。
    *
    * 何の一覧なのか分からない。矢印や赤い枠線で案内できないか、という指摘。
    *
@@ -129,7 +129,7 @@ export interface TargetSession {
    */
   screenshot(options?: ScreenshotOptions): Promise<Screenshot>;
   /**
-   * **その名前の欄が、絵のどこに在るか**（2026-12-13・伏せる）。
+   * **その名前の欄が、絵のどこに在るか**（伏せる）。
    *
    * `# 伏せる: 氏名` と書かれた欄を、残る絵で黒く塗るために要る。座標は**絵の画素**で言う
    * （CSS 画素や論理座標との換算は、絵を撮る相手が自分で済ませる）。
@@ -139,7 +139,7 @@ export interface TargetSession {
    */
   fieldBoxes?(ref: string): Promise<FieldBoxes>;
   /**
-   * **その文字が、絵のどこに在るか**（2026-12-16・束 C「この欄の中に出る」）。
+   * **その文字が、絵のどこに在るか**（束 C「この欄の中に出る」）。
    *
    * `「保存しました」が「メッセージ」の中に表示される` のため。`fieldBoxes` と同じ**絵の画素**で言う
    * （同じ絵の上で、文字の枠と欄の枠を比べる）。その文字を含む部品・行ごとに 1 枠。無ければ空。
@@ -147,7 +147,7 @@ export interface TargetSession {
    */
   textBoxes?(text: string): Promise<readonly Box[]>;
   /**
-   * **その種類の部品の字を除いた、画面の文字**（2026-12-17・束 C「ボタンの字は除く」）。
+   * **その種類の部品の字を除いた、画面の文字**（束 C「ボタンの字は除く」）。
    * 部品の木を読める相手だけ。木の中で、その種類の部品（と、その中の字）を飛ばして集める。
    * 絵から読んだ文字には種類が無いので、ここには混ぜない。
    */
@@ -190,7 +190,7 @@ export interface TargetSession {
    */
   homeApp?(): Promise<string | undefined>;
   /**
-   * **映像が、いま本物の画面を映せていない理由**（2026-12-09・主指標の計測で踏んだ）。
+   * **映像が、いま本物の画面を映せていない理由**（主指標の計測で踏んだ）。
    *
    * アプリが撮影を禁じる画面（Android の FLAG_SECURE）では、映像は止まらずに**黒い絵が流れ続ける。**
    * 止まっていないので `liveError` には載らず、人は黒い枠を見て判定を置けずに止まった。
@@ -302,14 +302,14 @@ export type PointerRef =
       readonly ref: string;
       readonly kind?: ElementKind;
       /**
-       * **名前の頭で探す**（2026-12-14・12 月の改善案）。`ref` で始まる名前の部品を押す。
+       * **名前の頭で探す**（12 月の改善案）。`ref` で始まる名前の部品を押す。
        * 後ろが毎回変わる名前（日付・番号）や、同じ語がボタンと行に在るときの書き方。
        * **1 つに決まるときだけ押す**：無ければ「無い」、2 つ以上なら候補を並べて止まる（当てずっぽうで押さない）。
        */
       readonly match?: 'prefix';
     }
   /**
-   * **名前のある部品の左上からの座標**（2026-12-17・12 月の改善案 D）。
+   * **名前のある部品の左上からの座標**（12 月の改善案 D）。
    * キャンバス・署名欄・地図のように押す所に名前が無い相手を、名前のある枠の中の座標で指す。
    * 単位は相手のもの（ウェブは CSS px・Android は画素・iPhone はポイント・デスクトップは画面の点）。
    * **枠の外は押さない**（別の所を押して通ったように見えるのを避ける・`pointWithin`）。
@@ -330,7 +330,7 @@ export type Action =
    */
   | { readonly kind: 'doubleTap'; readonly target: PointerRef }
   /**
-   * **長押し**（2026-12-14・12 月の改善案）。押したまま `durationMs`（省けば 800 ms）止めてから離す。
+   * **長押し**（12 月の改善案）。押したまま `durationMs`（省けば 800 ms）止めてから離す。
    * 並べ替えの掴み・文脈メニュー・削除の確認に要る。送れる相手だけが `longPress` を名乗る。
    */
   | { readonly kind: 'longPress'; readonly target: PointerRef; readonly durationMs?: number }
@@ -355,12 +355,12 @@ export type Action =
    */
   | { readonly kind: 'launch'; readonly app: string }
   /**
-   * **位置を偽る**（2026-12-14・12 月の改善案）。地図のサービスを、別の街に居るつもりで確かめる。
+   * **位置を偽る**（12 月の改善案）。地図のサービスを、別の街に居るつもりで確かめる。
    * `at` が無ければ「測れない」（位置情報が取れない状態）。送れる相手（Chrome 系）だけが `geolocation` を名乗る。
    */
   | { readonly kind: 'geolocation'; readonly at?: { readonly lat: number; readonly lng: number } }
   /**
-   * **その題の窓を前に出し、以後その窓を見る**（2026-12-16・束 E）。`「設定」の窓を前に出す`。
+   * **その題の窓を前に出し、以後その窓を見る**（束 E）。`「設定」の窓を前に出す`。
    * 同じアプリの 2 つ目の窓（設定・ダイアログ）を見るため。mac のデスクトップだけ。
    */
   | { readonly kind: 'window'; readonly title: string };

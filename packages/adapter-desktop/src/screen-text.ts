@@ -18,7 +18,7 @@ export async function readDesktopScreenText(session: TargetSession): Promise<str
 }
 
 /**
- * **押せる名前を並べる**（2026-09-19・MCP 拡充）。
+ * **押せる名前を並べる**（MCP 拡充）。
  *
  * `observe()` は既に段 1（AX）の要素を持っている。**MCP が出していなかっただけ。**
  *

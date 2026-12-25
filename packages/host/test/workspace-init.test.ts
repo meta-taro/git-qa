@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { initWorkspace } from '../src/workspace-init.js';
 
 /**
- * **試験 1 本ぶんの家を作る**（2026-09-12・人の指示）。
+ * **試験 1 本ぶんの家を作る**。
  *
  * 試験の TSV・画像・動画を 1 つのワークスペースにまとめ、試験単位で git 管理しやすくする。
  *

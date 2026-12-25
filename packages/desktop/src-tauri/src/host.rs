@@ -22,7 +22,7 @@ pub struct HostState {
   child: Mutex<Option<Child>>,
 }
 
-/// **Windows の拡張長パス（`\\?\`）を外す**（2026-09-16・Windows 機で実測）。
+/// **Windows の拡張長パス（`\\?\`）を外す**（Windows 機で実測）。
 ///
 /// Tauri の `resource_dir()` は Windows で `\\?\C:\...` を返す。**node はこの形を
 /// 解決できない。**
@@ -65,7 +65,7 @@ pub fn spawn<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   let state = app.state::<HostState>();
 
   /*
-   * **アプリが拾う node は、ターミナルの node と違うことがある**（2026-11-10・Windows の席で実測）。
+   * **アプリが拾う node は、ターミナルの node と違うことがある**（Windows の席で実測）。
    *
    * fnm の v25 はターミナルの PATH にだけ効き、スタートメニューから起動したアプリは
    * Program Files の v20 を拾った。古い node で実行器を起こしても入口は開かず、
@@ -95,7 +95,7 @@ pub fn spawn<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   let mut child = match Command::new("node")
     .arg(&script)
     .arg("--serve")
-    // **判定を出した道具の版を、証跡へ運ぶ**（2026-09-18）。
+    // **判定を出した道具の版を、証跡へ運ぶ**。
     // 実行器は別のプロセスなので、渡さないと自分が何版なのかを知らない。
     .env("GIT_QA_RELEASE", crate::release())
     .stdout(Stdio::piped())
@@ -127,7 +127,7 @@ pub fn spawn<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   }
 
   /*
-   * **起きたことと、生きていることは別**（2026-09-16・Windows 機で実測）。
+   * **起きたことと、生きていることは別**（Windows 機で実測）。
    *
    * `spawn` は成功したのに、実行器が 368 ms で死んでいた（渡したパスが
    * `\\?\` 付きで、node が解決できなかった）。**上の手当ては `spawn` の失敗しか
@@ -173,7 +173,7 @@ pub fn spawn<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 
 /// 終わるときに道連れにする。残ると端末を掴んだままになる。
 ///
-/// **いきなり殺さない**（2026-12-24・配布版で実測）。殺すと Node 側は後片付けができず、
+/// **いきなり殺さない**（配布版で実測）。殺すと Node 側は後片付けができず、
 /// 実行器が立てた試験用のブラウザが残った。標準入力を閉じる（Node 側はそれで止まり、
 /// ブラウザを閉じる）。上限まで待って、まだ居れば殺す。
 pub fn stop<R: Runtime>(app: &AppHandle<R>) {
@@ -209,7 +209,7 @@ pub(crate) fn finish(
 mod tests {
   use super::{node_major, parse_url, plain};
 
-  /// **⌘Q で、実行器が立てた試験用の Chrome が残った**（2026-12-24・配布版で実測）。
+  /// **⌘Q で、実行器が立てた試験用の Chrome が残った**（配布版で実測）。
   /// いきなり殺すと、Node 側は後片付け（ブラウザを閉じる）をできない。
   /// 標準入力を閉じて待ち、自分で終わったものは殺さない。
   #[cfg(unix)]
@@ -244,7 +244,7 @@ mod tests {
     }
   }
 
-  /// **アプリが拾った node が、ターミナルの node と違っていた**（2026-11-10・Windows の席で実測）。
+  /// **アプリが拾った node が、ターミナルの node と違っていた**（Windows の席で実測）。
   /// fnm の v25 はターミナルだけに効き、スタートメニューからの起動は Program Files の v20 を拾った。
   /// 版を先に読んで、古ければそう言う。
   #[test]
@@ -256,7 +256,7 @@ mod tests {
     assert_eq!(node_major(""), None);
   }
 
-  /// **Windows でだけ付く前置きを外す**（2026-09-16・実測）。
+  /// **Windows でだけ付く前置きを外す**（実測）。
   /// 付いたまま渡すと node が解決できず、**実行器が 368 ms で死ぬ。**
   #[test]
   fn 拡張長パスの前置きを外す() {

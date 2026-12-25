@@ -1,6 +1,6 @@
 import type { ElementKind } from './types.js';
 
-/** 種類の言い方（#42）。止まるときの文に使う。**Android と iPhone で同じ文**（2026-12-15）。 */
+/** 種類の言い方（#42）。止まるときの文に使う。**Android と iPhone で同じ文**。 */
 const KIND_LABEL: Readonly<Record<ElementKind, string>> = {
   button: 'ボタン',
   link: 'リンク',

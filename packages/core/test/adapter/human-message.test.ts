@@ -5,7 +5,7 @@ import { AdapterError, humanMessage } from '../../src/index.js';
 /**
  * **人が読む文に、内部の印を出さない。**
  *
- * 実物を使った人が画面で見た文（2026-09-04）:
+ * 実物を使った人が画面で見た文:
  *
  * > ライブ映像を出せない: [android] screenrecord が映像を 1 枚も返さずに終わった
  *

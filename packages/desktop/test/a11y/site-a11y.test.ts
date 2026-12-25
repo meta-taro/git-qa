@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { blockOf, readTokens, shortPairs } from './contrast.js';
 
 /**
- * **配布ページ（日英）のアクセシビリティ**（2026-12-18・全 OSS 席への依頼）。
+ * **配布ページ（日英）のアクセシビリティ**。
  * 日本語・英語・ダウンロードの頁が同じ `site/assets/site.css` を読むので、ここを見れば全頁に効く。
  */
 const css = readFileSync(
@@ -23,7 +23,7 @@ describe('配布ページ：文字と地のコントラスト（WCAG AA 4.5）',
   it('明るい配色', () => {
     expect(shortPairs(light, TEXTS, GROUNDS)).toEqual([]);
     expect(shortPairs(light, ['on-accent'], ['accent'])).toEqual([]);
-    // 札（.chip.ok / .fail / .wait）は、その色の薄い地の上に字を置く（2026-12-25・axe で ok が 3.41 だった）。
+    // 札（.chip.ok / .fail / .wait）は、その色の薄い地の上に字を置く（axe で ok が 3.41 だった）。
     for (const kind of ['ok', 'fail', 'wait']) {
       expect(shortPairs(light, [kind], [`${kind}-soft`])).toEqual([]);
     }
@@ -61,7 +61,7 @@ describe('配布ページ：焦点と動き', () => {
 
 /** 見出しの段を飛ばさない（h1 の次が h3 などにしない）。読み上げで頁の形をたどれるように。 */
 describe('配布ページ：見出しの順', () => {
-  // 全部の頁（2026-12-24・Lighthouse でロードマップの頁が h1 の次に h3 だった）。
+  // 全部の頁（Lighthouse でロードマップの頁が h1 の次に h3 だった）。
   const pages = [
     'index.html',
     'en/index.html',
@@ -87,7 +87,7 @@ describe('配布ページ：見出しの順', () => {
 });
 
 /**
- * **横に送れる箱へ、キーボードで入れる**（2026-12-25・axe の scrollable-region-focusable・serious）。
+ * **横に送れる箱へ、キーボードで入れる**（axe の scrollable-region-focusable・serious）。
  * 狭い幅ではコードの箱（pre）と表の囲み（.table-wrap）が横に送れる。中に押せる物が無いと、
  * キーボードだけの人は送れない。箱そのものに焦点が入るようにする（tabindex="0"）。
  */

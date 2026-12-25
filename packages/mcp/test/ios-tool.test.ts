@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { findIosTool } from '../src/ios-tool.js';
 
 /**
- * **USB で映す道具は macOS でしか動かない**（2026-10-13・Windows の席で踏んだ）。
+ * **USB で映す道具は macOS でしか動かない**（Windows の席で踏んだ）。
  * repo に入っているので Windows の clone にも在る。在るだけで返すと、口だけの形に切り替わらない。
  */
 describe('findIosTool', () => {

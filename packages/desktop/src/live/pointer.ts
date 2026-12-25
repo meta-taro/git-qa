@@ -16,14 +16,14 @@ import { screenPoint } from '../session/touch.js';
 
 /**
  * 矢印 1 つが要る余地（映像の中の画素）。**これより端に寄っていたら、斜めにしない。**
- * 矢印を大きくしたので、要る余地も広げた（2026-09-08）。
+ * 矢印を大きくしたので、要る余地も広げた。
  */
 const ARROW_ROOM = 38;
 
 /**
  * どこを、どの向きから指すか。
  *
- * **斜めから指す**（2026-09-08・人の要望）。左上の角を狙う。
+ * **斜めから指す**。左上の角を狙う。
  * ただし**映像の外へはみ出すなら横向きに落とす**（同日・人の判断。
  * 見切れるくらいなら横向きのままでよい）。**見切れた矢印は、どこを指しているか
  * 分からない。**
@@ -61,7 +61,7 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
   if (canvas === null) return;
 
   /**
-   * **指すものの外へ置く**（2026-09-08・人の指摘。指すものに矢印が重なると読めない）。
+   * **指すものの外へ置く**（指すものに矢印が重なると読めない）。
    *
    * 座標は指すものの**中心**なので、そこへ矢印の先端を置くと、文字の上に載る。
    * 大きさが分かっているなら**角**へずらす。分からなければ点をそのまま指す
@@ -96,7 +96,7 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
   const doc = root.ownerDocument;
 
   /**
-   * **枠は毎回、在ることを確かめる**（2026-09-24・実物で人が見つけた）。
+   * **枠は毎回、在ることを確かめる**（実物で人が見つけた）。
    *
    * 4 番のとき、枠が**一瞬しか出ない**、という指摘。
    *
@@ -152,7 +152,7 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
   const mark = doc.createElement('div');
   mark.className = aim.diagonal ? 'live-pointer is-diagonal' : 'live-pointer';
   mark.dataset['at'] = key;
-  // **飾りなので読み上げない**（2026-12-18・アクセシビリティ）。どこを押したかは足跡の文で残る。
+  // **飾りなので読み上げない**（アクセシビリティ）。どこを押したかは足跡の文で残る。
   mark.setAttribute('aria-hidden', 'true');
   mark.style.left = `${String(Math.round(on.x - box.left))}px`;
   mark.style.top = `${String(Math.round(on.y - box.top))}px`;
@@ -173,10 +173,10 @@ export function showPointer(root: HTMLElement, at: Pointing | undefined): void {
   mark.append(tilt);
 
   /**
-   * **名前の札は置かない**（2026-09-08・人の指摘。矢印はよいが、赤い一覧は邪魔だった）。
+   * **名前の札は置かない**（矢印はよいが、赤い一覧は邪魔だった）。
    *
    * 一度は映像の上に札を出したが、**指したい所の手前を札が覆った。**
-   * 「ずっと出ていると、ちゃんと見れない」という最初の要望と同じ話だった。
+   * 出しっぱなしだと画面が見えにくい、という最初の困りごとと同じ話だった。
    * 名前（`at.label`）は状態には残してある。**映像の外へ出すなら、そこから使える。**
    */
 

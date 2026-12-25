@@ -14,7 +14,7 @@ import {
 
 /**
  * **区切りは OS が決める。**`/app/resources/git-qa-ocr` と直書きすると Windows で落ちる
- * （2026-09-11・Windows 版を初めて建てて分かった）。
+ * （Windows 版を初めて建てて分かった）。
  * 見たいのは**どの名前をどの順で探すか**であって、区切りが `/` か `\` かではない。
  */
 const AT = '/app/resources';
@@ -54,7 +54,7 @@ describe('ocrCandidates', () => {
 /**
  * 画面を触る道具（`git-qa-input`）。
  *
- * **無いと、押すたびに相手が前面へ出る**（2026-09-07 の指摘）。
+ * **無いと、押すたびに相手が前面へ出る**。
  * OCR と同じで、**環境変数を知らない人でも見つかる形**にしておく。
  */
 describe('inputCandidates', () => {
@@ -82,7 +82,7 @@ describe('inputCandidates', () => {
 /**
  * 窓を録る道具（`git-qa-record`）を探す。
  *
- * **録るのは git-qa の窓**（2026-09-11・人の判断）。
+ * **録るのは git-qa の窓**（人の判断）。
  * そこには人が見たものが全部入っている —— ライブ映像、いま何を判定しているか、
  * AI が何と言ったか、矢印がどこを指していたか。
  */
@@ -108,7 +108,7 @@ describe('recordCandidates', () => {
 });
 
 /**
- * Windows で窓を見る道具（`git-qa-win.exe`）を探す（2026-09-12）。
+ * Windows で窓を見る道具（`git-qa-win.exe`）を探す。
  *
  * macOS 側の 3 本に当たるものが、Windows ではこれ 1 本。
  * **無ければデスクトップ検証が丸ごとできない**ので、`git-qa-ocr` のような
@@ -135,7 +135,7 @@ describe('winToolCandidates', () => {
 });
 
 /**
- * **iPhone / iPad を USB で映す道具は macOS でしか動かない**（2026-10-13・Windows の席で踏んだ）。
+ * **iPhone / iPad を USB で映す道具は macOS でしか動かない**（Windows の席で踏んだ）。
  *
  * 道具は repo に入っている（`resources/git-qa-ios`・macOS の実行ファイル）ので、
  * Windows の clone にも在る。**在るだけで返すと、起こそうとして `spawn … ENOENT` で終わる**

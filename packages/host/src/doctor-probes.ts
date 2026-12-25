@@ -39,7 +39,7 @@ const there = async (path: string | undefined): Promise<boolean> => {
 };
 
 /**
- * **この clone が、どれだけ古いか**（2026-09-21）。
+ * **この clone が、どれだけ古いか**。
  *
  * **ここでは取ってきに行かない。**`doctor` は測る道具で、人の repo を動かす道具ではない
  * （勝手に `fetch` すると、測っただけのつもりが状態を変える）。
@@ -49,7 +49,7 @@ const freshness = async (): Promise<ProbeResult> => {
   // 上流より何コミット遅れているか。**上流が無ければ測れない。**
   const behind = await ask('git', ['rev-list', '--count', 'HEAD..@{u}']);
   /**
-   * **最後に取ってきた時刻は、`.git/FETCH_HEAD` の更新時刻**（2026-09-21）。
+   * **最後に取ってきた時刻は、`.git/FETCH_HEAD` の更新時刻**。
    *
    * 最初 `git log -1 --format=%ct FETCH_HEAD` で取っていたが、**それは別物** ——
    * **取ってきた commit が作られた時刻**が返る。
@@ -130,7 +130,7 @@ const browsers = async (): Promise<ProbeResult> => {
 const iphone = async (): Promise<ProbeResult> => {
   if (process.platform !== 'darwin') {
     /**
-     * **USB で数える道具は macOS だけ。**ほかの OS は、押す口（WebDriverAgent）から見る（2026-10-07）。
+     * **USB で数える道具は macOS だけ。**ほかの OS は、押す口（WebDriverAgent）から見る。
      * 口が生きているかは下の「押す口」が言う。
      */
     return {
@@ -149,7 +149,7 @@ const iphone = async (): Promise<ProbeResult> => {
     name: 'iPhone',
     state: 'ok',
     /**
-     * **「未実測」を外した**（2026-09-25・実機で測った・C88）。
+     * **「未実測」を外した**（実機で測った・C88）。
      *
      * **人にしかできない所を、道具が言う**（§29）。iOS は押せないので、
      * **端末を触るのは人**になる —— 映している最中に画面が落ちると、そこで切れる。
@@ -211,7 +211,7 @@ export async function iosPressProbe(
 /**
  * 建てた道具が在るか。
  *
- * **その OS で建たないものは `skip`**（2026-09-19）。macOS で `git-qa-win` が無いのは
+ * **その OS で建たないものは `skip`**。macOS で `git-qa-win` が無いのは
  * 当たり前なのに、**健全な機械が「欠けています」と出ていた。**
  */
 const tool =

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 /**
  * 見つけた場所を、探し始めた所からの相対で読む。
  *
- * **区切りを直書きしない。**`/docs/a.tsv` と書くと Windows で落ちる（2026-09-11・実測）。
+ * **区切りを直書きしない。**`/docs/a.tsv` と書くと Windows で落ちる（実測）。
  * 見たいのは**どこを見つけたか**であって、区切りが `/` か `\` かではない。
  */
 const under =

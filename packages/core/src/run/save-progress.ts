@@ -43,7 +43,7 @@ export async function saveRunProgress(runsRoot: string, run: Run): Promise<strin
   await rename(staging, path);
 
   /**
-   * **正本のシートへ書き戻す**（2026-09-24・人の判断・C3 を覆した）。
+   * **正本のシートへ書き戻す**（人の判断・C3 を覆した）。
    *
    * 誰がいつどう確かめたかが正本に残らないなら、便利にならない、という判断。
    *

@@ -7,7 +7,7 @@ import runSchema from '../../schema/run.schema.json' with { type: 'json' };
  * 二重に書くと、片方だけ直したときに**入口は通るのに保存で落ちる**という形で壊れる。
  *
  * 入口で弾かないと、5 件置き終わったあとの保存で落ちる。実際にそれが起き、
- * **人が実機で置いた 5 件が 2 回とも消えた**（2026-09-04）。
+ * **人が実機で置いた 5 件が 2 回とも消えた**。
  */
 const pattern = (runSchema as { $defs: { handle: { pattern: string } } }).$defs.handle.pattern;
 

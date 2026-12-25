@@ -8,7 +8,7 @@ import { captureCaseShot } from '../../src/run/case-shot.js';
 import type { Screenshot, TargetSession } from '../../src/adapter/types.js';
 
 /**
- * **判定を置く時点の画面を残す**（2026-09-11・人の指示）。
+ * **判定を置く時点の画面を残す**。
  *
  * 人は AI が進めるテストを眺めて見守り、AI 側は判定時のキャプチャと動画を撮っていく。
  *

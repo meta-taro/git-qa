@@ -4,7 +4,7 @@ import type { CdpClient, CdpParams } from '../src/cdp.js';
 import { dispatchWebAction } from '../src/adapter.js';
 
 /**
- * **位置を偽る**（2026-12-14・12 月の改善案）。現在地で変わる画面（地図・周りの店）を、
+ * **位置を偽る**（12 月の改善案）。現在地で変わる画面（地図・周りの店）を、
  * 別の街に居るつもりで確かめる。許可を先に与え、座標が無ければ「測れない」にする。
  */
 describe('dispatchWebAction — 位置を偽る', () => {

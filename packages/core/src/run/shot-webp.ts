@@ -6,7 +6,7 @@ import { webpCommand } from '../adapter/to-webp.js';
 import type { ImageTools } from '../adapter/to-webp.js';
 
 /**
- * 絵を置く。**できれば webp、できなければ撮れた形のまま**（2026-09-11・人の指示）。
+ * 絵を置く。**できれば webp、できなければ撮れた形のまま**。
  *
  * **名前と中身を食い違わせない。**変換に失敗したのに `.webp` を置くと、
  * 同じ日に直したばかりの嘘（`png` と名乗って JPEG を渡す）を、また作ることになる。

@@ -61,9 +61,9 @@ const DUMP_PATH = '/sdcard/git-qa-window-dump.xml';
 /** ドラッグにかける時間。**なぞりより長くかけて「掴んだ」と分からせる。** */
 const DRAG_MS = 1200;
 const DEFAULT_SWIPE_MS = 300;
-/** 長押しの既定の長さ。Android の長押しは 400〜500 ms で成立するので、少し余らせる（2026-12-14）。 */
+/** 長押しの既定の長さ。Android の長押しは 400〜500 ms で成立するので、少し余らせる。 */
 const DEFAULT_LONG_PRESS_MS = 800;
-/** 押してから画面が変わるまで。実機・エミュレータで測って決めた（2026-09-04）。 */
+/** 押してから画面が変わるまで。実機・エミュレータで測って決めた。 */
 const DEFAULT_SETTLE_MS = 500;
 /** 要素が出てくるのを待つ上限。これを超えたら「見つからない」と言う。 */
 const DEFAULT_FIND_TIMEOUT_MS = 3000;
@@ -137,9 +137,9 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): TargetAdap
     keyInput: true,
     // どのパッケージかは端末と地域で変わる。**表示名からの推測はしない**（C40）。
     appId: 'package-or-url',
-    // **長押しは、同じ点を時間をかけてなぞる `input swipe`**で送れる（2026-12-14）。
+    // **長押しは、同じ点を時間をかけてなぞる `input swipe`**で送れる。
     longPress: true,
-    // **種類で絞れる**（2026-12-15・#42）。uiautomator の `class`・`checkable`・入れ子で見分ける（`isKind`）。
+    // **種類で絞れる**（#42）。uiautomator の `class`・`checkable`・入れ子で見分ける（`isKind`）。
     elementKinds: true,
   };
 
@@ -186,7 +186,7 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): TargetAdap
         /**
          * **指定された serial が見えていなければ、adb に聞く前に自分で言う。**
          * ここを通すと adb が `device 'X' not found` と返す。相手の欄にデスクトップアプリの名前を
-         * そのまま書いた人には Android の話に見え、何を間違えたか分からない（2026-12-08・利用者の声）。
+         * そのまま書いた人には Android の話に見え、何を間違えたか分からない（利用者の声）。
          * 相手の欄の書き分け（`app:` / `http(s)://` / adb の serial）を、落ちた理由の中に添える。
          */
         const found = listed.find((d) => d.serial === options.serial);
@@ -437,7 +437,7 @@ function createSession(deps: SessionDeps): TargetSession {
         `--record=${file}`,
       ]);
       /**
-       * **証跡は、別の機械でも開ける形で書く**（2026-09-12）。
+       * **証跡は、別の機械でも開ける形で書く**。
        *
        * ここは長いあいだ**その機械の絶対パス**を書いていた
        * （`/Users/<個人名>/…/runs/…`）。ワークスペースごと人へ渡す前提になったので、
@@ -486,7 +486,7 @@ function createSession(deps: SessionDeps): TargetSession {
     const attempts = Math.max(1, Math.ceil(findTimeoutMs / Math.max(1, settleMs)));
     for (let i = 0; i < attempts; i += 1) {
       const dump = await dumpHierarchy();
-      // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
+      // **名前の頭で探す**。1 つに決まるときだけ押す。2 つ以上は候補を言って止まる。
       let name: string | undefined = ref.ref;
       if ('match' in ref && ref.match === 'prefix') {
         const picked = pickByPrefix(namesByPrefix(dump, ref.ref, ref.kind), ref.ref);
@@ -496,7 +496,7 @@ function createSession(deps: SessionDeps): TargetSession {
         name = picked.state === 'one' ? picked.name : undefined;
       }
       if (name !== undefined) {
-        // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+        // **部品の左上からの座標**（12 月の改善案 D）。枠の外は押さずに止まる。
         if (ref.at === 'within') {
           const bounds = findElementBounds(dump, name, ref.kind);
           if (bounds !== undefined) {
@@ -653,7 +653,7 @@ function createSession(deps: SessionDeps): TargetSession {
    *
    * 消えている画面でも `uiautomator dump` は前の中身を返し、`am start` も静かに通る。
    * そのまま進めると**本当は失敗していないのに FAIL として証跡に残る** — いちばん悪い壊れ方。
-   * 実機（ASUS Zenfone / Android 15）で実際に起きた（2026-09-04）。
+   * 実機（ASUS Zenfone / Android 15）で実際に起きた。
    *
    * **こちらから勝手に点けない。**点けても鍵が掛かっていれば同じ所で止まるうえ、
    * 人の端末の状態を、頼まれていないのに変えることになる。
@@ -807,7 +807,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **映像が黒いままの理由**（2026-12-09・主指標の計測で踏んだ）。
+     * **映像が黒いままの理由**（主指標の計測で踏んだ）。
      *
      * FLAG_SECURE の窓が見えていると、`screencap` は空を返し（上の `screenshot`）、
      * `screenrecord` は**黒い絵を流し続ける。**映像は止まっていないので、画面には何も出なかった。
@@ -824,7 +824,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。uiautomator の bounds は端末の画素で、
+     * **伏せる欄の枠**（`# 伏せる:`）。uiautomator の bounds は端末の画素で、
      * `screencap` の絵とそのまま合う（換算なし）。名札の次の入力欄も入れる（`findFieldBounds`）。
      */
     async fieldBoxes(ref: string): Promise<FieldBoxes> {

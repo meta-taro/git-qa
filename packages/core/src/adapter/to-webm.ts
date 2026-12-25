@@ -1,7 +1,7 @@
 import type { ImageTools, ToolCommand } from './to-webp.js';
 
 /**
- * 証跡の動画を webm にする（2026-09-11・人の指示）。
+ * 証跡の動画を webm にする。
  *
  * 絵は webp、動画は webm で出す。
  *

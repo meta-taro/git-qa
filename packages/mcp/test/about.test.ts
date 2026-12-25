@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseChangelog, renderAbout } from '../src/about.js';
 
 /**
- * **AI エージェントへ、この道具の説明を渡す口**（2026-09-10・人の指示）。
+ * **AI エージェントへ、この道具の説明を渡す口**。
  *
  * MCP で、この道具の概要を AI エージェント向けに返す。版ごとの変更点も返す。
  *

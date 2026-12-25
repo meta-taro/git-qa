@@ -4,7 +4,7 @@ import { WATCH_PAUSE_MS, watchPause } from '../../src/session/watch.js';
 import type { HumanInput } from '../../src/session/protocol.js';
 
 /**
- * **鑑賞モードの「間」**（2026-09-11・人の指示）。
+ * **鑑賞モードの「間」**。
  *
  * 人は AI が進めるテストを眺めて見守る。途中で止められる必要もある。
  *

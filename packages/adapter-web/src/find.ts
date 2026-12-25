@@ -44,7 +44,7 @@ export function findElementScript(ref: string, kind?: ElementKind, match?: 'pref
   const want = JSON.stringify(ref);
   return `(() => {
   const want = ${want};
-  // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ押す（2 つ以上は候補を返して止まる）。
+  // **名前の頭で探す**。1 つに決まるときだけ押す（2 つ以上は候補を返して止まる）。
   const byPrefix = ${match === 'prefix' ? 'true' : 'false'};
   /**
    * **種類つきで押す**（meta-taro/git-qa#42）。\`「開く」ボタンをクリックする\` と書いたときだけ付く。
@@ -126,7 +126,7 @@ export function findElementScript(ref: string, kind?: ElementKind, match?: 'pref
     // （広い幅では運ばないので、狭い幅でだけ「押しても移らない」になった）。
     hit.el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     const box = hit.el.getBoundingClientRect();
-    // **大きさも返す**（2026-09-24）。枠で囲むのに要る —— 中心だけでは描けない。
+    // **大きさも返す**。枠で囲むのに要る —— 中心だけでは描けない。
     return {
       x: box.left + box.width / 2,
       y: box.top + box.height / 2,
@@ -205,7 +205,7 @@ export function findElementScript(ref: string, kind?: ElementKind, match?: 'pref
 }
 
 /**
- * **押せる名前を並べる**（2026-09-19・MCP 拡充）。
+ * **押せる名前を並べる**（MCP 拡充）。
  *
  * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
  * AI は画面の文字を読んで推し量るしかなく、外れると `missingElementMessage` で止まる。
@@ -311,7 +311,7 @@ export function foundDisabledOnly(value: unknown): boolean {
   return (value as { disabledOnly?: unknown }).disabledOnly === true;
 }
 
-/** **頭で探して 2 つ以上あった**（2026-12-14）。候補の名前。無ければ `undefined`。 */
+/** **頭で探して 2 つ以上あった**。候補の名前。無ければ `undefined`。 */
 export function foundAmbiguous(value: unknown): string[] | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const names = (value as { ambiguous?: unknown }).ambiguous;
@@ -366,7 +366,7 @@ export function parseViewport(value: unknown): { width: number; height: number }
 }
 
 /**
- * **その名前の欄が、絵のどこに在るか**（2026-12-13・`# 伏せる:`）。
+ * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。
  *
  * 名乗り（aria-label / placeholder / title）か読める文字が**そのまま一致**する、見えている要素を全部集める。
  * 名札（`<label>`）に当たったら、**その名札が指す入力欄**も枠に入れる —— 名札だけ塗っても値は隠れない。
@@ -377,7 +377,7 @@ export function parseViewport(value: unknown): { width: number; height: number }
  */
 export function fieldBoxesScript(ref: string, unit: 'device' | 'css' = 'device'): string {
   const want = JSON.stringify(ref);
-  // **絵の画素で返すか、CSS の px で返すか**（2026-12-15）。Chrome の絵は端末の画素（devicePixelRatio 倍）。
+  // **絵の画素で返すか、CSS の px で返すか**。Chrome の絵は端末の画素（devicePixelRatio 倍）。
   // Firefox・Safari の絵は口によって倍率が違うので、CSS の px のまま返し、撮った絵の幅で合わせる（`fieldBoxesInImage`）。
   const ratioExpr = unit === 'css' ? '1' : '(window.devicePixelRatio || 1)';
   return `(() => {
@@ -423,7 +423,7 @@ export function fieldBoxesScript(ref: string, unit: 'device' | 'css' = 'device')
 }
 
 /**
- * **その文字が画面のどこに在るか**（2026-12-16・束 C「この欄の中に出る」）。
+ * **その文字が画面のどこに在るか**（束 C「この欄の中に出る」）。
  *
  * 文字の節（text node）にその文字を含むものは `Range` の枠、入力欄（input・textarea・select）は
  * **値**にその文字を含むものの枠（値は文字の節に無い）。`fieldBoxesScript` と同じ単位で返す。
@@ -462,7 +462,7 @@ export function textBoxesScript(text: string, unit: 'device' | 'css' = 'device')
 }
 
 /**
- * **その種類の要素の字を除いた、画面の文字**（2026-12-17・束 C「ボタンの字は除く」）。
+ * **その種類の要素の字を除いた、画面の文字**（束 C「ボタンの字は除く」）。
  *
  * 見えている文字の節を上から順に集め、先祖に**その種類の要素**（`kindOf`・押すときと同じ見分け）が在るものは
  * 飛ばす。`innerText` と同じく、`display: none` や大きさの無い所の字は入れない。
@@ -536,7 +536,7 @@ export function pngWidth(bytes: Uint8Array): number | undefined {
 }
 
 /**
- * **CSS の px で返った枠を、撮った絵の画素に合わせる**（2026-12-15・Firefox・Safari）。
+ * **CSS の px で返った枠を、撮った絵の画素に合わせる**（Firefox・Safari）。
  *
  * 口が返す絵の倍率（CSS の px に対して何倍か）は、Firefox（BiDi）と Safari（WebDriver）で保証が無い。
  * 枠を `fieldBoxesScript(ref, 'css')` で CSS の px のまま取り、**絵の幅 ÷ 見える幅**を掛ける。

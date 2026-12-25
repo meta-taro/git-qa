@@ -13,7 +13,7 @@ const EXTENSION: Record<Screenshot['mimeType'], string> = {
 const ALSO: Record<string, string> = { '.jpeg': '.jpg' };
 
 /**
- * **撮った画面を、名前を付けて残す**（2026-10-20）。書いた場所（絶対パス）を返す。
+ * **撮った画面を、名前を付けて残す**。書いた場所（絶対パス）を返す。
  *
  * 証跡にするために、AI の道具の一時フォルダから画像を探してコピーしていた。
  *

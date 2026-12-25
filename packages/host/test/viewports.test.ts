@@ -4,7 +4,7 @@ import { combineExitCodes, resolveViewports, runIdFor } from '../src/viewports.j
 import { positional } from '../src/argv.js';
 
 /**
- * **ページの表示領域の大きさを、シートか引数で決める**（2026-11-26・C122）。
+ * **ページの表示領域の大きさを、シートか引数で決める**（C122）。
  *
  * シートの `# 画面:` が基本。`--viewport` は**同じシートを CI で複数の幅に当てる**ための口で、
  * 渡されればシートより優先する。どちらも無ければ `undefined`（今までどおりの窓）。

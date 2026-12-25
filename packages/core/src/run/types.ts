@@ -33,7 +33,7 @@ export type CaseResult = (typeof CASE_RESULTS)[number];
 /**
  * 誰がどこまで関わった実行か。
  *
- * `'watched'` は**鑑賞**（2026-09-11・人の指示）。
+ * `'watched'` は**鑑賞**。
  * `assisted` は**人が押すまで次へ行かない**、`auto` は**誰も見ていない**。
  * 鑑賞はどちらでもない —— **人は見ているが、押さなくても進む。**
  * どちらかの名前を借りると、証跡を読んだ人が実際と違うものを思い浮かべる。
@@ -73,7 +73,7 @@ export type BrowserProfileKind = 'fresh' | 'provided' | 'personal';
 
 export interface Target {
   /**
-   * `ios` は iPhone / iPad（2026-09-19）。`command` は画面の無い相手（コマンドを流す・C146）。
+   * `ios` は iPhone / iPad。`command` は画面の無い相手（コマンドを流す・C146）。
    *
    * **Android と分けてある。**触れ方が違う（押す口が無く、端末側にアプリを入れるには
    * 署名が要る）ので、**証跡を読む人が「Android と同じように操作した」と読まないため。**
@@ -111,7 +111,7 @@ export interface Target {
 }
 
 /**
- * 判定を置く時点の画面（2026-09-11）。
+ * 判定を置く時点の画面。
  *
  * 動画（`CaseRecording`）と同じ形にしてある。**無いときに、撮らなかったのか
  * 失敗したのかが読めること**が大事で、そこは静止画でも同じ。
@@ -121,7 +121,7 @@ export type CaseScreenshot =
       state: 'saved';
       file: string;
       /**
-       * **黒く塗った欄**（2026-12-13・`# 伏せる:`）。絵の画素の座標。
+       * **黒く塗った欄**（`# 伏せる:`）。絵の画素の座標。
        * 伏せる欄のあるシートでは必ず付く（0 個でも）—— 無いと「伏せていない絵」と区別が付かない。
        */
       masked?: MaskedBox[];
@@ -320,7 +320,7 @@ export interface Run {
   finishedAt?: string;
   operator: Actor;
   /**
-   * **判定を出した道具**（2026-09-18）。
+   * **判定を出した道具**。
    *
    * 証跡は「誰が・いつ・何を見て判定したか」を残すのに、
    * **それを出した道具の版だけが残っていなかった。**

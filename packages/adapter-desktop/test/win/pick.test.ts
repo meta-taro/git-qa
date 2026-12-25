@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { whyNoDesktop } from '../../src/win/pick.js';
 
 /**
- * **どちらの OS で見るかを決める**（2026-09-12）。
+ * **どちらの OS で見るかを決める**。
  *
  * macOS と Windows は**別のソース**にしてある（2026-09-07 の人の指定）。
  * 窓の探し方も文字の読み方も押し方も考え方が違い、1 本にまとめると

@@ -53,7 +53,7 @@ describe('missingAssets', () => {
 });
 
 /**
- * **OS ごとに、配るものが違う**（2026-09-11）。
+ * **OS ごとに、配るものが違う**。
  *
  * `git-qa-ocr`（Vision）・`git-qa-input`（CoreGraphics）・`git-qa-record`
  * （ScreenCaptureKit）は **macOS 専用**で、Windows では建てられない。

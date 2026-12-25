@@ -9,7 +9,7 @@ import { busyPortMessage, whoHoldsArgs, isPortBusy, parseHolders } from '../src/
  *
  * > 実行を止めても vite が残り、次の実行が「Port 1420 is already in use」で死ぬ
  *
- * 実物で再現した（2026-09-13）。親を止めても、その下の `vite` は生き残る。
+ * 実物で再現した。親を止めても、その下の `vite` は生き残る。
  *
  * ```
  * error when starting dev server:
@@ -43,7 +43,7 @@ describe('isPortBusy', () => {
   });
 
   /**
-   * **IPv6 で待ち受けている相手も見つける**（2026-09-13・実物で踏んだ）。
+   * **IPv6 で待ち受けている相手も見つける**（実物で踏んだ）。
    *
    * `vite` は `[::1]:1420` で待ち受ける。`127.0.0.1` だけを見ていたので、
    * **掴まれているのに「空いている」と答えていた。**

@@ -3,7 +3,7 @@
 //! macOS 側の段 1（AX）に当たる。**Windows では UI Automation がそれ。**
 //!
 //! macOS では Electron 相手に AX が `group` しか返さず、**段 2（Vision OCR）が要った**（C55）。
-//! **Windows でも、同じ所で同じように詰まった**（2026-09-12・実測）——
+//! **Windows でも、同じ所で同じように詰まった**（実測）——
 //! ただし原因が違い、**段 2 を足さずに済んだ。**
 //!
 //! Chromium は**支援技術が居ると分かるまで描画側のアクセシビリティを起こさない。**
@@ -97,7 +97,7 @@ unsafe fn walk(
             out.push_str(&line(&name, rect, role));
         }
 
-        // **入力欄の中身も読む**（2026-09-14・メモ帳では 1 行も読めなかった）。
+        // **入力欄の中身も読む**（メモ帳では 1 行も読めなかった）。
         // 名前は欄の見出し（「検索」）で、**中身は人が入れた値。**
         // 「入力した値が正しく表示される」を確かめる手順は、こちらが要る。
         let value = value_of(&element);
@@ -107,7 +107,7 @@ unsafe fn walk(
             }
         }
 
-        // **HelpText（ツールチップの文）も、押す先の名前の候補に**（2026-12-17・12 月の改善案）。
+        // **HelpText（ツールチップの文）も、押す先の名前の候補に**（12 月の改善案）。
         // 絵だけのボタンは Name が空で、ここにしか名前が無い。**画面に出ていない文字**なので
         // 7 列目に `help` を付け、読む側は押す先を探すときだけ使う（判定の文字には混ぜない）。
         let help = element.CurrentHelpText().unwrap_or_default().to_string();
@@ -176,7 +176,7 @@ pub fn typed_fields(type_them: impl FnOnce()) -> String {
         let automation: Option<IUIAutomation> =
             CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok();
         let start = automation.as_ref().and_then(|a| a.GetFocusedElement().ok());
-        // **打つ前の欄全体も読んでおく**（2026-09-28・打ったあとも前の値のまま返す欄があった）。
+        // **打つ前の欄全体も読んでおく**（打ったあとも前の値のまま返す欄があった）。
         let before = match (&automation, &start) {
             (Some(a), Some(field)) => whole_of(a, field),
             _ => String::new(),

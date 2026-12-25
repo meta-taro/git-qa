@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveAsWebm } from '../../src/run/video-webm.js';
 
 /**
- * 撮れた `.mov` を webm にして置く（2026-09-11・人の指示）。
+ * 撮れた `.mov` を webm にして置く。
  *
  * **名前と中身を食い違わせない。**変換できなかったのに `.webm` を置くと、
  * 開けない証跡を「webm がある」と言うことになる。

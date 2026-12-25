@@ -16,7 +16,7 @@ export interface WindowRef {
   readonly width: number;
   readonly height: number;
   /**
-   * **同じ名前の窓が、画面にいくつ在るか**（2026-09-24・実物で踏んだ）。
+   * **同じ名前の窓が、画面にいくつ在るか**（実物で踏んだ）。
    *
    * 2 つ以上あると `CGWindowList` は**前にあるほう**を先に返すので、
    * **前後が入れ替わるたびに、見る窓が変わる。**
@@ -46,7 +46,7 @@ export function windowScript(app: string): string {
     'hit[0]',
     '  ? [hit[0].kCGWindowNumber, hit[0].kCGWindowOwnerPID, hit[0].kCGWindowBounds.X,',
     '     hit[0].kCGWindowBounds.Y, hit[0].kCGWindowBounds.Width, hit[0].kCGWindowBounds.Height,',
-    // **同じ名前の窓がいくつ在るか**（2026-09-24）。黙って前の窓を選ばないため。
+    // **同じ名前の窓がいくつ在るか**。黙って前の窓を選ばないため。
     '     hit.length].join(", ")',
     '  : "missing value";',
   ].join('\n');
@@ -146,7 +146,7 @@ export function captureArgs(
 }
 
 /**
- * **同じ名前の窓が 2 つ以上あるときの言い分**（2026-09-24・実物で踏んだ）。
+ * **同じ名前の窓が 2 つ以上あるときの言い分**（実物で踏んだ）。
  *
  * `CGWindowList` は**前にあるほう**を先に返すので、**前後が入れ替わるたびに
  * 見る窓が変わる。**実際に起きたのは —— 枠が一瞬で消える、映像の中でアプリが
@@ -163,7 +163,7 @@ export function tooManyWindowsMessage(app: string, count: number): string {
 }
 
 /**
- * **題でその窓を選ぶ** JXA（2026-12-16・12 月の改善案の束 E）。
+ * **題でその窓を選ぶ** JXA（12 月の改善案の束 E）。
  *
  * `「設定」の窓を前に出す` のため。`windowScript` と同じ形で返す（最後の数は**題を含む窓の数**）。
  * 題は「含む」で探す —— mac の窓の題は「設定 — メモ」のように後ろが付くことがある。

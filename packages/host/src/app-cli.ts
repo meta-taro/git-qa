@@ -145,7 +145,7 @@ const setup = await startSetupServer({
   listDevices: async () => (await listAndroidDevices()).map((d) => ({ ...d })),
 
   /**
-   * **途中で止まった実行を、画面へ出す**（2026-09-12・人の指示）。
+   * **途中で止まった実行を、画面へ出す**。
    *
    * 探すのは 2 か所 —— **打った場所の `runs/`** と、**見つかったシートの家**。
    * ワークスペースを作った人は家の中に、作っていない人は打った場所に積まれている。
@@ -174,7 +174,7 @@ const setup = await startSetupServer({
     ),
 
   /**
-   * **OS でデスクトップの見方を振り分ける**（2026-09-12）。
+   * **OS でデスクトップの見方を振り分ける**。
    *
    * macOS と Windows は別のソース（2026-09-07 の人の指定）。
    * **持っていない OS では、持っていないと言う** —— 「映らない」と
@@ -227,7 +227,7 @@ const setup = await startSetupServer({
       browser === 'firefox' || browser === 'safari' || browser === undefined ? undefined : browser;
 
     /**
-     * **試験 1 本を、1 つのフォルダにまとめる**（2026-09-12・人の指示）。
+     * **試験 1 本を、1 つのフォルダにまとめる**。
      *
      * 試験 1 本のシート・画像・動画を 1 つのワークスペースにまとめたい。試験単位の git 管理もしやすくなる。
      *
@@ -241,7 +241,7 @@ const setup = await startSetupServer({
     const runsRoot = workspace === undefined ? runsDir('runs') : runsRootIn(workspace);
 
     /**
-     * **続きから**（2026-09-12・人の指示）。
+     * **続きから**。
      *
      * 止まった実行を読み、**同じ実行に足す。**新しい実行にすると証跡が 2 本に割れる。
      * **シートが変わっていたら足さない** —— 昨日の判定は、いまの文面に対して
@@ -262,7 +262,7 @@ const setup = await startSetupServer({
     const runId = previous?.runId ?? runIdFrom(new Date());
 
     /**
-     * **鑑賞モードでは git-qa の窓を録る**（2026-09-11・人の判断）。
+     * **鑑賞モードでは git-qa の窓を録る**（人の判断）。
      *
      * git-qa の窓を大きくして、それごと録画してはどうか、という提案。
      *
@@ -384,7 +384,7 @@ const setup = await startSetupServer({
       // **鑑賞モード。**押さなくても 1 件ごとに間をおいて進む（止める口はある）。
       ...(watch === true ? { watch: {} } : {}),
       ...(recording === undefined ? {} : { recording }),
-      // **録画する**（2026-11-07・人の指摘）。起動画面で頼まれたときだけ。ライブ映像の絵を溜めて
+      // **録画する**。起動画面で頼まれたときだけ。ライブ映像の絵を溜めて
       // `screen.webm` にする（鑑賞モードは上の `recording` が先で、git-qa の窓を録る）。
       ...(record === true ? { record: true } : {}),
       // **置いた人。**画面から受け取る。無ければ環境変数、それも無ければ unknown
@@ -395,7 +395,7 @@ const setup = await startSetupServer({
       // **HTML はウェブだけ**（C123）。ほかの相手で `HTML に「…」` と書けば、実行器が判断保留にする。
       ...(web ? { readPageSource: readWebPageSource } : {}),
       // **保存は実行の一部。**配布物（--serve）には書く処理が無く、人が置いた判定が
-      // どこにも残らないまま終わっていた（2026-09-04・実機で踏んだ）。
+      // どこにも残らないまま終わっていた（実機で踏んだ）。
       // 動画は既定で Git に入れない（C29）。`runs/` は .gitignore にある。
       saveRun: async (run) => {
         const path = await saveRunProgress(runsRoot, run);
@@ -451,7 +451,7 @@ if (serveOnly) {
   process.on('SIGTERM', stop);
   // 親が消えたら道連れにする。残ると端末を掴んだままになる。
   // **標準入力だけでは足りない。**親が強く落とされると閉じないことがあり、
-  // 実際に数日前のものを含めて 12 個残っていた（2026-09-04）。親の PID も見る。
+  // 実際に数日前のものを含めて 12 個残っていた。親の PID も見る。
   process.stdin.on('close', stop);
   process.stdin.on('end', stop);
   process.stdin.resume();

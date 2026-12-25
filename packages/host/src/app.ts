@@ -48,7 +48,7 @@ export interface DesktopLaunch {
 }
 
 /**
- * 画面（Tauri）を起こすための一式を組み立てる（2026-09-12・Windows 機で実測して足した）。
+ * 画面（Tauri）を起こすための一式を組み立てる（Windows 機で実測して足した）。
  *
  * それまでは `spawn('pnpm', ['--filter', …, 'exec', 'tauri', …])` だった。
  * **Windows では 1 度も起きない。**

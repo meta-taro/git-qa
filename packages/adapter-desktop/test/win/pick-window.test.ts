@@ -4,7 +4,7 @@ import { pickWindow, whyUnusable } from '../../src/win/tool.js';
 import type { WinWindow } from '../../src/win/tool.js';
 
 /**
- * **どの窓を相手にするかを決める**（2026-09-12・Windows 機で実測）。
+ * **どの窓を相手にするかを決める**（Windows 機で実測）。
  *
  * それまでは「見つかった順の 1 つ目」を使っていた。**実機で 2 種類の外し方をした。**
  *
@@ -113,7 +113,7 @@ describe('pickWindow', () => {
 });
 
 /**
- * **選べたことと、検証に使えることは別**（2026-09-12・Windows 機で実測）。
+ * **選べたことと、検証に使えることは別**（Windows 機で実測）。
  *
  * `sshboard` の本体を最小化したまま探すと、残るのは **16x16 の道具窓**だけになる。
  * Tauri も Electron も、目に見えない窓を持っている。そのまま進むと

@@ -4,7 +4,7 @@ import { posix, win32 } from 'node:path';
 import type { ImageTools } from '@git-qa/core';
 
 /**
- * webp にする道具を探す（2026-09-11・人の指示で webp 出力を入れた）。
+ * webp にする道具を探す。
  *
  * **前提を増やさない。**在れば使い、無ければ撮れた形のまま置く。
  * macOS の `sips` は webp を**書けない**ので、外の道具でしか作れない
@@ -25,7 +25,7 @@ export function pickImageTools(find: (name: string) => string | undefined): Imag
 const DEFAULT_WIN_EXTENSIONS = ['.exe', '.cmd', '.bat', '.com'];
 
 /**
- * **PATH を自分で歩く**（2026-12-07）。
+ * **PATH を自分で歩く**。
  *
  * それまで `/usr/bin/which` を起こして探していた。**Windows には無い**ので、ffmpeg を入れてあっても
  * 必ず「持っていない」になり、**Windows の録画は絵（jpg）のまま、webp にもならなかった。**

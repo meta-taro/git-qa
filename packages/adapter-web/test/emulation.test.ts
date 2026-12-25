@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { deviceMetricsParams } from '../src/emulation.js';
 
 /**
- * **表示領域の大きさを、窓ではなく Emulation で合わせる**（2026-11-26・C122）。
+ * **表示領域の大きさを、窓ではなく Emulation で合わせる**（C122）。
  *
  * `--window-size=390,844` では 390 にならない —— ブラウザの窓には最小幅があり、
  * 500 前後で止まる。`Emulation.setDeviceMetricsOverride` は窓の大きさと無関係に

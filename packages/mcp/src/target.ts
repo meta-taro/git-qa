@@ -1,5 +1,5 @@
 /**
- * **エージェントが操作できる相手を選ぶ**（人の指示・2026-09-17）。
+ * **エージェントが操作できる相手を選ぶ**。
  *
  * 全自動でテスト動画を撮るには、エージェントが操作できることが前提になる。
  *
@@ -14,7 +14,7 @@ export type McpTarget =
   | { readonly kind: 'web'; readonly url: string; readonly attachTo?: string }
   | { readonly kind: 'desktop'; readonly app: string }
   /**
-   * iPhone / iPad（2026-09-19・C75）。
+   * iPhone / iPad（C75）。
    *
    * **押す口は無い。**AI にできるのは**見る・読む**だけ。
    * それでも受け取る口が無いと、**AI は画面を 1 文字も読めない。**

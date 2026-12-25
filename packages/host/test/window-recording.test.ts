@@ -4,7 +4,7 @@ import { createWindowRecording, findGitQaWindow } from '../src/window-recording.
 import type { WindowRecordingDeps } from '../src/window-recording.js';
 
 /**
- * **録るのは相手のアプリではなく、git-qa の窓**（2026-09-11・人の判断）。
+ * **録るのは相手のアプリではなく、git-qa の窓**（人の判断）。
  *
  * git-qa を最大化し、その窓ごと録画する案が出た。
  *
@@ -162,7 +162,7 @@ describe('findGitQaWindow', () => {
 /**
  * **長さは動画の長さ。**変換にかかった時間を足さない。
  *
- * 実測で気づいた（2026-09-11）: 5 秒録って `durationMs: 6880` が返っていた。
+ * 実測で気づいた: 5 秒録って `durationMs: 6880` が返っていた。
  * webm にする 1 秒ぶんを数えていた。**証跡の数字が、実物と食い違う。**
  */
 describe('createWindowRecording — 長さ', () => {

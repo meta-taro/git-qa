@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createWindowsDesktopAdapter } from '../../src/win/adapter.js';
 
 /**
- * **Windows でも「欄の中に出る」「ボタンの字は除く」「伏せる」を見る**（2026-12-22・束 C の Windows の残り）。
+ * **Windows でも「欄の中に出る」「ボタンの字は除く」「伏せる」を見る**（束 C の Windows の残り）。
  *
  * 道具の行（UI Automation の Name・値・HelpText と、その枠と ControlType）を、mac の段 1 と同じ形に直して
  * 同じ判定を使う。道具の行は平らなので、**親子は枠の包み方で見る**（ボタンの中の字＝ボタンの枠の中の行）。

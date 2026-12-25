@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createWindowsDesktopAdapter } from '../../src/win/adapter.js';
 
 /**
- * **UI Automation の HelpText も、押す先の名前の候補にする**（2026-12-17・12 月の改善案・md-business の席）。
+ * **UI Automation の HelpText も、押す先の名前の候補にする**（12 月の改善案・md-business の席）。
  *
  * 絵だけのボタン（保存の床アイコンなど）は Name が空で、HelpText（ツールチップの文）にだけ名前が在る。
  * 道具は 7 列目に `help` を付けて返す。**画面に出ていない文字**なので、押す先を探すのには使い、

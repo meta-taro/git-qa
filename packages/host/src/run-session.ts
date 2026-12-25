@@ -100,7 +100,7 @@ export interface StartRunSessionOptions {
     readonly sleep?: (ms: number) => Promise<void>;
   };
   /**
-   * **映像が黒いままの理由を聞きに行く間隔**（2026-12-09）。
+   * **映像が黒いままの理由を聞きに行く間隔**。
    * 既定は 2 秒。**待たない検査のために差し替えられるようにしてある。**
    */
   readonly liveBlocker?: {
@@ -123,7 +123,7 @@ export interface StartRunSessionOptions {
     report: (at: { x: number; y: number; width?: number; height?: number; label?: string }) => void,
   ) => void;
   /**
-   * **続きから**（2026-09-12・人の指示）。
+   * **続きから**。
    *
    * 終わっていない証跡を渡すと、**そこに在るケースは走らせずに持ち越し、
    * 残りだけを走らせて同じ 1 本に足す。**`runId` も前のものを渡すこと。
@@ -147,7 +147,7 @@ export interface StartRunSessionOptions {
    */
   readonly afterActionMs?: number;
   /**
-   * **鑑賞モード**（2026-09-11・人の指示）。
+   * **鑑賞モード**。
    *
    * 人は見守るだけで進み、途中で止められることも要る。
    *
@@ -336,7 +336,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   options.registerPointing?.((at) => {
     void (async () => {
       /**
-       * **実寸は、指すたびに聞き直す**（2026-09-25・人が実物で見つけた）。
+       * **実寸は、指すたびに聞き直す**（人が実物で見つけた）。
        *
        * デスクトップアプリの窓を拡大すると、クリック位置がずれた（元の大きさに戻すと押せた）。
        *
@@ -408,7 +408,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
         ? { sheetPath: options.sheetRef.path }
         : { sheetPath: options.sheetPath }),
       ...(liveError === undefined ? {} : { liveError }),
-      // **黒いまま流れている理由**（2026-12-09）。止まっていないので `liveError` には載らない。
+      // **黒いまま流れている理由**。止まっていないので `liveError` には載らない。
       ...(liveBlocked === undefined ? {} : { liveBlocked }),
       // **触ったのに届かなかった理由**（外部レビュー meta-taro/git-qa#33）。
       ...(inputError === undefined ? {} : { inputError }),
@@ -503,7 +503,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     if (input === undefined) return;
 
     /**
-     * **鑑賞を止める**（2026-09-11・人の指示）。
+     * **鑑賞を止める**。
      *
      * 見ているだけの人が止められないのは、見ているだけより悪い。
      * 待っているケース宛かどうかに関わらず受ける —— **止めたいときに止まらない**のが
@@ -597,7 +597,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
        * AI の操作中に人の操作が割り込むと、どちらがやったのか証跡から読めなくなる。
        *
        * **1 つずつ順に送る。**同時に走らせると、なぞる操作どうしが指の位置を奪い合う
-       * （2026-09-07・人の指摘。ポインタが斜めに飛ばされていた）。
+       * （ポインタが斜めに飛ばされていた）。
        * 送る側は「元の位置を覚えて、返す」をやっているので、
        * **前の操作が返す前に次が覚えると、覚える位置がもう動いている。**
        */
@@ -690,7 +690,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
    * 証跡には `destination` が正しく残るのに、**手順だけが「開く先が決められない」**と言う
    * —— 書いた人からは、何が効いていないのか分からない。
    *
-   * **引数で渡された行き先が在れば、そちらが先**（2026-12-09・見本のシートで実測）。
+   * **引数で渡された行き先が在れば、そちらが先**（見本のシートで実測）。
    * 見る場所は引数で替わるのに、手順の先だけが見出しのままで、同じ割れ方をしていた。
    */
   const app = options.destination ?? sheetDestination(options.sheet.meta);
@@ -701,7 +701,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     // **シートに書けない値は、起こした環境から**（C113）。配布版を Finder から起こすと渡らない（文書に書いた）。
     values: valuesFromEnv(process.env),
     /**
-     * **手順が終わったら、押した所の案内を消す**（2026-09-25・人の指摘）。
+     * **手順が終わったら、押した所の案内を消す**。
      * 見る所は、見つかった時点で出し直す（`session.locate`）。
      */
     onJudging: () => {
@@ -751,7 +751,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
   };
 
   /**
-   * **映像が黒いままの理由を、人の番の間だけ聞きに行く**（2026-12-09・主指標の計測で踏んだ）。
+   * **映像が黒いままの理由を、人の番の間だけ聞きに行く**（主指標の計測で踏んだ）。
    *
    * アプリが撮影を禁じる画面（FLAG_SECURE）では、`screenrecord` は黒い絵を流し続ける。
    * 映像は「止まって」いないので `liveError` には載らず、**人は黒い枠を見て 1 件目で止まった。**
@@ -919,7 +919,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     // **映像の出入り**（#33）。証跡を書くたびに、その時点までの分が入る。
     liveView: () => liveViewLog,
     /**
-     * **止めたら、そこから先は証跡に書かない**（2026-09-12）。
+     * **止めたら、そこから先は証跡に書かない**。
      *
      * 前は「止めたので BLOCKED」と書いていた。**走らせた末に判断保留になったケースと
      * 見分けが付かない**ので、続きから走らせるときに、どれをやり直すべきかが読めない。
@@ -940,7 +940,7 @@ export async function startRunSession(options: StartRunSessionOptions): Promise<
     ...((options.recording ?? frames) === undefined
       ? {}
       : { recording: (options.recording ?? frames) as RecordingControl }),
-    // **ケースごとに画面を 1 枚残す**（2026-09-11）。証跡と同じ所へ置く。
+    // **ケースごとに画面を 1 枚残す**。証跡と同じ所へ置く。
     runsRoot,
     // **在れば webp にする。**無ければ撮れた形のまま（前提を増やさない・§12）。
     imageTools: imageTools(),

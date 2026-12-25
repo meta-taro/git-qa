@@ -152,7 +152,7 @@ const ATTR = (node: string, name: string): string => {
  * 部分一致にすると、画面が変わったときに別の要素を掴んで、しかも気づけない。
  */
 /**
- * **名前の頭で探す**（2026-12-14）。text / content-desc / resource-id のどれかがその頭で始まるノードの名前を、
+ * **名前の頭で探す**。text / content-desc / resource-id のどれかがその頭で始まるノードの名前を、
  * 重ねずに並べる（場所の取れないものは数えない）。1 つに決まれば `findElementCenter` にその名前で聞く。
  */
 export function namesByPrefix(xml: string, prefix: string, kind?: ElementKind): string[] {
@@ -176,7 +176,7 @@ interface NodeInTree {
 }
 
 /**
- * **入れ子を保ったまま、ノードを上から順に並べる**（2026-12-15）。
+ * **入れ子を保ったまま、ノードを上から順に並べる**。
  * 種類（#42）のうち「セル」は、一覧の中に在るかで決まる —— ノードだけ見ても分からない。
  * uiautomator の dump は `<node …/>`（子なし）と `<node …>…</node>`（子あり）の 2 つの形。
  */
@@ -198,7 +198,7 @@ function nodesWithAncestors(xml: string): NodeInTree[] {
 const LIST_CLASS = /(RecyclerView|ListView|GridView|ViewPager|ExpandableListView)$/;
 
 /**
- * **種類で見分ける**（2026-12-15・#42 を Android にも）。uiautomator の `class` と `checkable` と入れ子で決める。
+ * **種類で見分ける**（#42 を Android にも）。uiautomator の `class` と `checkable` と入れ子で決める。
  *
  * - ボタン：クラスが Button で終わる（`Button`・`ImageButton`・`MaterialButton`）。`RadioButton` は除く
  * - チェックボックス：`checkable="true"`（`CheckBox`・`Switch`・`CheckedTextView` が名乗る）
@@ -211,7 +211,7 @@ function isKind(node: string, ancestors: readonly string[], kind: ElementKind): 
   const cls = ATTR(node, 'class');
   switch (kind) {
     case 'button':
-      // **ボタンの中の字も、ボタンの字**（2026-12-17）。`ImageButton` の中の TextView など。
+      // **ボタンの中の字も、ボタンの字**。`ImageButton` の中の TextView など。
       return [cls, ...ancestors].some((c) => /Button$/.test(c) && !/RadioButton$/.test(c));
     case 'checkbox':
       return ATTR(node, 'checkable') === 'true';
@@ -275,7 +275,7 @@ export function findElementCenter(xml: string, ref: string, kind?: ElementKind):
 }
 
 /**
- * **押せる名前を並べる**（2026-09-19・MCP 拡充）。
+ * **押せる名前を並べる**（MCP 拡充）。
  *
  * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
  * AI は画面の文字を読んで推し量るしかなく、外れると「押したのに何も起きない」になる。
@@ -300,7 +300,7 @@ function parseBounds(bounds: string): Bounds | undefined {
 }
 
 /**
- * **その名前の欄が、画面のどこに在るか**（2026-12-13・`# 伏せる:`）。
+ * **その名前の欄が、画面のどこに在るか**（`# 伏せる:`）。
  *
  * 名前（text / content-desc / resource-id）が一致したノードの枠を全部返す。
  * 一致したのが入力欄でなければ（名札だけなら）、**そのあとに続く最初の入力欄（EditText）も枠に入れる**
@@ -341,7 +341,7 @@ export function findFieldBounds(xml: string, ref: string): Bounds[] {
 }
 
 /**
- * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。
+ * **その文字を含む部品の枠**（束 C「この欄の中に出る」）。
  *
  * `text` か `content-desc` にその文字を含む node の bounds を、`screencap` の絵の画素で返す
  * （換算なし・`findFieldBounds` と同じ座標）。大きさの無い node は返さない。
@@ -404,7 +404,7 @@ function unescapeXml(value: string): string {
 export function screenText(xml: string, except?: ElementKind): string {
   const found: string[] = [];
   for (const { node, ancestors } of nodesWithAncestors(xml)) {
-    // **その種類の部品（と、その中の字）は数に入れない**（2026-12-17・束 C「ボタンの字は除く」）。
+    // **その種類の部品（と、その中の字）は数に入れない**（束 C「ボタンの字は除く」）。
     if (except !== undefined && isKind(node, ancestors, except)) continue;
     for (const name of ['text', 'content-desc']) {
       const value = unescapeXml(ATTR(node, name)).trim();

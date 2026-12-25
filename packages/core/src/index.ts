@@ -114,7 +114,7 @@ export type { CheckedRun, SheetCheck } from './run/sheet-check.js';
 export { compareToManual, formatMs, measureRun, renderBench } from './run/bench.js';
 export type { BenchCase, BenchRun, CaseBench, ManualVerdict, RunBench } from './run/bench.js';
 
-// 判定を置く時点の画面（2026-09-11）。
+// 判定を置く時点の画面。
 export { captureCaseShot } from './run/case-shot.js';
 export type { CaptureCaseShotOptions } from './run/case-shot.js';
 
@@ -142,7 +142,7 @@ export type { WithinBox, WithinCenter, WithinPoint } from './adapter/within.js';
 export { kindLabel, noneByKindMessage } from './adapter/kinds.js';
 export type { PrefixPick } from './adapter/prefix.js';
 
-// 撮った絵の名乗りと中身を結ぶ（2026-09-11）。
+// 撮った絵の名乗りと中身を結ぶ。
 export { mimeTypeOf } from './adapter/shot-format.js';
 
 export { webpCommand } from './adapter/to-webp.js';

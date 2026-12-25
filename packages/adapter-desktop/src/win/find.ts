@@ -2,7 +2,7 @@ import { access } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 /**
- * Windows で窓を見る道具（`git-qa-win.exe`）を探す（2026-09-12）。
+ * Windows で窓を見る道具（`git-qa-win.exe`）を探す。
  *
  * macOS 側の 3 本（OCR / 触る / 録る）に当たるものが、Windows ではこれ 1 本。
  * **無ければデスクトップ検証が丸ごとできない** —— `git-qa-ocr` のような

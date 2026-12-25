@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { blockOf, readTokens, shortPairs } from './contrast.js';
 
 /**
- * **デスクトップの画面のアクセシビリティ**（2026-12-18・全 OSS 席への依頼）。
+ * **デスクトップの画面のアクセシビリティ**。
  * 直した色・焦点の印・動きを止める規則が、次の誰かの編集で消えないように持つ。
  */
 const css = readFileSync(fileURLToPath(new URL('../../src/styles.css', import.meta.url)), 'utf8');

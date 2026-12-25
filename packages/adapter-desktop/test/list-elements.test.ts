@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { elementNamesOf } from '../src/screen-text.js';
 
 /**
- * **名前で押せるのに、どんな名前が在るか知る口が無かった**（2026-09-19・MCP 拡充）。
+ * **名前で押せるのに、どんな名前が在るか知る口が無かった**（MCP 拡充）。
  *
  * デスクトップは `observe()` が既に `elements` を持っている（段 1・AX）。
  * **MCP が出していなかっただけ。**

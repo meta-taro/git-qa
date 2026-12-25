@@ -11,7 +11,7 @@ import { caseDirName } from '@git-qa/core';
 import type { CaseRecording, RecordingControl } from '@git-qa/core';
 
 /**
- * **git-qa の窓を録る**（2026-09-11・人の判断）。
+ * **git-qa の窓を録る**（人の判断）。
  *
  * git-qa の窓を大きくして、それごと録画してはどうか、という提案。
  *

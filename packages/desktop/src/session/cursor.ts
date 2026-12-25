@@ -35,7 +35,7 @@ export function nextCursor(
 
 /**
  * 打鍵を、送る形へ直す。**見ているケースへ置く。**
- * 移動の指示（前後）は画面の中の話なので、ここでは送らない。
+ * 移動の命令（前後）は画面の中の話なので、ここでは送らない。
  */
 export function humanInputFor(
   command: KeyCommand,
@@ -57,7 +57,7 @@ export function humanInputFor(
  * 置けない理由。**置けるなら `undefined`。**
  *
  * 打鍵を送った瞬間に記号を光らせていたが、**受け取られたかは見ていなかった**
- * （2026-09-07）。実行器はまだ走っていないケースへの判定を捨てるので、
+ * 。実行器はまだ走っていないケースへの判定を捨てるので、
  * **置いていないのに置いた合図だけが出ていた。**黙って捨てるより悪い。
  */
 export function whyCannotPlace(

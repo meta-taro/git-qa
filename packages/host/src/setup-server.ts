@@ -36,7 +36,7 @@ export interface SetupDevice {
 export type SetupPhase = 'idle' | 'starting' | 'running' | 'done' | 'failed';
 
 /**
- * 途中で止まった実行（2026-09-12・人の指示）。
+ * 途中で止まった実行。
  *
  * **どこまで人が見て置いたか**を添える。選ぶときに、いちばん知りたいのがそこ。
  */
@@ -56,7 +56,7 @@ export interface SetupState {
   /** 途中で止まった実行。**続きから走らせられる。** */
   readonly resumable?: readonly SetupResumable[];
   /**
-   * 端末の一覧を取れなかった理由（2026-09-12）。
+   * 端末の一覧を取れなかった理由。
    *
    * **端末が見えないことと、画面が出ないことは別。**`adb` が入っていない機械は普通にある
    * （ウェブだけ見る人・Windows）。**理由を出して、他の道は残す。**
@@ -69,14 +69,14 @@ export interface SetupState {
   /** 始められなかった理由。**黙って idle へ戻さない。** */
   readonly error?: string;
   /**
-   * **新しい版が出ている**（2026-09-18）。
+   * **新しい版が出ている**。
    *
    * 2 日で 10 本出した。**受け取る側は、出たことを知る手段を持っていなかった。**
    * **勝手に入れ替えない。**出ていることを言うだけで、入れるかは人が決める。
    */
   readonly update?: { readonly version: string; readonly url: string };
   /**
-   * **確かめた上で、新しい版は無い**（2026-11-10）。
+   * **確かめた上で、新しい版は無い**。
    *
    * `update` が無いだけでは「最新」か「聞きに行けなかった」か分からず、
    * 使う側に「更新があるか分からない」と言われた。確かめられたときだけ立つ。
@@ -119,7 +119,7 @@ export interface StartRequest {
   /** 名前の無いブラウザの場所。**中身が Chromium なら動く。** */
   readonly browserPath?: string;
   /**
-   * **鑑賞モードで始める**（2026-09-11・人の指示）。
+   * **鑑賞モードで始める**。
    *
    * 人は画面を眺めて、AI のテストを見守る使い方。
    *
@@ -127,13 +127,13 @@ export interface StartRequest {
    */
   readonly watch?: true;
   /**
-   * **録画する**（2026-11-07・人の指摘）。1 件ごとに `screen.webm` を証跡へ残す。
+   * **録画する**。1 件ごとに `screen.webm` を証跡へ残す。
    *
    * CLI の `--record` と同じ。**真のときだけ持つ。**
    */
   readonly record?: true;
   /**
-   * **続きから**（2026-09-12・人の指示）。止まった実行の ID。
+   * **続きから**。止まった実行の ID。
    *
    * 渡すと、**その実行に足す。**新しい実行にすると証跡が 2 本に割れる。
    */
@@ -239,7 +239,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
    * **新しい版は 1 度だけ聞く。**状態は毎秒取りに来るので、
    * そのたびに外へ出ると **GitHub に断られる**（それ以前に、外へ出る回数を増やさない）。
    *
-   * **入口を開くのを待たせない**（2026-11-10・Windows の席で踏んだ）。前はここで答えを待っていたので、
+   * **入口を開くのを待たせない**（Windows の席で踏んだ）。前はここで答えを待っていたので、
    * GitHub が答えない機械では入口が開かず、画面は「はじめかた」のまま理由も出なかった。
    * 答えが来たら、その後の状態に乗せる。
    */
@@ -258,7 +258,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
   };
 
   /**
-   * **1 つ数え損ねたくらいで、画面ごと出さないのはやりすぎ**（2026-09-12）。
+   * **1 つ数え損ねたくらいで、画面ごと出さないのはやりすぎ**。
    *
    * `adb` が入っていない機械では `listAndroidDevices` が `ENOENT` を投げる。
    * それを `.catch` していなかったので、**`/state` が応答を返さないまま固まっていた** ——
@@ -267,7 +267,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
    */
   const listTimeoutMs = options.listTimeoutMs ?? LIST_TIMEOUT_MS;
   /**
-   * **人に見せる理由は人の言葉で**（2026-11-10・Windows の実機で「spawn adb ENOENT」がそのまま出た）。
+   * **人に見せる理由は人の言葉で**（Windows の実機で「spawn adb ENOENT」がそのまま出た）。
    * adb が入っていない機械がいちばん多い形なので、それだけは言い換える。ほかはそのまま返す。
    */
   const describeDeviceFailure = (reason: string): string =>
@@ -276,7 +276,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
     work: () => Promise<readonly T[]>,
     onError?: (reason: string) => void,
   ): Promise<readonly T[]> => {
-    // **落ちるだけでなく、返ってこないのも拾う**（2026-11-10・Windows の席で踏んだ）。
+    // **落ちるだけでなく、返ってこないのも拾う**（Windows の席で踏んだ）。
     // 返ってこないと `/state` ごと返らず、画面は理由も出さずに「はじめかた」に留まる。
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_resolve, reject) => {
@@ -296,7 +296,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
   };
 
   const state = async (): Promise<SetupState> => {
-    // **始められなかった後も、選ぶものは全部返す**（2026-10-22）。選び直して始め直す場面なので、
+    // **始められなかった後も、選ぶものは全部返す**。選び直して始め直す場面なので、
     // 空で返すと一覧が最近使った分だけに減り、止まった検証は消えていた。
     if (phase === 'starting' || phase === 'running') {
       return {
@@ -514,7 +514,7 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
             ? wantedPath
             : undefined;
         /**
-         * **鑑賞モードで始めるかどうか**（2026-09-11・人の指示）。
+         * **鑑賞モードで始めるかどうか**。
          *
          * 人は画面を眺めて、AI のテストを見守る使い方。
          *
@@ -522,11 +522,11 @@ export async function startSetupServer(options: StartSetupServerOptions): Promis
          * 「何も言われていない」が同じ形になる。
          */
         const watch = (body as { watch?: unknown }).watch === true;
-        /** **録画する**（2026-11-07）。`watch` と同じく真のときだけ渡す。 */
+        /** **録画する**。`watch` と同じく真のときだけ渡す。 */
         const record = (body as { record?: unknown }).record === true;
 
         /**
-         * **続きから**（2026-09-12）。止まった実行の ID。
+         * **続きから**。止まった実行の ID。
          *
          * **形のおかしいものは捨てる。**この値はフォルダ名として使うので、
          * `../` が混ざると別の場所を読みに行く（§21 —— 入力を信用しない）。

@@ -467,7 +467,7 @@ describe('secureWindowPackage — 撮影を禁じている見えている窓', (
 });
 
 /**
- * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。名札だけ塗っても値は隠れないので、続く入力欄も枠に入れる。
+ * **伏せる欄の枠**（`# 伏せる:`）。名札だけ塗っても値は隠れないので、続く入力欄も枠に入れる。
  */
 describe('findFieldBounds', () => {
   const FORM = `<?xml version='1.0' encoding='UTF-8'?>
@@ -514,7 +514,7 @@ describe('findFieldBounds', () => {
   });
 });
 
-/** **名前の頭で探す**（2026-12-14）。場所の取れるノードの text / content-desc / resource-id から。 */
+/** **名前の頭で探す**。場所の取れるノードの text / content-desc / resource-id から。 */
 describe('namesByPrefix', () => {
   const XML = `<?xml version='1.0' encoding='UTF-8'?>
 <hierarchy rotation="0">
@@ -587,7 +587,7 @@ describe('種類で絞る（elementKinds・2026-12-15）', () => {
   });
 });
 
-/** **この欄の中に出る**（2026-12-16・束 C）。文字を含む部品の枠を、`screencap` の絵の画素で返す。 */
+/** **この欄の中に出る**（束 C）。文字を含む部品の枠を、`screencap` の絵の画素で返す。 */
 describe('findTextBounds', () => {
   const SCREEN = `<?xml version='1.0' encoding='UTF-8'?>
 <hierarchy rotation="0">
@@ -613,7 +613,7 @@ describe('findTextBounds', () => {
 });
 
 /**
- * **ボタンの字は除く**（2026-12-17・束 C）。期待結果 `「保存」が表示される（ボタンの字は除く）` は、
+ * **ボタンの字は除く**（束 C）。期待結果 `「保存」が表示される（ボタンの字は除く）` は、
  * 部品の木からその種類（と、その中の字）を飛ばした文字で見る。種類の見分けは押すときと同じ `isKind`。
  */
 describe('screenText — 種類の字を除く', () => {

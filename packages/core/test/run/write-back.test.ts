@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { writeBackToSheet } from '../../src/run/fill-sheet.js';
 
 /**
- * **正本のシートへ書き戻す**（2026-09-24・人の判断）。
+ * **正本のシートへ書き戻す**（人の判断）。
  *
  * 正本は git 管理されており、壊れた TSV は md-business 側で修復できる。**役割を分担する。**
  *

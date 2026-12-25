@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 /**
- * **iPhone / iPad の口（WebDriverAgent）を、go-ios で立てて見張る**（2026-10-20・C103）。
+ * **iPhone / iPad の口（WebDriverAgent）を、go-ios で立てて見張る**（C103）。
  *
  * Windows では、人が go-ios の 3 本（tunnel・runwda・forward）を手で立て、
  * USB が繋がり直すたびに手で立て直していた。実機（Windows 11 ARM64・go-ios 1.3.2）で見た落ち方：
@@ -225,7 +225,7 @@ export function startWdaKeeper(options: WdaKeeperOptions): WdaKeeper {
  *
  * **go-ios 専用の作業場所で動かす。**go-ios は今いる所に、端末と組むための名乗り（`selfIdentity.plist`）と、
  * `image auto` が取ってきたディスクイメージ（`devimages`・数十 MB）を書く。そのままだと
- * 利用者のプロジェクトに残り、名乗りが commit されかねない（2026-10-20・実機で踏んだ）。
+ * 利用者のプロジェクトに残り、名乗りが commit されかねない（実機で踏んだ）。
  */
 export function spawnKept(command: string, args: readonly string[]): KeptProcess {
   const cwd = join(tmpdir(), 'git-qa-go-ios');

@@ -12,7 +12,7 @@
 //! | 打つ | `ValuePattern.SetValue` | 出ない |
 //! | 回す | `ScrollPattern.Scroll` | 出ない |
 //!
-//! **押し方だけ直しても足りなかった**（2026-09-12・Windows 機で実測）。
+//! **押し方だけ直しても足りなかった**（Windows 機で実測）。
 //! 最初の実装は `ElementFromPoint` で探していた。これは**その座標の最前面**を返すので、
 //! **重なった別の窓の要素を掴む** —— 避けたはずの問題が、探す側に残っていた。
 //!
@@ -53,7 +53,7 @@ use crate::wake::ensure_awake;
 ///
 /// `Invoke` は要素に「押された」と伝えるだけで、**`pointerdown` もフォーカスも起きない。**
 /// 表のセルは `pointerdown` で選ぶので、`Invoke` では選択が移らず、その後の Enter も届かなかった
-/// （2026-09-27・md-business の表で実測）。macOS は最初から本物のクリックで押している（C57）。
+/// （md-business の表で実測）。macOS は最初から本物のクリックで押している（C57）。
 ///
 /// **代わりに、相手が前面に出る。**前に出たことを確かめ、**その点の一番上が相手の窓だと
 /// 確かめてから**押す（別の窓を押さない・C57 で macOS が踏んだ）。押したらカーソルを戻す。
@@ -63,7 +63,7 @@ use crate::wake::ensure_awake;
 /// 別の窓を押すことは無い。**押せないよりは、今までどおり押すほうがよい。**
 ///
 /// 答えは `押し方` か `押し方<TAB>本物のクリックが断られた理由`。
-/// **断られた理由は捨てない**（2026-10-23・Windows の Electron で、タブと開くボタンだけが押せず、
+/// **断られた理由は捨てない**（Windows の Electron で、タブと開くボタンだけが押せず、
 /// 足跡が空で、なぜ本物のクリックが通らなかったのかが分からなかった）。
 pub fn press(hwnd: &str, x: &str, y: &str) -> Result<String, String> {
     let (target, px, py) = place(hwnd, x, y)?;
@@ -80,7 +80,7 @@ pub fn press(hwnd: &str, x: &str, y: &str) -> Result<String, String> {
 
 /// 要素の口で押す。**その窓の中で**、その場所にあるいちばん小さいものに伝える。
 ///
-/// **Invoke だけでは足りない**（2026-10-23）。Chromium は
+/// **Invoke だけでは足りない**。Chromium は
 /// `role="tab"` を選ぶ口（SelectionItem）、`aria-expanded` のボタンを開く口（ExpandCollapse）で出し、
 /// **Invoke を持たせない。**人が押したときに起きることに合わせて、口を選ぶ。
 ///
@@ -246,7 +246,7 @@ pub fn scroll(hwnd: &str, x: &str, y: &str, notches: &str) -> Result<String, Str
     })
 }
 
-/// **その点の部品を、見える所まで送る**（2026-12-22・12 月の改善案・Windows／Electron）。
+/// **その点の部品を、見える所まで送る**（12 月の改善案・Windows／Electron）。
 ///
 /// 窓の下端に半分だけ見えているボタンは、真ん中が窓の外にあり、本物のクリックが当たらない。
 /// 押す前に `ScrollItem` で送る。**持たない相手は、持っていないと言って失敗する**（呼ぶ側が見えている所を押す）。

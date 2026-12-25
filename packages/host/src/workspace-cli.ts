@@ -2,7 +2,7 @@ import { initWorkspace } from './workspace-init.js';
 import { fromInvocationDir } from './paths.js';
 
 /**
- * `pnpm ws:init <フォルダ> [名前]` —— **試験 1 本ぶんの家を作る**（2026-09-12）。
+ * `pnpm ws:init <フォルダ> [名前]` —— **試験 1 本ぶんの家を作る**。
  *
  * ```
  * <フォルダ>/

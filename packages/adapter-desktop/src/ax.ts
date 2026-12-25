@@ -2,7 +2,7 @@
  * 触れ方の**段 1** —— アクセシビリティ（C55）。
  *
  * 名前で触れるので、シートに「「保存」をクリックする」とそのまま書ける。
- * 実測（2026-09-06）: 窓 1 つで **793 ms**。
+ * 実測: 窓 1 つで **793 ms**。
  *
  * **段 1 が空でも諦めない。**アプリが自分で画面を描いていると、ここには何も出てこない。
  * その先は絵から文字を読む（`ocr.ts`）。**アプリの作りで線を引かない。**
@@ -36,7 +36,7 @@ export interface AxElement {
   readonly width: number;
   readonly height: number;
   /**
-   * **先祖の role（近い順）**（2026-12-17・束 C「ボタンの字は除く」）。一覧は平らなので、
+   * **先祖の role（近い順）**（束 C「ボタンの字は除く」）。一覧は平らなので、
    * ボタンの中の字（Electron・ウェブの中身の `AXStaticText`）を知るにはこれが要る。古い行には無い。
    */
   readonly ancestors?: readonly string[];
@@ -53,7 +53,7 @@ export interface AxElement {
  * 実例では**操作できる部品が全部 深さ 7** に並び、6 で届いていたのは一覧だけだった。
  * **押したいものが軒並み 1 段外**という、いちばん気づきにくい外し方。
  *
- * **12 にしたのは測った結果**（2026-09-14・実物 2 つ）。
+ * **12 にしたのは測った結果**（実物 2 つ）。
  *
  * ```
  * 素の作りのアプリ  深さ 9 で足りる 3.3 秒 → 12 でも 3.35 秒（木が浅いので変わらない）
@@ -79,7 +79,7 @@ export function axDepth(env: NodeJS.ProcessEnv = process.env): number {
  * **同じ木を、osascript を通さずに読む**（`git-qa-input tree`）。
  *
  * `axScript` は System Events（Apple Event）越しなので、まとめて取る形にしても
- * **1.7〜3.0 秒**かかる（2026-09-15・実物 2 つ）。道具は AX の C の口を直に叩くので、
+ * **1.7〜3.0 秒**かかる（実物 2 つ）。道具は AX の C の口を直に叩くので、
  * 同じ木を同じ深さで読んで、**同じ形**（タブ区切りと打ち切りの印）で返す。
  *
  * **形を揃えるのが要点。**揃えてあるので `parseElements` / `wasCutOff` が両方に効き、
@@ -237,7 +237,7 @@ export function findInElements(elements: readonly AxElement[], ref: string): Poi
 }
 
 /**
- * 種類ごとの、段 1（アクセシビリティ）の role（2026-12-15・`「開く」ボタンをクリックする` を mac でも）。
+ * 種類ごとの、段 1（アクセシビリティ）の role（`「開く」ボタンをクリックする` を mac でも）。
  * **タブは `AXRadioButton`**（AppKit のタブ・ブラウザのタブは、タブの集まりの中のラジオボタンとして来る。
  * 一覧は平らなので親は見られない）。セルは表の `AXCell` と、一覧の行 `AXRow`。
  */
@@ -257,7 +257,7 @@ export function ofKind(elements: readonly AxElement[], kind: ElementKind): AxEle
 }
 
 /**
- * **その種類の部品と、その中の部品を除く**（2026-12-17・束 C「ボタンの字は除く」）。
+ * **その種類の部品と、その中の部品を除く**（束 C「ボタンの字は除く」）。
  * 部品そのものの role か、先祖の role がその種類なら除く（ボタンの字は子の `AXStaticText` に在ることがある）。
  */
 export function withoutKind(elements: readonly AxElement[], kind: ElementKind): AxElement[] {
@@ -277,7 +277,7 @@ const FIELD_ROLES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+ * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。
  *
  * 名前が一致した部品の枠を全部返す。一致したのが値の入る部品でなければ（名札だけなら）、
  * **そのあとに続く最初の値の入る部品も枠に入れる** —— 名札だけ塗っても、値は隠れない
@@ -302,7 +302,7 @@ function axBoxOf(
 }
 
 /**
- * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。名前に含む、で探す。
+ * **その文字を含む部品の枠**（束 C「この欄の中に出る」）。名前に含む、で探す。
  * `fieldBoxesIn` と同じ絵の画素。大きさの無いものは返さない。
  */
 export function textBoxesIn(
@@ -358,7 +358,7 @@ export function fieldBoxesIn(
     push(el);
     if (isField(el)) return;
     // **名札が欄の中に在る形**（検索欄の虫眼鏡・欄の中の薄い名前）は、その欄そのものを塗る
-    // （2026-12-14・システム設定の検索欄で実測：名札の 25×28 だけ塗れて、打った文字が残った）。
+    // （システム設定の検索欄で実測：名札の 25×28 だけ塗れて、打った文字が残った）。
     const around = elements.filter((other) => isField(other) && encloses(other, el));
     around.forEach(push);
     if (around.length > 0) return;

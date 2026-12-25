@@ -5,7 +5,7 @@ import { encodeFrame } from '@git-qa/core';
 import { encodeFrames, mjpegFrames } from '../src/frames.js';
 
 /**
- * **映像を、画面が読める形で流す**（2026-10-07）。
+ * **映像を、画面が読める形で流す**。
  *
  * 画面の側（`image-frames`）は、**長さで包んだ絵**（`encodeFrame`）しか読めない。
  * iOS は JPEG をそのまま流していたので、**アプリの画面では映らなかった**（無人で流すときは映像を使わないので、表に出なかった）。
@@ -53,7 +53,7 @@ describe('mjpegFrames', () => {
     expect(got).toEqual([jpeg(1), jpeg(2)]);
   });
 
-  /** **実物の WebDriverAgent は、絵のあとに空の改行を 2 つ置く**（2026-10-07・実物の 10 秒分で踏んだ）。 */
+  /** **実物の WebDriverAgent は、絵のあとに空の改行を 2 つ置く**（実物の 10 秒分で踏んだ）。 */
   it('絵のあとに空の改行が続いても、次の区切りを見失わない', async () => {
     const blank = new TextEncoder().encode('\r\n\r\n');
     const got = await collect(mjpegFrames(chunks(part(jpeg(5)), blank, part(jpeg(6)))));

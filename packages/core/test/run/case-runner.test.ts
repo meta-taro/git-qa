@@ -55,7 +55,7 @@ const failingAct = (session: TargetSession, error: Error): TargetSession => ({
 });
 
 /**
- * 偽の画面。**押す前は空、押したあとに文字が出る**（2026-09-24）。
+ * 偽の画面。**押す前は空、押したあとに文字が出る**。
  *
  * **前は押す前も後も同じ文字を返していた。**それだと
  * 「押す前から在る文字は確かめたことにならない」という守り（`wasAlreadyThere`）に
@@ -104,7 +104,7 @@ describe('createSheetCaseRunner — 手順を実行して AI の判定を出す'
   });
 
   /**
-   * **押した所の案内は、判定へ移る所で消す**（2026-09-25・人の指摘）。
+   * **押した所の案内は、判定へ移る所で消す**。
    *
    * 6 番（元の言語に戻す）でも案内は出るが、**出るタイミングがずれていた。**
    *
@@ -313,7 +313,7 @@ describe('createSheetCaseRunner — 起動', () => {
         return session.isClosed;
       },
     };
-    // **1 回目は押す前の画面**（2026-09-24）。起動前にホーム画面は出ていない。
+    // **1 回目は押す前の画面**。起動前にホーム画面は出ていない。
     let asked = 0;
     const run = createSheetCaseRunner({
       readScreenText: () => {
@@ -367,7 +367,7 @@ describe('createSheetCaseRunner — 出るまで少し待つ', () => {
     let asked = 0;
     const runner = createSheetCaseRunner({
       readScreenText: () => {
-        // **1 回目は押す前の画面**（2026-09-24）。`reads` は押したあとの回数を数える。
+        // **1 回目は押す前の画面**。`reads` は押したあとの回数を数える。
         asked += 1;
         if (asked === 1) return Promise.resolve('');
         const said = texts[Math.min(reads, texts.length - 1)] ?? '';
@@ -420,7 +420,7 @@ describe('createSheetCaseRunner — 出るまで少し待つ', () => {
 });
 
 /**
- * **1 回読むのに時間がかかる相手でも、もう一度見る**（2026-09-14・実物で測って気づいた）。
+ * **1 回読むのに時間がかかる相手でも、もう一度見る**（実物で測って気づいた）。
  *
  * デスクトップの画面読みは**実物で 7 秒**かかる。締切（既定 2 秒）だけで切ると、
  * **1 回目を読み終えた時点で既に過ぎている** —— #12 で入れた読み直しが、
@@ -744,7 +744,7 @@ describe('createSheetCaseRunner — 始める前に空いているかを見る�
 });
 
 /**
- * **「無い」ことは、待ち切ってから言う**（2026-11-27・C123）。
+ * **「無い」ことは、待ち切ってから言う**（C123）。
  *
  * 「在る」は出た瞬間に通してよいが、**「無い」は一瞬を見て通してはいけない** ——
  * 押した直後はまだ描かれていないだけ、がいちばん多い。待つ長さいっぱい読み続け、
@@ -823,7 +823,7 @@ describe('createSheetCaseRunner — 無いこと（C123）', () => {
 });
 
 /**
- * **画面に出ない head の中身**（2026-11-27・C123）。HTML を読む口はウェブだけ。
+ * **画面に出ない head の中身**（C123）。HTML を読む口はウェブだけ。
  */
 describe('createSheetCaseRunner — HTML の中身（C123）', () => {
   const html = '<html><head><meta name="robots" content="noindex"></head><body>本文</body></html>';
@@ -920,7 +920,7 @@ describe('createSheetCaseRunner — HTML の中身（C123）', () => {
 });
 
 /**
- * **押す前から在る文字でも、「新しく出た」なら確かめられる**（2026-12-14・束 C）。
+ * **押す前から在る文字でも、「新しく出た」なら確かめられる**（束 C）。
  * 押す前の数と押したあとの数を比べる。押す前が読めなければ比べる元が無いので止める。
  */
 describe('createSheetCaseRunner — 「X」が新しく出る', () => {
@@ -979,7 +979,7 @@ describe('createSheetCaseRunner — 「X」が新しく出る', () => {
   });
 });
 
-/** **数で比べる**（2026-12-14・束 C）。`「N 件」の N が 3 以上`。 */
+/** **数で比べる**（束 C）。`「N 件」の N が 3 以上`。 */
 describe('createSheetCaseRunner — 数で比べる', () => {
   it('その形の数を読んで比べ、読んだ数を注記に残す', async () => {
     const { session } = await connect();
@@ -1030,7 +1030,7 @@ describe('createSheetCaseRunner — 数で比べる', () => {
   });
 });
 
-/** **頭の文字で押す**（2026-12-14・束 C）。探すのは相手なので、ここは印つきでそのまま渡すことだけ見る。 */
+/** **頭の文字で押す**（束 C）。探すのは相手なので、ここは印つきでそのまま渡すことだけ見る。 */
 describe('createSheetCaseRunner — 「X」で始まる…を押す', () => {
   it('頭で探す印つきの押す先を、そのまま相手へ渡す', async () => {
     const { session } = await connect();
@@ -1059,7 +1059,7 @@ describe('createSheetCaseRunner — 「X」で始まる…を押す', () => {
 });
 
 /**
- * **この欄の中に出る**（2026-12-16・束 C）。`「保存しました」が「メッセージ」の中に表示される`。
+ * **この欄の中に出る**（束 C）。`「保存しました」が「メッセージ」の中に表示される`。
  * 相手が文字の枠と欄の枠を言えるときだけ見られる。
  */
 describe('createSheetCaseRunner — この欄の中に出る', () => {
@@ -1129,7 +1129,7 @@ describe('createSheetCaseRunner — この欄の中に出る', () => {
 });
 
 /**
- * **ボタンの字は除く**（2026-12-17・束 C）。`「保存」が表示される（ボタンの字は除く）`。
+ * **ボタンの字は除く**（束 C）。`「保存」が表示される（ボタンの字は除く）`。
  * 相手が部品の種類を名乗り、その種類の字を除いた画面の文字（`textExcept`）を言えるときだけ見られる。
  */
 describe('createSheetCaseRunner — ボタンの字は除く', () => {

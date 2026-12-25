@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { findOnPath, pickImageTools } from '../src/image-tools.js';
 
 /**
- * webp にする道具を探す（2026-09-11）。
+ * webp にする道具を探す。
  *
  * **入っていないことを理由に止めない。**無ければ、撮れた形のまま置く。
  * **こちらから入れさせない** —— §12 の「依存を足すときは確認する」に従い、
@@ -31,7 +31,7 @@ describe('pickImageTools', () => {
 });
 
 /**
- * **PATH は自分で歩く**（2026-12-07）。
+ * **PATH は自分で歩く**。
  *
  * それまで `/usr/bin/which` を起こして探していた。**Windows には無い**ので、
  * ffmpeg を入れてあっても必ず「持っていない」になり、**Windows の録画は絵（jpg）のまま、

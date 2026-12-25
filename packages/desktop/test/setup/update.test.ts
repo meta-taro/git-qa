@@ -4,7 +4,7 @@ import { downloadPercent, foldDownload } from '../../src/setup/update.js';
 import type { InstallProgress } from '../../src/setup/update.js';
 
 /**
- * **新しい版を、その場で入れて再起動する**（2026-12-13・C124）。
+ * **新しい版を、その場で入れて再起動する**（C124）。
  * 配布ページを開くだけでは入れ替わらなかった（この機械の git-qa は 0.2.0 のまま 2 週間）。
  */
 describe('foldDownload', () => {

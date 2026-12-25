@@ -84,7 +84,7 @@ export async function seekUntilVisible(
       return `${way}へ ${String(strokes)} 回送って「${step.target}」が見えた`;
     if (again === text) {
       /*
-       * **「端に着いた」とは言い切らない**（2026-10-24・Chrome で実測）。
+       * **「端に着いた」とは言い切らない**（Chrome で実測）。
        * ウェブの画面の文字はページ全体なので、送っても変わらない。端か、送れていないか、
        * 読める文字が送る前と同じなのかは、ここからは分からない。
        */

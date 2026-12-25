@@ -37,7 +37,7 @@ import { asAxElements } from './tree.js';
 import type { DesktopAdapterOptions } from '../adapter.js';
 
 /**
- * **Windows のデスクトップアプリを見る**（2026-09-12・人の指示）。
+ * **Windows のデスクトップアプリを見る**。
  *
  * 検証の相手の多くが Windows で動くため、Windows で確かめる必要がある。
  *
@@ -73,9 +73,9 @@ const capabilities: AdapterCapabilities = {
   // **アダプタ自身は録らない。**「できない」を黙って `failed` にしない（C20）。
   // 頼まれたときの録画はライブ映像の絵を実行器が繋ぐ（上の説明）。
   recording: false,
-  // **日本語もそのまま入る**（2026-09-14・実測）。`SetValue` は IME を通らない。
+  // **日本語もそのまま入る**（実測）。`SetValue` は IME を通らない。
   textInput: 'any',
-  // **相手が前面に出るが、届く**（2026-09-14・実測。#10）。
+  // **相手が前面に出るが、届く**（実測。#10）。
   keyInput: true,
   // **種類で絞れる**（#42）。UI Automation の ControlType を道具が返す。
   elementKinds: true,
@@ -139,7 +139,7 @@ export interface WindowsDesktopAdapterOptions extends DesktopAdapterOptions {
    * 道具の呼び方を差し替える（**試験のため**）。渡さなければ `toolPath` を起こす。
    *
    * 試験で偽の道具（シェルスクリプト）を起こしていたら、**macOS では新しい実行ファイルを
-   * 初めて起こすときの OS の検査で 5 秒を超え、時々落ちた**（2026-09-27）。
+   * 初めて起こすときの OS の検査で 5 秒を超え、時々落ちた**。
    */
   readonly runTool?: (args: readonly string[]) => Promise<string>;
   /** 待つ（**試験のため**）。渡さなければ本当に待つ。 */
@@ -170,7 +170,7 @@ async function look(
   app: string,
 ): Promise<WinWindow> {
   const found = parseWinWindows(await tool(winArgs.windows(app)));
-  // **見つかった順の 1 つ目を使わない**（2026-09-12・Windows 機で実測）。
+  // **見つかった順の 1 つ目を使わない**（Windows 機で実測）。
   // 題にパスが入っている explorer や、16x16 の隠れ窓が先に出る。
   const first = pickWindow(found, app);
   if (first === undefined) {
@@ -181,7 +181,7 @@ async function look(
     );
   }
 
-  // **選べたことと、検証に使えることは別**（2026-09-12・実測）。
+  // **選べたことと、検証に使えることは別**（実測）。
   // 16x16 の道具窓を掴んだまま進むと、**その絵が証跡に残る。**
   const why = whyUnusable(first);
   if (why !== undefined) {
@@ -286,7 +286,7 @@ function createSession(deps: SessionDeps): TargetSession {
       return closed;
     },
     /**
-     * **映像の実寸。**取り直してから答える（2026-09-25・人が実物で見つけた）。
+     * **映像の実寸。**取り直してから答える（人が実物で見つけた）。
      *
      * **窓は走っている間に大きさが変わる。**覚えた値を返すと、映像は新しい大きさで
      * 流れているのに、赤い枠と矢印だけが古い大きさで置かれる。
@@ -318,7 +318,7 @@ function createSession(deps: SessionDeps): TargetSession {
 
     async observe(): Promise<Observation> {
       ensureOpen();
-      // **画面に出ていない名前（HelpText）は判定に混ぜない**（2026-12-17）。押す先を探すときだけ使う。
+      // **画面に出ていない名前（HelpText）は判定に混ぜない**。押す先を探すときだけ使う。
       const lines = (await readText()).filter((line) => line.hidden !== true);
       return {
         kind: KIND,
@@ -339,7 +339,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **その文字を含む部品の枠**（2026-12-22・束 C「この欄の中に出る」の Windows）。
+     * **その文字を含む部品の枠**（束 C「この欄の中に出る」の Windows）。
      * 絵は窓だけを実寸で撮るので、窓の左上を 0 にした画面の画素がそのまま絵の画素（`fieldBoxes` も同じ）。
      */
     async textBoxes(text: string): Promise<readonly Box[]> {
@@ -491,7 +491,7 @@ async function dispatch(action: Action, deps: DispatchDeps): Promise<ActReport |
    *
    * **欄を指す（#9）—— `SetValue` で欄の中身を置き換える。**1 文字ずつ打つのではないので、
    * **焦点も要らず、相手も前面に出ない。**IME を通らないので日本語もそのまま入る
-   * （2026-09-14・実測。検索欄に日本語を入れたら候補が反応した ＝
+   * （実測。検索欄に日本語を入れたら候補が反応した ＝
    * 値を置いただけでなく、アプリ側にイベントが届いている）。
    *
    * **欄を指さない（#42）—— 焦点のある欄へ 1 文字ずつ打つ**（macOS の `keystroke` と同じ意味）。
@@ -529,7 +529,7 @@ async function dispatch(action: Action, deps: DispatchDeps): Promise<ActReport |
    * キーを押す（meta-taro/git-qa#10 / #6 の残り）。
    *
    * **相手が前面に出る。**UI Automation にキーを送る口が無く、
-   * `SendInput` は**焦点のある窓へ届く**仕組みなので、出すしかない（2026-09-14・実測）。
+   * `SendInput` は**焦点のある窓へ届く**仕組みなので、出すしかない（実測）。
    * 前面は、**手が止まってから** git-qa の窓へ返す（C108）。
    *
    * **キーは、その窓で焦点のある所へ行く。**欄を指した `type`（`SetValue`）は焦点を動かさないので、
@@ -569,7 +569,7 @@ async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
           await byText(at.ref, deps, at.kind, 'match' in at ? at.match : undefined),
           deps,
         );
-  // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。UI Automation の枠は画面の座標。枠の外は押さずに止まる。
+  // **部品の左上からの座標**（12 月の改善案 D）。UI Automation の枠は画面の座標。枠の外は押さずに止まる。
   const point =
     found !== undefined && at.at === 'within'
       ? resolveWithinCenter(KIND, at, found.box)
@@ -591,7 +591,7 @@ async function aim(at: PointerRef, deps: DispatchDeps): Promise<Aimed> {
 type Found = Awaited<ReturnType<typeof byText>>;
 
 /**
- * **窓の上下の縁で切れているものは、押す前に見える所まで送る**（2026-12-22・12 月の改善案・Windows／Electron）。
+ * **窓の上下の縁で切れているものは、押す前に見える所まで送る**（12 月の改善案・Windows／Electron）。
  *
  * 下端に半分だけ見えているボタンは、真ん中が窓の外にある。そこを本物のクリックで押すと、
  * 窓の縁や後ろの窓に当たる（押す前の確かめで止まるか、別の物を押す）。
@@ -653,7 +653,7 @@ async function byText(
   candidates: readonly OcrLine[];
 }> {
   const lines = deps.settle === true ? await settled(said, deps) : await deps.read();
-  // **名前の頭で探す**（2026-12-14）。1 つに決まるときだけ、その名前で今までどおり探す。
+  // **名前の頭で探す**。1 つに決まるときだけ、その名前で今までどおり探す。
   let text = said;
   if (match === 'prefix') {
     const picked = pickByPrefix(
@@ -793,7 +793,7 @@ function typedReport(said: string): string {
   const field = `焦点の欄（${role}${name === '' ? '' : `「${name}」`}）へ 1 文字ずつ打った`;
   if (flag === 'password') return `${field}（パスワード欄なので、値は書かない）`;
 
-  // **打つ前と同じなら、分かっていることだけを書く**（2026-09-28）。アプリは値を受け取って本文まで
+  // **打つ前と同じなら、分かっていることだけを書く**。アプリは値を受け取って本文まで
   // 書き換えていたのに、欄全体として読める値だけが前のままだった。**原因（どこを読んでいるか）は未確認。**
   const all =
     whole === ''
@@ -841,7 +841,7 @@ const KIND_WORDS: Readonly<Record<ElementKind, string>> = {
 /**
  * 道具が答えた押し方（`押し方` か `押し方<TAB>本物のクリックが断られた理由`）。
  *
- * **Invoke を持たないものは、その作りに合う口で押す**（2026-10-23・Windows の Electron で実測）。
+ * **Invoke を持たないものは、その作りに合う口で押す**（Windows の Electron で実測）。
  * Chromium は `role="tab"` を選ぶ口、`aria-expanded` のボタンを開く口で出す。
  */
 const PRESSED_BY: Record<string, string> = {

@@ -11,7 +11,7 @@ import { keyEvents } from '../src/keys.js';
  * cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: action.key });
  * ```
  *
- * **届くが、効かない。**実物で確かめた（2026-09-13）——
+ * **届くが、効かない。**実物で確かめた——
  * `<form onsubmit=…>` の中で Enter を送っても、題は変わらなかった。
  * Chrome は `windowsVirtualKeyCode` が無いと**既定の動作**（送信・改行）を起こさない。
  *

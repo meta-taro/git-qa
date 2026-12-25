@@ -80,7 +80,7 @@ export async function findInput(
 /**
  * 窓を録る道具（`git-qa-record`）を探す。
  *
- * **録るのは相手のアプリではなく、git-qa の窓**（2026-09-11・人の判断）。
+ * **録るのは相手のアプリではなく、git-qa の窓**（人の判断）。
  * そこには**人が見たものが全部入っている** —— ライブ映像、いまどのケースを
  * 判定していたか、AI が何と言ったか、矢印がどこを指していたか。
  *
@@ -112,7 +112,7 @@ export async function findRecord(
 }
 
 /**
- * Windows で窓を見る道具（`git-qa-win.exe`）を探す（2026-09-12）。
+ * Windows で窓を見る道具（`git-qa-win.exe`）を探す。
  *
  * **探し方は adapter-desktop に 1 つ**（MCP の道と同じものを使う・2026-11-05）。
  * ここは、配布物の隣＝この包みの置き場所を既定にするだけ。
@@ -140,7 +140,7 @@ export function iosCandidates(fromDir: string): string[] {
 /**
  * 実際にあるものを 1 つ返す。**無ければ undefined**（USB では見られない。口があれば口だけで動く）。
  *
- * **macOS 以外では探さない**（2026-10-13・Windows の席で踏んだ）。道具は repo に入っているので
+ * **macOS 以外では探さない**（Windows の席で踏んだ）。道具は repo に入っているので
  * Windows の clone にも在り、在るだけで返すと `spawn … ENOENT` で終わって、口だけの形に切り替わらなかった。
  */
 export async function findIos(

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findUnfinishedRuns } from '../src/resume.js';
 
 /**
- * **続きから走らせられる証跡を見つける**（2026-09-12・人の指示）。
+ * **続きから走らせられる証跡を見つける**。
  *
  * 途中まで試験して止め、次の日に再開できる必要がある。
  *

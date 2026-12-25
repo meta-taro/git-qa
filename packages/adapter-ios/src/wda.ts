@@ -26,7 +26,7 @@ export interface WdaClient {
   /** いま焦点のある欄へ打つ。 */
   type(text: string): Promise<void>;
   /**
-   * 画面の絵（PNG）。**USB で映す口を使わない**（2026-10-07）。映す口は前のプロセスが手放した直後に
+   * 画面の絵（PNG）。**USB で映す口を使わない**。映す口は前のプロセスが手放した直後に
    * 10 秒以上見えなくなり、手順ごとに撮ると必ず落ちた。
    */
   screenshot(): Promise<Uint8Array>;
@@ -43,43 +43,43 @@ export interface WdaClient {
   activeApp(): Promise<string | undefined>;
   /**
    * 画面の部品の名前と位置を、**絵から読んだ文字と同じ形**で返す（`sourceToLines`）。
-   * 絵から読む道具（macOS だけ）が無いときに使う（2026-10-13）。
+   * 絵から読む道具（macOS だけ）が無いときに使う。
    */
   texts(): Promise<string>;
   /**
-   * 戻るための手がかり（2026-10-15）。画面左上の「<」の真ん中（**無ければ `back` は無い**）と、
+   * 戻るための手がかり。画面左上の「<」の真ん中（**無ければ `back` は無い**）と、
    * 画面の大きさ（左端からなぞるのに要る）。どちらもポイント。
    */
   navigation(): Promise<Navigation>;
   /**
    * 画面の大きさ（ポイント）。**読めなければ投げる**（当てずっぽうの大きさでなぞらない）。
-   * `「X」が見えるまで送る` が、なぞる所を決めるのに要る（2026-11-10・iPhone 17 の席で踏んだ）。
+   * `「X」が見えるまで送る` が、なぞる所を決めるのに要る（iPhone 17 の席で踏んだ）。
    */
   windowSize(): Promise<{ width: number; height: number }>;
   /**
-   * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。部品の木から名札と
+   * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。部品の木から名札と
    * 入力欄の枠を読み、倍率を掛けて**画素**で返す（`findFieldRects`）。無ければ空。
    */
   fieldRects(ref: string): Promise<Box[]>;
   /**
-   * **その文字が、絵のどこに在るか**（2026-12-16・束 C「この欄の中に出る」）。部品の木の
+   * **その文字が、絵のどこに在るか**（束 C「この欄の中に出る」）。部品の木の
    * label・value・案内文にその文字を含む部品の枠を、倍率を掛けて画素で返す（`findTextRects`）。無ければ空。
    */
   textRects(text: string): Promise<Box[]>;
   /**
-   * **その種類の部品だけ**を、`texts()` と同じ形で返す（2026-12-15・`「開く」ボタンをタップする`）。
+   * **その種類の部品だけ**を、`texts()` と同じ形で返す（`「開く」ボタンをタップする`）。
    * 絵から読んだ文字には種類が無いので、種類を書いたときは部品の木から探す。
    */
   kindTexts(kind: ElementKind): Promise<string>;
   /**
-   * **その種類の部品（と、その中の字）を除いた**文字を、`texts()` と同じ形で返す（2026-12-17・束 C
+   * **その種類の部品（と、その中の字）を除いた**文字を、`texts()` と同じ形で返す（束 C
    * 「ボタンの字は除く」）。絵から読んだ文字には種類が無いので、部品の木から。
    */
   textExcept(kind: ElementKind): Promise<string>;
   /** **キーボードが出ているか**（部品の木に見えている `Keyboard` が在るか・2026-12-15）。 */
   keyboardShown(): Promise<boolean>;
   /**
-   * **キーボードを閉じる**（2026-12-15）。iPhone には閉じるキーが無いので、返すキー（完了・Done・次へ…）を
+   * **キーボードを閉じる**。iPhone には閉じるキーが無いので、返すキー（完了・Done・次へ…）を
    * 順に押してもらう（`/wda/keyboard/dismiss` の `keyNames`）。閉じられなければ投げる。
    */
   dismissKeyboard(): Promise<void>;
@@ -109,12 +109,12 @@ export interface Navigation {
   readonly width: number;
   readonly height: number;
   /**
-   * 画面に浮いている棒（タブバー・ツールバー・ナビゲーションバー）の矩形（2026-11-11）。
+   * 画面に浮いている棒（タブバー・ツールバー・ナビゲーションバー）の矩形。
    * 見つけた部品がこれらの裏に隠れていないかを、押す前に見る。**読めなければ無い。**
    */
   readonly bars?: readonly Rect[];
   /**
-   * 棒の中の、名前のある部品（タブバーの項目など）の矩形（2026-11-19）。
+   * 棒の中の、名前のある部品（タブバーの項目など）の矩形。
    * 絵から読んだ文字には「棒の中」の印が付かないので、押す前に矩形で見分ける。**読めなければ無い。**
    */
   readonly barItems?: readonly Rect[];
@@ -173,7 +173,7 @@ export function createWdaClient(baseUrl: string, fetchImpl: WdaFetch = fetch): W
 
   /**
    * セッションを使う呼び出し。**セッションが消えていたら（404）、作り直して 1 回だけやり直す**
-   * （2026-10-07・実機で踏んだ）。WDA はセッションを 1 つしか持てず、別の誰かが作ると前のものは消える。
+   * （実機で踏んだ）。WDA はセッションを 1 つしか持てず、別の誰かが作ると前のものは消える。
    */
   const inSession = async (method: string, tail: string, body?: unknown): Promise<unknown> => {
     try {
@@ -359,7 +359,7 @@ interface SourceNode {
 }
 
 /**
- * **部品の木を、絵から読んだ文字と同じ形にする**（2026-10-13・Windows の席で踏んだ）。
+ * **部品の木を、絵から読んだ文字と同じ形にする**（Windows の席で踏んだ）。
  *
  * 1 行 `名前 \t x \t y \t 幅 \t 高さ`（**画素**・x / y は真ん中）。そうすれば、押す所を探す
  * （`pickByText`）のも、判定で画面の文字を見るのも、絵から読んだときと同じ道で動く。
@@ -367,8 +367,8 @@ interface SourceNode {
  * - **見えていない部品は入れない**（画面の外の行を「在る」と言わない）
  * - **アプリそのもの（画面全体）は入れない**（アプリ名が画面に出ていなくても「在る」になる）
  * - 同じ名前が親子で重なっても入れる。押す所はいちばん小さいもの（文字そのもの）が選ばれる
- * - `kind` を渡すと、**その種類の部品（と、その中の文字）だけ**（2026-12-15・`isKind`）
- * - `except` を渡すと、**その種類の部品（と、その中の文字）を除く**（2026-12-17・「ボタンの字は除く」）
+ * - `kind` を渡すと、**その種類の部品（と、その中の文字）だけ**（`isKind`）
+ * - `except` を渡すと、**その種類の部品（と、その中の文字）を除く**（「ボタンの字は除く」）
  */
 export function sourceToLines(
   root: unknown,
@@ -378,7 +378,7 @@ export function sourceToLines(
 ): string {
   const by = scale > 0 ? scale : 1;
   const out: string[] = [];
-  // **棒（タブバー等）の中の部品は、棒に隠れているのではなく棒そのもの**（2026-11-12・iPhone 17 の席）。
+  // **棒（タブバー等）の中の部品は、棒に隠れているのではなく棒そのもの**（iPhone 17 の席）。
   // C118 の判定に使えるよう、6 つ目の欄に印を付ける。
   const walk = (node: SourceNode, inBar: boolean, ancestors: readonly string[]): void => {
     const { rect } = node;
@@ -393,13 +393,13 @@ export function sourceToLines(
       (except === undefined || !isKind(node, ancestors, except));
     if (placed) {
       const label = typeof node.label === 'string' ? node.label.trim() : '';
-      // **欄に打たれた文字は名前ではなく値に在る**（2026-10-20・実機の iPhone 17）。
+      // **欄に打たれた文字は名前ではなく値に在る**（実機の iPhone 17）。
       // 空の欄は案内文が値に入るので、名前と同じなら重ねない。伏せ字の欄は読まない。
       const typed =
         node.type !== undefined && TYPED_INTO.has(node.type) && typeof node.value === 'string'
           ? node.value.trim()
           : '';
-      // **名前の無い空の欄は、案内文（placeholderValue）が画面に見えている文字**（2026-11-10・iOS 27）。
+      // **名前の無い空の欄は、案内文（placeholderValue）が画面に見えている文字**（iOS 27）。
       // 打ったあとは案内文が消えるので、値があるときは入れない。伏せ字の欄も案内文は読んでよい。
       const hint =
         label === '' &&
@@ -431,7 +431,7 @@ export function sourceToLines(
 }
 
 /**
- * **キーボードを閉じるのに押すキーの名前**（2026-12-15）。iPhone のキーボードには閉じるキーが無く、
+ * **キーボードを閉じるのに押すキーの名前**。iPhone のキーボードには閉じるキーが無く、
  * 欄の種類で右下のキーの名前が変わる。閉じる意味のものを先に、次の欄へ移るものをあとに。
  * **改行は入れない**（複数行の欄では文字が増える）。
  */
@@ -473,7 +473,7 @@ const KIND_TYPES: Readonly<Record<ElementKind, ReadonlySet<string>>> = {
 };
 
 /**
- * **その部品が、その種類か**（2026-12-15）。部品そのものの型か、**先祖の型**で見る —— 名前（label）は
+ * **その部品が、その種類か**。部品そのものの型か、**先祖の型**で見る —— 名前（label）は
  * ボタンの子の `StaticText` に在ることが多く、セルの中の文字はセルの種類で拾いたい。
  */
 function isKind(node: SourceNode, ancestors: readonly string[], kind: ElementKind): boolean {
@@ -483,7 +483,7 @@ function isKind(node: SourceNode, ancestors: readonly string[], kind: ElementKin
 }
 
 /**
- * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+ * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。
  *
  * 名前（label）か案内文（placeholderValue）が一致した、見えている部品の枠を全部返す。
  * 一致したのが入力欄でなければ（名札だけなら）、**そのあとに続く最初の入力欄も枠に入れる**
@@ -492,7 +492,7 @@ function isKind(node: SourceNode, ancestors: readonly string[], kind: ElementKin
  * 無ければ空（画面にその名前が無い＝秘密は写っていない）。
  */
 /**
- * **その文字を含む部品の枠**（2026-12-16・束 C「この欄の中に出る」）。
+ * **その文字を含む部品の枠**（束 C「この欄の中に出る」）。
  * 見えている部品のうち label・value・案内文（placeholderValue）にその文字を含むものを、
  * `findFieldRects` と同じく倍率を掛けた画素で返す。大きさの無いものは返さない。
  */
@@ -594,7 +594,7 @@ const isShown = (node: SourceNode): boolean =>
   node.isVisible === undefined || node.isVisible === true || node.isVisible === '1';
 
 /**
- * **画面左上の「<」を、部品の木から探す**（2026-10-15）。
+ * **画面左上の「<」を、部品の木から探す**。
  *
  * ナビゲーションバーの中の、見えているボタンのうち、**画面の左 3 分の 1 に在るもの**の
  * いちばん左。右寄りのボタン（「編集」など）は戻るボタンではないので採らない。
@@ -610,7 +610,7 @@ export function findBack(root: unknown): Navigation {
   const bars: Rect[] = [];
   const barItems: Rect[] = [];
   const walk = (node: SourceNode, inNav: boolean, inBar: boolean): void => {
-    // **浮いている棒は、裏の部品を隠す**（2026-11-11・iPhone 17 の席）。見えているものだけ数える。
+    // **浮いている棒は、裏の部品を隠す**（iPhone 17 の席）。見えているものだけ数える。
     const isBar =
       node.type !== undefined &&
       BARS.has(node.type) &&
@@ -622,7 +622,7 @@ export function findBack(root: unknown): Navigation {
     if (inNav && node.type === 'Button' && isShown(node) && node.rect !== undefined) {
       buttons.push(node.rect);
     }
-    // **棒の中の、名前のある部品**（2026-11-19）。絵から読んだ文字を、押す前に棒の項目と見分けるのに要る。
+    // **棒の中の、名前のある部品**。絵から読んだ文字を、押す前に棒の項目と見分けるのに要る。
     if (
       inBar &&
       isShown(node) &&
@@ -653,7 +653,7 @@ export function findBack(root: unknown): Navigation {
 }
 
 /**
- * **画面と同じ大きさの棒は、何も覆っていない**（2026-11-19・iPhone 17・iOS 27 の席）。
+ * **画面と同じ大きさの棒は、何も覆っていない**（iPhone 17・iOS 27 の席）。
  *
  * iOS 26 以降の SwiftUI は、ナビゲーションのツールバー用に**画面全体の大きさの `Toolbar`**
  * （中身は空）を部品の木に置く。棒と数えると、画面のすべてが「上の棒に隠れている」になり、

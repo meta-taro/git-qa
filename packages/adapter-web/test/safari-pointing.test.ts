@@ -4,7 +4,7 @@ import { createSafariSession } from '../src/safari-adapter.js';
 import type { WebDriverClient } from '../src/webdriver.js';
 
 /**
- * **Safari でも、人が見る場所を指す**（2026-09-25・人の指示）。
+ * **Safari でも、人が見る場所を指す**。
  *
  * Firefox の優先度は低いが、**Safari は必要。**
  *

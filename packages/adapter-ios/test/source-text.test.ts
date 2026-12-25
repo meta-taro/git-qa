@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { pickByText, sourceToLines } from '../src/wda.js';
 
 /**
- * **絵から読む道具が無くても、口（WDA）から画面の文字を読む**（2026-10-13・Windows の席で踏んだ）。
+ * **絵から読む道具が無くても、口（WDA）から画面の文字を読む**（Windows の席で踏んだ）。
  *
  * 絵から読む道具（`git-qa-ocr`）は macOS の Vision で、Windows には無い。
  * 無いと「文字が読めない」ので、AI は押す所を探せず BLOCKED、判定は FAIL になっていた。
@@ -93,7 +93,7 @@ describe('sourceToLines', () => {
 });
 
 /**
- * **欄に打った文字も、画面の文字として読む**（2026-10-20・実機の iPhone 17 で踏んだ）。
+ * **欄に打った文字も、画面の文字として読む**（実機の iPhone 17 で踏んだ）。
  *
  * 設定の検索欄へ「モバイル通信」を打つと、画面には出ているのに、読んだ文字には無かった。
  * WDA は打たれた文字を部品の名前（label）ではなく値（value）に置く。
@@ -132,7 +132,7 @@ describe('sourceToLines — 欄の中身', () => {
 
 /**
  * **iOS の `SecureField` / `TextField` は、部品の木に `label` が無く、`placeholderValue` にしか文字が無い**
- * （2026-11-10・iPhone 17・iOS 27 の席で踏んだ）。案内文は画面に見えているので、画面の文字に入れる。
+ * （iPhone 17・iOS 27 の席で踏んだ）。案内文は画面に見えているので、画面の文字に入れる。
  */
 describe('sourceToLines — 欄の案内文（placeholderValue）', () => {
   const field = (type: string, extra: Record<string, unknown>) => ({
@@ -171,7 +171,7 @@ describe('sourceToLines — 欄の案内文（placeholderValue）', () => {
 });
 
 /**
- * **部品の種類で絞る**（2026-12-15・`「開く」ボタンをタップする` を iPhone でも）。
+ * **部品の種類で絞る**（`「開く」ボタンをタップする` を iPhone でも）。
  * 種類は WDA の部品の木の `type` から。名前が子の StaticText に在る部品も、親の種類で拾う。
  */
 describe('sourceToLines — 種類で絞る', () => {

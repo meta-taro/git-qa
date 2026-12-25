@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RUNNER_NAME, runnerOf } from '../src/release.js';
 
 /**
- * **どの版を使っているか、本人にも分からなかった**（2026-09-18）。
+ * **どの版を使っているか、本人にも分からなかった**。
  *
  * `beta.3` も `beta.12` も、名乗りは `0.2.0` のままだった。
  * 版が残らないと、**直っているはずの不具合が直っていない**という話が噛み合わない

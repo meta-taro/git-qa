@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseViewport, viewportScript } from '../src/find.js';
 
 /**
- * **映像の実寸を、ブラウザに聞く**（2026-09-25・人が実物で見つけた）。
+ * **映像の実寸を、ブラウザに聞く**（人が実物で見つけた）。
  *
  * デスクトップアプリに加え、ウェブのブラウザの大きさも対象。
  *

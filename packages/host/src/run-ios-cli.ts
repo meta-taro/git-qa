@@ -28,7 +28,7 @@ import { claimingAdapter, deviceKey } from './device-claims.js';
 import { runnerOf } from './release.js';
 
 /**
- * iPhone / iPad で検証シートを 1 本走らせる（2026-09-19・人の指示）。
+ * iPhone / iPad で検証シートを 1 本走らせる。
  *
  *   pnpm run:sheet:ios <検証シート.tsv>
  *
@@ -47,7 +47,7 @@ if (sheetPath === undefined) {
 }
 
 /**
- * **go-ios の場所が渡されていれば、口（WebDriverAgent）を git-qa が立てて見張る**（2026-10-20・C103）。
+ * **go-ios の場所が渡されていれば、口（WebDriverAgent）を git-qa が立てて見張る**（C103）。
  * USB が繋がり直しても、tunnel が張り直したら立て直す。人が立てた口（`GIT_QA_IOS_WDA`）があれば、そちらを使う。
  */
 const kept = await (async () => {
@@ -71,7 +71,7 @@ const kept = await (async () => {
 })();
 const wdaUrl = kept?.url ?? process.env['GIT_QA_IOS_WDA'];
 /**
- * **USB の道具が無くても、押す口（WebDriverAgent）があれば WDA だけで動く**（2026-10-07）。
+ * **USB の道具が無くても、押す口（WebDriverAgent）があれば WDA だけで動く**。
  * Windows では USB の道具が建たない。`GIT_QA_IOS_ONLY_WDA=1` で、macOS でもこの形を試せる
  * （**絵から読む道具も使わない** —— Windows には無いので、文字も口から読む形を試すため）。
  */

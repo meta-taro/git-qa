@@ -135,7 +135,7 @@ const DEFAULT_SETTLE_MS = 300;
 /** 読み込みを待つ上限。**永久には待たない**（待ち続けると、止まった理由が分からない）。 */
 const DEFAULT_LOAD_TIMEOUT_MS = 15_000;
 
-/** 長押しの既定の長さ。文脈メニューや並べ替えの掴みは 500 ms ほどで成立する（2026-12-14）。 */
+/** 長押しの既定の長さ。文脈メニューや並べ替えの掴みは 500 ms ほどで成立する。 */
 const DEFAULT_LONG_PRESS_MS = 800;
 
 const capabilities: AdapterCapabilities = {
@@ -149,9 +149,9 @@ const capabilities: AdapterCapabilities = {
   keyInput: true,
   // **種類で絞れる**（#42）。要素の tag と role を見る。
   elementKinds: true,
-  // **位置を偽れる**（2026-12-14）。CDP の Emulation.setGeolocationOverride。
+  // **位置を偽れる**。CDP の Emulation.setGeolocationOverride。
   geolocation: true,
-  // **長押し**（2026-12-14）。押して、止めて、離す（mousePressed → 待つ → mouseReleased）。
+  // **長押し**。押して、止めて、離す（mousePressed → 待つ → mouseReleased）。
   longPress: true,
   // **ダブルクリックを送れる**（#42・clickCount 1 → 2）。
   doubleClick: true,
@@ -429,7 +429,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **見る場所を、押さずに指す**（2026-09-24・人の指示）。
+     * **見る場所を、押さずに指す**。
      *
      * ウェブ側が未実装のままだったので、実装する。
      *
@@ -462,7 +462,7 @@ function createSession(deps: SessionDeps): TargetSession {
       const observed = value as { html?: unknown; text?: unknown } | undefined;
 
       /**
-       * **押せる名前も一緒に持つ**（2026-09-19・MCP 拡充）。
+       * **押せる名前も一緒に持つ**（MCP 拡充）。
        *
        * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
        * **集め方は探すときと同じ**（`listElementsScript`）—— 別の集め方を作ると、
@@ -498,7 +498,7 @@ function createSession(deps: SessionDeps): TargetSession {
     },
 
     /**
-     * **伏せる欄の枠**（2026-12-13・`# 伏せる:`）。頁の中で名札と入力欄を探し、絵の画素で返す。
+     * **伏せる欄の枠**（`# 伏せる:`）。頁の中で名札と入力欄を探し、絵の画素で返す。
      * 読めない返りは投げる（無いと言うと、伏せずに残す側へ倒れる）。
      */
     async fieldBoxes(ref: string): Promise<FieldBoxes> {
@@ -546,7 +546,7 @@ function createSession(deps: SessionDeps): TargetSession {
     async screenshot(options?: ScreenshotOptions): Promise<Screenshot> {
       ensureOpen();
       /**
-       * **webp で受け取る**（2026-09-11）。CDP がそのまま出せるので、
+       * **webp で受け取る**。CDP がそのまま出せるので、
        * 変換の道具が要らない。**証跡はケースごとに積むので、小ささが効く。**
        * 塗るとき（伏せる欄がある）だけ png —— webp は自前で塗れない。
        */
@@ -601,7 +601,7 @@ async function resolvePoint(
   const said = (result['result'] as { value?: unknown } | undefined)?.value;
   const point = parseFoundPoint(said);
   if (point === undefined) {
-    // **頭で探して 2 つ以上**（2026-12-14）。当てずっぽうで押さず、候補を言う。
+    // **頭で探して 2 つ以上**。当てずっぽうで押さず、候補を言う。
     const many = foundAmbiguous(said);
     if (many !== undefined) throw new AdapterError(KIND, manyByPrefixMessage(ref.ref, many));
     if ('match' in ref && ref.match === 'prefix') {
@@ -627,7 +627,7 @@ async function resolvePoint(
     ...(point.height === undefined ? {} : { height: point.height }),
     label: ref.ref,
   });
-  // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+  // **部品の左上からの座標**（12 月の改善案 D）。枠の外は押さずに止まる。
   if (ref.at === 'within') return resolveWithinCenter(KIND, ref, point);
   return point;
 }
@@ -803,7 +803,7 @@ async function dispatch(
 }
 
 /**
- * **位置を偽る**（2026-12-14・12 月の改善案）。
+ * **位置を偽る**（12 月の改善案）。
  *
  * 位置の許可を先に与える（与えないと、ページが位置を聞いたときにブラウザの確認が出て止まる）。
  * 座標が無ければ「測れない」 —— `setGeolocationOverride` を座標なしで送ると、

@@ -67,7 +67,7 @@ describe('Info.plist（macOS の使用目的）', () => {
     'NSDesktopFolderUsageDescription',
     'NSDownloadsFolderUsageDescription',
     /**
-     * **iPhone / iPad は「撮影機器」として現れる**（2026-09-25・実機で踏んだ）。
+     * **iPhone / iPad は「撮影機器」として現れる**（実機で踏んだ）。
      *
      * これが無いと **OS は許可を聞く画面すら出さず、端末の一覧が黙って 0 台になる。**
      * USB でも `devicectl` でも見えていて、QuickTime では映っていたのに、

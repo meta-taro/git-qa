@@ -9,7 +9,7 @@ import { saveAsWebp } from './shot-webp.js';
 import type { CaseScreenshot, MaskedBox } from './types.js';
 
 /**
- * **判定を置く時点の画面を残す**（2026-09-11・人の指示）。
+ * **判定を置く時点の画面を残す**。
  *
  * 人は画面を眺めて AI のテストを見守り、AI 側は判定時のキャプチャと動画を撮っていく、
  * という使い方。
@@ -36,7 +36,7 @@ export interface CaptureCaseShotOptions {
   readonly runId: string;
   readonly caseNo: number;
   /**
-   * webp にする道具の場所。**無ければ、撮れた形のまま置く**（2026-09-11）。
+   * webp にする道具の場所。**無ければ、撮れた形のまま置く**。
    * `sips` は webp を書けないので、外の道具が要る。
    */
   readonly tools?: ImageTools;

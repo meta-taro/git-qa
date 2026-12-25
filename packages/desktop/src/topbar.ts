@@ -4,7 +4,7 @@ import { t } from './i18n/current.js';
 import { keyCap } from './session/keys.js';
 
 /**
- * **上の帯**（2026-10-21・DESIGN.md「上の帯」）。
+ * **上の帯**（DESIGN.md「上の帯」）。
  *
  * 何を・何で見ていて、どこまで済んで、**いま誰の番か**を 1 行で出す。
  * 3 つのカラムのどれを見ていても、ここだけは目に入る。

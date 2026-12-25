@@ -202,7 +202,7 @@ export function restoreFrontScript(owner: string): string {
  */
 export function inFrontScript(pid: number, action: string): string {
   /**
-   * **名前ではなく、窓の持ち主のプロセス番号で指す**（2026-12-16）。
+   * **名前ではなく、窓の持ち主のプロセス番号で指す**。
    *
    * 窓の持ち主の名前は表示言語で変わる（辞書・計算機・メモ）。`tell application "辞書"` は
    * 「取り出すことはできません (-1728)」で落ち、process の名前も `Dictionary` のように英語のまま

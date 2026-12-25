@@ -94,7 +94,7 @@ export function createForegroundGuard(options: ForegroundGuardOptions = {}): For
         last = now;
         return undefined;
       }
-      // **検証する相手が前面に出たのは、別の人ではない**（2026-12-15・iPhone 17 の実機で踏んだ）。
+      // **検証する相手が前面に出たのは、別の人ではない**（iPhone 17 の実機で踏んだ）。
       // 「アプリを起動する」の直後は前面がまだホームのことがあり、覚えたものがホームのまま
       // 次の手順で相手のアプリが居て「替わった」になった（4 件とも止まった）。そこから覚え直す。
       if (options.app !== undefined && now === options.app) {

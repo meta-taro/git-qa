@@ -79,7 +79,7 @@ export interface SheetCaseRunnerOptions {
    */
   readonly readScreenText: (session: TargetSession) => Promise<string>;
   /**
-   * **HTML を取る**（2026-11-27・C123）。期待結果の `HTML に「…」が含まれる` に使う。
+   * **HTML を取る**（C123）。期待結果の `HTML に「…」が含まれる` に使う。
    * **ウェブだけが持つ口。**渡されていない相手でその言い方が来たら、判断保留にする（黙って画面の文字で代用しない）。
    */
   readonly readPageSource?: (session: TargetSession) => Promise<string>;
@@ -119,7 +119,7 @@ export interface SheetCaseRunnerOptions {
   /** **見えるまで送る**の、送ってから読むまでの間（C109）。**検査では 0 にする。** */
   readonly seek?: { readonly pauseMs?: number };
   /**
-   * **手順が終わり、見る番になった**（2026-09-25・人の指摘）。
+   * **手順が終わり、見る番になった**。
    *
    * 案内は出るが、**出る時機がずれている**、という指摘。
    *
@@ -374,7 +374,7 @@ export function createSheetCaseRunner(
     const runsCommand = actions.some((step) => step.kind === 'command');
 
     /**
-     * **押す前の画面を読んでおく**（2026-09-24・人の指示）。
+     * **押す前の画面を読んでおく**。
      *
      * 同じ指摘が 3 回以上繰り返されていた。
      *
@@ -404,7 +404,7 @@ export function createSheetCaseRunner(
     }
 
     /**
-     * **押した所の案内を、ここで消す**（2026-09-25・人の指摘）。
+     * **押した所の案内を、ここで消す**。
      *
      * ここから先は「**人が見る番**」。**押した所を指したままだと、
      * 見るべき所と食い違う。**見る所は、見つかった時点で出し直す。
@@ -512,7 +512,7 @@ export function createSheetCaseRunner(
        */
       if (settlesExpectation(expectation, aiResult)) {
         /**
-         * **押す前から在ったなら、その行は何も確かめていない**（2026-09-24）。
+         * **押す前から在ったなら、その行は何も確かめていない**。
          *
          * **落第にはしない** —— 製品は悪くない。**判断保留にして、シートを直させる。**
          */
@@ -525,7 +525,7 @@ export function createSheetCaseRunner(
         break;
       }
       /**
-       * **落ちると言う前に、必ずもう一度見る**（2026-09-14）。
+       * **落ちると言う前に、必ずもう一度見る**。
        *
        * デスクトップの画面読みは**実物で 7 秒**かかる。締切だけで切ると、
        * **1 回目を読み終えた時点で既に過ぎていて**、読み直しが
@@ -536,7 +536,7 @@ export function createSheetCaseRunner(
     }
 
     /**
-     * **見る場所を、人へ渡す前に指す**（2026-09-24・人の指示）。
+     * **見る場所を、人へ渡す前に指す**。
      *
      * 何の一覧なのか分からない。矢印や赤い枠線で案内できないか、という指摘。
      *
@@ -658,7 +658,7 @@ const boxWords = (b: { x: number; y: number; width: number; height: number }): s
   `${String(Math.round(b.x))},${String(Math.round(b.y))} ${String(Math.round(b.width))}×${String(Math.round(b.height))}`;
 
 /**
- * **「X」が「欄」の中に出る、を枠で見る**（2026-12-16・束 C）。
+ * **「X」が「欄」の中に出る、を枠で見る**（束 C）。
  *
  * 出るまで少し読み直すのは `contains` と同じ（通れば即座に抜ける）。文字の枠は毎回聞く（出るのを待つ）。
  * 欄の枠も毎回聞く（欄そのものが押したあとに出ることがある）。

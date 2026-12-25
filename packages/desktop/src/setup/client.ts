@@ -18,7 +18,7 @@ export interface SetupDevice {
 export type SetupPhase = 'idle' | 'starting' | 'running' | 'done' | 'failed';
 
 /**
- * 途中で止まった実行（2026-09-12・人の指示）。
+ * 途中で止まった実行。
  *
  * **どこまで人が見て置いたか**を添える。選ぶときに、いちばん知りたいのがそこ。
  */
@@ -44,13 +44,13 @@ export interface SetupState {
   readonly liveKind?: 'h264' | 'images';
   readonly error?: string;
   /**
-   * **新しい版が出ている**（2026-09-18）。
+   * **新しい版が出ている**。
    *
    * 2 日で 10 本出した。**受け取る側は、出たことを知る手段を持っていなかった。**
    * **勝手に入れ替えない。**出ていることを言うだけ。
    */
   readonly update?: { readonly version: string; readonly url: string };
-  /** **確かめた上で**新しい版は無い。無いときは「分からない」（2026-11-10）。 */
+  /** **確かめた上で**新しい版は無い。無いときは「分からない」。 */
   readonly upToDate?: true;
 }
 
@@ -145,7 +145,7 @@ export async function fetchSetupState(
   url: string,
   fetchImpl: typeof fetch = fetch,
   /**
-   * 読めなかった理由を知らせる口（2026-11-10・Windows の席で踏んだ）。
+   * 読めなかった理由を知らせる口（Windows の席で踏んだ）。
    * 読めないと画面は黙って「はじめかた」に留まっていたので、理由を人に見せられる形にする。
    */
   onProblem?: (reason: string) => void,
@@ -188,11 +188,11 @@ export async function requestStart(
     operator?: string;
     browser?: string;
     browserPath?: string;
-    /** **鑑賞モードで始める**（2026-09-11）。選ばれたときだけ持つ。 */
+    /** **鑑賞モードで始める**。選ばれたときだけ持つ。 */
     watch?: true;
-    /** **録画する**（2026-11-07）。選ばれたときだけ持つ。 */
+    /** **録画する**。選ばれたときだけ持つ。 */
     record?: true;
-    /** **続きから**（2026-09-12）。止まった実行の ID。 */
+    /** **続きから**。止まった実行の ID。 */
     resume?: string;
     /** **頼まれたケースだけ**（C112・外から起動する口）。シートの `No.`。 */
     caseNo?: number;
@@ -258,7 +258,7 @@ export async function resolveSetupUrl(
       if (url !== null && url !== '') return url;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
-    // **黙って「はじめかた」に留まらない**（2026-11-10・Windows の席で踏んだ）。
+    // **黙って「はじめかた」に留まらない**（Windows の席で踏んだ）。
     // 起きていない理由（Node が古い・入っていない）は人にしか直せないので、言って待つ。
     if (options.onWait === undefined) return undefined;
     options.onWait();
@@ -283,7 +283,7 @@ export async function pickSheet(): Promise<string | undefined> {
 }
 
 /**
- * **この配布物の名乗り**（2026-09-18）。
+ * **この配布物の名乗り**。
  *
  * `beta.3` も `beta.12` も名乗りは `0.2.0` のままで、**報告に版が書けなかった。**
  * **分からないときは `undefined`** —— 空文字を返すと、画面が空の欄を作る。
@@ -313,7 +313,7 @@ export async function openDownloads(): Promise<void> {
 }
 
 /**
- * **新しい版を、その場で入れて再起動する**（2026-12-13・C124）。
+ * **新しい版を、その場で入れて再起動する**（C124）。
  *
  * 配布の `latest.json` を見て、署名の合う配布物だけを取り込み、入れ替えて再起動する。
  * **アプリの中に居ないときは呼ばれない**（`main.ts` が渡さない）。

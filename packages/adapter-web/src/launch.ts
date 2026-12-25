@@ -18,7 +18,7 @@ import { join } from 'node:path';
 export type BrowserKind = 'chrome' | 'edge' | 'brave' | 'opera' | 'vivaldi' | 'chromium';
 
 /**
- * Windows で、ユーザ単位に入ったブラウザの場所（2026-09-14・試験導入の前に数えた）。
+ * Windows で、ユーザ単位に入ったブラウザの場所（試験導入の前に数えた）。
  *
  * Chrome / Edge は、管理者権限が無いと **`%LOCALAPPDATA%` の下**へ入る。
  * 会社支給の端末では**そちらが既定**になることが多い。
@@ -239,7 +239,7 @@ export function pickPageTarget(targets: readonly BrowserTarget[]): string | unde
 /**
  * ブラウザが作業場所に書く `DevToolsActivePort` を読む。
  *
- * **標準エラーの 1 行より、こちらが確か。**実測（2026-09-06）: macOS の Chrome を
+ * **標準エラーの 1 行より、こちらが確か。**実測: macOS の Chrome を
  * 直に起こすと、標準エラーには**何も書かないまま**繋ぎ先だけがこのファイルに出た。
  * 20 秒待って「ブラウザは起きたが、繋ぎ先を言ってこない」で落ちた。
  *

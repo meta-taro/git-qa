@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sheetGuideOr } from '../src/sheet-guide.js';
 
 /**
- * **検証シートの書き方を、エージェントへ渡す**（2026-09-24・人の指示）。
+ * **検証シートの書き方を、エージェントへ渡す**。
  *
  * 検証シートの書き方を、MCP などでエージェントへ共有できるようにする。
  *

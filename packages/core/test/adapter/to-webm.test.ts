@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { webmCommand } from '../../src/adapter/to-webm.js';
 
 /**
- * 動画を webm にする（2026-09-11・人の指示）。
+ * 動画を webm にする。
  *
  * 絵は webp、動画も理想は webm で出す。
  *

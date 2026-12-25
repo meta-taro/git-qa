@@ -80,7 +80,7 @@ unsafe extern "system" fn visit(hwnd: HWND, param: LPARAM) -> BOOL {
     if !IsWindowVisible(hwnd).as_bool() {
         return TRUE;
     }
-    // **最小化された窓も数えない**（2026-09-12・Windows 機で実測して足した）。
+    // **最小化された窓も数えない**（Windows 機で実測して足した）。
     // `IsWindowVisible` は最小化でも `TRUE` を返す。そのまま数えると
     // `GetWindowRect` が `-32000, -32000 / 199x34` を返し、**それが 1 つ目に並ぶ。**
     // 撮っても写らず、押す場所も決まらない。**人が見ている窓ではない。**

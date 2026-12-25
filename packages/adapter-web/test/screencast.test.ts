@@ -69,7 +69,7 @@ describe('createScreencast', () => {
   });
 
   /**
-   * **背面のタブは画面を配れない。**実測（2026-09-06）: 前面に出さずに頼むと
+   * **背面のタブは画面を配れない。**実測: 前面に出さずに頼むと
    * `Page.startScreencast を断られた: Not attached to an active page` で落ちた。
    */
   it('頼む前に、その画面を前面に出す', async () => {

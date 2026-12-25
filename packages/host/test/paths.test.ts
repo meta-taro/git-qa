@@ -9,7 +9,7 @@ import { fromInvocationDir, runHomeFor, runsDir } from '../src/paths.js';
  * その OS での、その場所。
  *
  * **区切りも根も OS が決める。**`/repo/docs/a.tsv` と直書きすると、Windows では
- * `D:\repo\docs\a.tsv` が返って落ちる（2026-09-11・Windows 版を初めて建てて分かった）。
+ * `D:\repo\docs\a.tsv` が返って落ちる（Windows 版を初めて建てて分かった）。
  * 見たいのは**どこを指すか**であって、区切りが `/` か `\` かではない。
  */
 const at = (path: string): string => resolve(path);
@@ -62,7 +62,7 @@ describe('証跡の置き場', () => {
 });
 
 /**
- * **コマンドから回しても、証跡は試験の家へ出す**（2026-10-23）。
+ * **コマンドから回しても、証跡は試験の家へ出す**。
  *
  * 画面から始める道（`app-cli`）は、シートの近くの `git-qa.json` を見て、その `runs/` へ出していた。
  * コマンドの道（`run:sheet:web` / `run:sheet:desktop`）は**打った場所の `runs/`** へ出していて、

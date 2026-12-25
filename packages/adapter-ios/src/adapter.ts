@@ -42,7 +42,7 @@ import {
 import { encodeFrames, mjpegFrames } from './frames.js';
 
 /**
- * iPhone / iPad を **USB 越しに映して見る**アダプタ（2026-09-19・人の指示）。
+ * iPhone / iPad を **USB 越しに映して見る**アダプタ。
  *
  * Android と同じく、iPhone / iPad でも検証を録画できるようにする。
  *
@@ -58,7 +58,7 @@ import { encodeFrames, mjpegFrames } from './frames.js';
  * **押せないことを黙らない。**`act` は理由を言って止まる ——
  * 「操作できるつもりで planning が回る」と、**人にも機械にも何が起きたか分からない。**
  *
- * ## 実機で測った（2026-09-25・人が iPhone を繋いだ）
+ * ## 実機で測った（人が iPhone を繋いだ）
  *
  * | | |
  * |---|---|
@@ -86,7 +86,7 @@ import { encodeFrames, mjpegFrames } from './frames.js';
 /** ホーム画面のアプリ（WDA の activeAppInfo がホームで返す Bundle ID）。 */
 const IOS_HOME_APP = 'com.apple.springboard';
 const KIND = 'ios' as const;
-/** 長押しの既定の長さ。iOS の文脈メニューは 500 ms ほどで開くので、少し余らせる（2026-12-14）。 */
+/** 長押しの既定の長さ。iOS の文脈メニューは 500 ms ほどで開くので、少し余らせる。 */
 const DEFAULT_LONG_PRESS_MS = 800;
 
 /**
@@ -190,9 +190,9 @@ export function iosCapabilities(canPress: boolean): AdapterCapabilities {
         textInput: 'any',
         keyInput: true,
         appId: 'package-or-url',
-        // **長押しも口（W3C actions の pause）で送れる**（2026-12-14）。
+        // **長押しも口（W3C actions の pause）で送れる**。
         longPress: true,
-        // **種類（ボタン・セル等）で絞れる**（2026-12-15）。口の部品の木の型から。絵からは読めない。
+        // **種類（ボタン・セル等）で絞れる**。口の部品の木の型から。絵からは読めない。
         elementKinds: true,
       }
     : IOS_CAPABILITIES;
@@ -222,7 +222,7 @@ const SETTLE_MS = 700;
 const AIM_SETTLE_MS = 350;
 
 /**
- * **iPhone で戻る**（2026-10-15）。物の戻るキーが無いので、
+ * **iPhone で戻る**。物の戻るキーが無いので、
  * 画面左上の「<」を押し、効かなければ（または無ければ）左端から右へなぞる。
  *
  * **画面が変わったかで、戻れたかを決める。**どちらでも変わらなければ、戻れたことにしない（C20）。
@@ -231,7 +231,7 @@ async function goBack(wda: WdaClient, deps: IosActDeps): Promise<ActReport> {
   const settle =
     deps.settle ?? (() => new Promise<void>((resolve) => setTimeout(resolve, SETTLE_MS)));
   const nav = await wda.navigation();
-  // **ホーム画面で左端からなぞると、ウィジェットの画面が開く**（2026-10-15・実機の Xs で踏んだ）。
+  // **ホーム画面で左端からなぞると、ウィジェットの画面が開く**（実機の Xs で踏んだ）。
   // 画面は変わるので「戻れた」に見えてしまう。戻る先が無いと言って止まる。
   if (nav.app === HOME_SCREEN) {
     throw new AdapterError(
@@ -267,7 +267,7 @@ async function goBack(wda: WdaClient, deps: IosActDeps): Promise<ActReport> {
 }
 
 /**
- * **棒に隠れた部品を、棒から離れる向きへ 1 回だけ送る**（2026-11-11）。
+ * **棒に隠れた部品を、棒から離れる向きへ 1 回だけ送る**。
  * 下の棒（タブバー）なら中身を上へ、上の棒（ナビゲーションバー）なら中身を下へ。
  * 送る量は棒と部品の高さぶん（画面の 3 割を上限）。真ん中の列をなぞる。
  */
@@ -308,7 +308,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
     deps.settle ?? (() => new Promise<void>((resolve) => setTimeout(resolve, AIM_SETTLE_MS)));
 
   /**
-   * **画面が落ち着いてから読む**（2026-11-10・iPhone 17 の席で踏んだ）。
+   * **画面が落ち着いてから読む**（iPhone 17 の席で踏んだ）。
    *
    * 欄に打つとキーボードが出て、画面が上へ動く。動いている最中に読むと**動く前の位置**を押し、
    * キーボードのすぐ上の空いた所を叩いていた。画面の文字が 2 回続けて同じになるまで読み直す
@@ -339,9 +339,9 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
       text: string;
       found: NonNullable<ReturnType<typeof pickByText>>;
     }> => {
-      // **種類を書いたときは、口の部品の木からその種類だけ**（2026-12-15）。絵から読んだ文字に種類は無い。
+      // **種類を書いたときは、口の部品の木からその種類だけ**。絵から読んだ文字に種類は無い。
       const text = kind === undefined ? await stableLook() : await wda.kindTexts(kind);
-      // **名前の頭で探す**（2026-12-14）。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。
+      // **名前の頭で探す**。画面の文字の行のうち、その頭で始まるものが 1 つに決まるときだけ押す。
       let ref = target.ref;
       if ('match' in target && target.match === 'prefix') {
         const picked = pickByPrefix(linesOf(text), target.ref);
@@ -377,7 +377,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
     });
 
     /**
-     * **キーボードの下に隠れた欄は、キーボードを閉じてから探す**（2026-12-15・iPhone 17 の実機で踏んだ）。
+     * **キーボードの下に隠れた欄は、キーボードを閉じてから探す**（iPhone 17 の実機で踏んだ）。
      * 「名前」に打ったあと「ID」を探すと、キーボードが下半分を覆っていて見つからず、その件が止まった。
      * 見つからないときにキーボードが出ていれば、閉じて（完了・Done・次へ…のキーを押して）1 回だけ探し直す。
      * 閉じられなければ、元の「見つからない」にその旨を添えて止まる。
@@ -406,7 +406,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
     };
     let { text, found } = await findOrCloseKeyboard();
     /**
-     * **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠をポイントにしてから足す。
+     * **部品の左上からの座標**（12 月の改善案 D）。枠をポイントにしてから足す。
      * 棒との重なりは見ない（キャンバスの中の点は、部品の真ん中ではないので）。枠の外は押さずに止まる。
      */
     if (target.at === 'within') {
@@ -429,9 +429,9 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
     const nav = await wda.navigation();
     const bars = nav.bars ?? [];
     const barItems = nav.barItems ?? [];
-    // **棒の中の部品（タブバーの項目など）は、棒に隠れているのではなく棒そのもの**（2026-11-12・iPhone 17 の席）。
+    // **棒の中の部品（タブバーの項目など）は、棒に隠れているのではなく棒そのもの**（iPhone 17 の席）。
     // 直前の直し（C118）が、タブバーの「設定」を「タブバーに隠れている」と見て押せなくなっていた。
-    // **絵から読んだ文字には印が付かない**（2026-11-19・mac の席で、同じ止まり方が続いていた）ので、
+    // **絵から読んだ文字には印が付かない**（mac の席で、同じ止まり方が続いていた）ので、
     // 見つけた文字の真ん中が棒の中の部品の矩形に入っているかでも見分ける。
     const isBarItem = (one: typeof found): boolean => {
       if (one.inBar) return true;
@@ -539,7 +539,7 @@ export async function iosAct(action: Action, deps: IosActDeps): Promise<ActRepor
   }
 
   /**
-   * **ドラッグ**（2026-12-17）。iPhone にドラッグの命令は無いので、Android と同じく**ゆっくりなぞる**
+   * **ドラッグ**。iPhone にドラッグの命令は無いので、Android と同じく**ゆっくりなぞる**
    * （押したまま動かして離す）。並べ替えの掴みにも、キャンバスの線にも、この形で届く。
    */
   if (action.kind === 'drag') {
@@ -596,7 +596,7 @@ const runTool = (toolPath: string, args: readonly string[]): Promise<string> =>
 
 /** つながっている端末を並べる。**0 台は「無い」であって「測れなかった」ではない。** */
 /**
- * 映せる端末の一覧。**空なら、間を置いて道具を起こし直す**（2026-10-07・実機で測った）。
+ * 映せる端末の一覧。**空なら、間を置いて道具を起こし直す**（実機で測った）。
  *
  * 前のプロセスが端末を手放した直後は、新しいプロセスから **10 秒以上**見えなくなる。
  * その最中に始まったプロセスは待ち続けても見つけられないので、**起こし直す**しかない。
@@ -629,7 +629,7 @@ export function createIosAdapter(options: IosAdapterOptions): TargetAdapter {
     capabilities: iosCapabilities(options.wdaUrl !== undefined),
     async connect(): Promise<TargetSession> {
       /**
-       * **USB の道具が無ければ、WebDriverAgent だけで繋ぐ**（2026-10-07・Windows から iPhone を扱うため）。
+       * **USB の道具が無ければ、WebDriverAgent だけで繋ぐ**（Windows から iPhone を扱うため）。
        * 一覧は取らず、口に端末の情報を聞く。**名前は残さない**（人が付けるので個人名が入る）。
        */
       if (options.toolPath === undefined) {
@@ -697,7 +697,7 @@ function createIosSession(deps: SessionDeps): TargetSession {
   const shoot = async (): Promise<Screenshot> => {
     ensureOpen();
     /**
-     * **押す口（WDA）があるなら、絵も WDA から取る**（2026-10-07・実機で踏んだ）。
+     * **押す口（WDA）があるなら、絵も WDA から取る**（実機で踏んだ）。
      * USB で映す道具は、前のプロセスが端末を手放した直後に 10 秒以上見えなくなる。
      * 手順ごとに撮ると**必ずその隙間に落ちて「映せる端末が無い」**になった。
      * 人が見る映像（ライブビュー）は、長く動く 1 本なので、これまでどおり USB で映す。
@@ -727,7 +727,7 @@ function createIosSession(deps: SessionDeps): TargetSession {
   /**
    * 画面の文字を読む。**絵から読む道具（段 2・C55）を先に**、無ければ**口（WDA）の部品の名前**から。
    *
-   * 絵から読む道具は macOS でしか建たない（2026-10-13・Windows の席で踏んだ）。
+   * 絵から読む道具は macOS でしか建たない（Windows の席で踏んだ）。
    * 無いまま空を返すと、判定は「文字が現れなかった」になり、押す所も探せなかった。
    * **どちらも無ければ空**（黙って空にしない側は呼び出し元）。
    */
@@ -780,7 +780,7 @@ function createIosSession(deps: SessionDeps): TargetSession {
         throw new AdapterError(KIND, '映像を出す準備ができていない（ライブビューを開く前）');
       }
       /**
-       * **画面が読める形（長さで包む）で流す**（2026-10-07）。
+       * **画面が読める形（長さで包む）で流す**。
        * 前は JPEG をそのまま流していて、**アプリの画面では映らなかった**。
        */
       if (deps.toolPath === undefined) {
@@ -858,7 +858,7 @@ function createIosSession(deps: SessionDeps): TargetSession {
     screenshot: shoot,
 
     /**
-     * **画面の大きさ（画素）**（2026-11-10・iPhone 17 の席で踏んだ）。
+     * **画面の大きさ（画素）**（iPhone 17 の席で踏んだ）。
      *
      * `「X」が見えるまで送る` は、ここからなぞる所を決める。無いと「この相手は画面の大きさが
      * 分からない」で止まっていた。口（WDA）はポイントで返すので、画面の文字・押す座標と同じく
@@ -880,7 +880,7 @@ function createIosSession(deps: SessionDeps): TargetSession {
           },
 
           /**
-           * **その名前の欄が、絵のどこに在るか**（2026-12-14・`# 伏せる:`）。
+           * **その名前の欄が、絵のどこに在るか**（`# 伏せる:`）。
            * 部品の木（ポイント）に倍率を掛けた画素なので、`/screenshot` の絵（png）とそのまま合う。
            * 名札の次の入力欄も入れる（`findFieldRects`）。
            */
@@ -951,7 +951,7 @@ export async function readIosScreenText(session: TargetSession): Promise<string>
 }
 
 /**
- * **押せる名前を並べる**（2026-10-20・C102）。
+ * **押せる名前を並べる**（C102）。
  *
  * 押す口（WebDriverAgent）があれば、`element_tap` は画面の文字で探して押せる。
  * 名前を知る口だけが断っていたので、AI は座標で押す 3 往復に流れていた。

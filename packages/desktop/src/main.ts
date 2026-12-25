@@ -384,7 +384,7 @@ if (liveUrl !== undefined) {
     let url: string | undefined;
     try {
       url = await resolveSetupUrl(window.location.search, {
-        // **10 秒待っても起きなければ、理由の候補を出して待ち続ける**（2026-11-10・Windows の席で踏んだ）。
+        // **10 秒待っても起きなければ、理由の候補を出して待ち続ける**（Windows の席で踏んだ）。
         onWait: () => showLiveViewError(app, t('setup.hostLate')),
       });
     } catch (error: unknown) {
@@ -457,7 +457,7 @@ if (liveUrl !== undefined) {
       });
     };
 
-    /** 状態が続けて読めなかった回数と、最後の理由。**3 回続いたら理由を画面に出す**（2026-11-10）。 */
+    /** 状態が続けて読めなかった回数と、最後の理由。**3 回続いたら理由を画面に出す**。 */
     let unreadable = 0;
     let unreadableWhy = '';
     const tick = async (): Promise<void> => {
@@ -781,7 +781,7 @@ function startControl(controlUrl: string): void {
     }
 
     /**
-     * **止めるのは判定ではない**（2026-09-11・鑑賞モード）。
+     * **止めるのは判定ではない**（鑑賞モード）。
      *
      * 走っていないケースを見ていても止められる。**止めたいときに止まらない**のが
      * いちばん困るので、置けるかどうかの検査を通さない。光らせもしない。
@@ -821,7 +821,7 @@ function startControl(controlUrl: string): void {
      * **置けないなら、置いた合図を出さない。**
      *
      * 実行器はまだ走っていないケースへの判定を捨てる。ところが画面は光っていたので、
-     * **置いていないのに置いたと見えていた**（2026-09-07）。黙って捨てるより悪い。
+     * **置いていないのに置いたと見えていた**。黙って捨てるより悪い。
      */
     const cannot = whyCannotPlace(latest?.cases ?? [], caseNo, latest?.phase ?? 'running');
     if (cannot !== undefined) {
@@ -885,7 +885,7 @@ function startControl(controlUrl: string): void {
     if (command !== undefined) place(command);
   };
   installVerdictButtons(app, onButton);
-  // 証跡を書いた場所を、アプリの中から開ける（2026-11-07）。
+  // 証跡を書いた場所を、アプリの中から開ける。
   installEvidenceOpener(app, {
     bridge: tauriOpenSheetBridge(),
     onError: (message) => {

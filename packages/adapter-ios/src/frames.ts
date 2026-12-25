@@ -1,7 +1,7 @@
 import { encodeFrame } from '@git-qa/core';
 
 /**
- * **絵 1 枚ずつを、画面が読める形（長さで包む）にする**（2026-10-07）。
+ * **絵 1 枚ずつを、画面が読める形（長さで包む）にする**。
  *
  * 画面の側（`image-frames`）は `encodeFrame` で包んだ絵しか読めない。
  * iOS は JPEG をそのまま流していたので、**アプリの画面では映らなかった**。
@@ -27,7 +27,7 @@ function indexOfBytes(haystack: Uint8Array, needle: Uint8Array, from = 0): numbe
 }
 
 /**
- * **WebDriverAgent の映像の口（MJPEG）を、絵 1 枚ずつに切る**（2026-10-07）。
+ * **WebDriverAgent の映像の口（MJPEG）を、絵 1 枚ずつに切る**。
  *
  * 網越しの HTTP なので、**USB で映す道具が無い OS（Windows）でも読める。**
  * 区切りは各部の `Content-Length`。途中で切れて届いても、2 枚が 1 回で届いても切れる。
@@ -43,7 +43,7 @@ export async function* mjpegFrames(source: AsyncIterable<Uint8Array>): AsyncIter
 
     for (;;) {
       // **部と部の間の空の改行を読み飛ばす。**実物の WDA は絵のあとに `\r\n\r\n` を置く。
-      // 読み飛ばさないと、その空行を「見出しの終わり」と取り違える（2026-10-07・実物で踏んだ）。
+      // 読み飛ばさないと、その空行を「見出しの終わり」と取り違える（実物で踏んだ）。
       let skip = 0;
       while (skip < held.length && (held[skip] === 13 || held[skip] === 10)) skip += 1;
       if (skip > 0) held = held.subarray(skip);

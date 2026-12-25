@@ -49,7 +49,7 @@ const run = promisify(execFile);
  */
 
 /**
- * **触る相手を選ぶ**（人の指示・2026-09-17）。
+ * **触る相手を選ぶ**。
  *
  * 全自動でテスト動画を撮るには、エージェントが操作できることが前提になる。
  *
@@ -61,10 +61,10 @@ const label = process.env['GIT_QA_APP_LABEL'] ?? 'dev';
 
 /**
  * iPhone / iPad を映す道具と、絵から文字を読む道具。
- * **映す道具が無くても、押す口（WebDriverAgent）があれば、絵も口から取る**（2026-10-07・Windows 向け）。
+ * **映す道具が無くても、押す口（WebDriverAgent）があれば、絵も口から取る**（Windows 向け）。
  */
 /**
- * **go-ios の場所が渡されていれば、口（WebDriverAgent）を git-qa が立てて見張る**（2026-10-20・C103）。
+ * **go-ios の場所が渡されていれば、口（WebDriverAgent）を git-qa が立てて見張る**（C103）。
  * 起動を待たせない —— 準備ができるのを待つのは、最初に端末を触るとき（`connect`）。
  * 言うことは stderr へ（stdout は MCP の通り道）。
  */
@@ -81,7 +81,7 @@ const onlyWda = wdaUrl !== undefined && process.env['GIT_QA_IOS_ONLY_WDA'] === '
 const toolPath = target.kind === 'ios' && !onlyWda ? await findIosTool() : undefined;
 const ocrPath = target.kind === 'ios' ? await findOcrTool() : undefined;
 /**
- * **Windows で窓を見る道具**（`git-qa-win`）。画面から始める道と同じ探し方（2026-11-05）。
+ * **Windows で窓を見る道具**（`git-qa-win`）。画面から始める道と同じ探し方。
  * 前はここで探しておらず、**Windows では MCP からデスクトップを見られなかった。**
  */
 const winToolPath =
@@ -122,7 +122,7 @@ const connect = (): Promise<TargetSession> => {
 
   if (target.kind === 'ios') {
     /**
-     * iPhone / iPad（2026-09-19・C75 / C99）。
+     * iPhone / iPad（C75 / C99）。
      *
      * **映す道具も押す口も無ければ、見ることもできない**ので、ここで理由を言って止まる。
      */
@@ -174,7 +174,7 @@ const readScreenText =
         : undefined;
 
 /**
- * **押せる名前の並べ方も、相手ごとに違う**（2026-09-19）。
+ * **押せる名前の並べ方も、相手ごとに違う**。
  *
  * ここを渡し忘れると、Android の XML として読もうとして落ちる
  * —— **「無い」と「読めない」が混ざる**（`readScreenText` と同じ轍）。

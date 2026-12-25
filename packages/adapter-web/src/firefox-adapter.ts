@@ -377,7 +377,7 @@ export function createFirefoxSession(deps: FirefoxSessionDeps): TargetSession {
     if (point === undefined) {
       throw new AdapterError(KIND, `画面に見つからない要素: ${JSON.stringify(ref.ref)}`);
     }
-    // **部品の左上からの座標**（2026-12-17・12 月の改善案 D）。枠の外は押さずに止まる。
+    // **部品の左上からの座標**（12 月の改善案 D）。枠の外は押さずに止まる。
     if (ref.at === 'within') return resolveWithinCenter(KIND, ref, point);
     return point;
   };
@@ -476,7 +476,7 @@ export function createFirefoxSession(deps: FirefoxSessionDeps): TargetSession {
     },
 
     /**
-     * **伏せる欄の枠**（2026-12-15・`# 伏せる:`）。頁の中で名札と入力欄を探し、CSS の px で受け取って、
+     * **伏せる欄の枠**（`# 伏せる:`）。頁の中で名札と入力欄を探し、CSS の px で受け取って、
      * 撮った絵の幅で画素に合わせる（Firefox の絵の倍率は口が保証しないため・`fieldBoxesInImage`）。
      * 読めない返りは投げる（無いと言うと、伏せずに残す側へ倒れる）。
      */

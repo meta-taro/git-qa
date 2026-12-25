@@ -36,7 +36,7 @@ export function showInputError(root: HTMLElement, message: string | undefined): 
 
   const said = root.ownerDocument.createElement('p');
   said.className = 'live-input-error';
-  // **読み上げにも割り込んで届く**（2026-12-18・アクセシビリティ）。
+  // **読み上げにも割り込んで届く**（アクセシビリティ）。
   said.setAttribute('role', 'alert');
   said.textContent = message;
   // 映像のすぐ下（案内の上）。**押した人の目が行く所。**

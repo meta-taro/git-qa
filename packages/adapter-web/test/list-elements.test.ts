@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { listElementsScript, parseElementNames } from '../src/find.js';
 
 /**
- * **名前で押せるのに、どんな名前が在るか知る口が無かった**（2026-09-19・MCP 拡充）。
+ * **名前で押せるのに、どんな名前が在るか知る口が無かった**（MCP 拡充）。
  *
  * **契約は 1 つ。列挙したものは、そのまま `element_tap` に渡せる。**
  * だから `findElementScript` が当てにいくもの（名乗り・読める文字）と

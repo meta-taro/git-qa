@@ -43,7 +43,7 @@ describe('firefoxArgs', () => {
 });
 
 /**
- * **macOS では、Firefox を LaunchServices（`open`）から起こす**（2026-10-22・実機の Firefox 155 で踏んだ）。
+ * **macOS では、Firefox を LaunchServices（`open`）から起こす**（実機の Firefox 155 で踏んだ）。
  *
  * git-qa から直に起こすと、macOS はその Firefox を git-qa の側として扱い、
  * Firefox 自身の置き場（`~/Library/Application Support/Firefox`）を読ませない。

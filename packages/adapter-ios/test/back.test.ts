@@ -4,7 +4,7 @@ import { iosAct } from '../src/adapter.js';
 import type { WdaClient } from '../src/wda.js';
 
 /**
- * **iPhone で「戻る」**（2026-10-15）。
+ * **iPhone で「戻る」**。
  *
  * iPhone には物の戻るキーが無い。Windows の席で AI が MCP から BACK を送り、
  * 「送れるのは Enter と Home だけ」と断られて止まった。
@@ -95,7 +95,7 @@ describe('iosAct — BACK', () => {
   });
 
   /**
-   * **ホーム画面で左端からなぞると、ウィジェットの画面が開く**（2026-10-15・実機の Xs で踏んだ）。
+   * **ホーム画面で左端からなぞると、ウィジェットの画面が開く**（実機の Xs で踏んだ）。
    * 画面は変わるので、変わったかだけで決めると「戻れた」になってしまう。
    */
   it('ホーム画面では、なぞらずに断る', async () => {

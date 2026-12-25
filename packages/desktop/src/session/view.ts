@@ -396,7 +396,7 @@ function renderField(doc: Document, field: SessionField): HTMLElement {
  */
 function renderAi(doc: Document, subject: SessionCase): HTMLElement {
   /**
-   * **証跡に残る語で出す**（2026-10-13）。素の `PASS` と出していたので、
+   * **証跡に残る語で出す**。素の `PASS` と出していたので、
    * 人が見ていない合格が画面では「合格」に見えた（C1）。
    */
   const result =
@@ -404,7 +404,7 @@ function renderAi(doc: Document, subject: SessionCase): HTMLElement {
 
   const head = doc.createElement(subject.note === undefined ? 'div' : 'summary');
   head.className = 'verdict-ai';
-  // **一覧と同じ語・同じ色の札にする**（2026-10-21）。どの判定のことか目で繋がる。
+  // **一覧と同じ語・同じ色の札にする**。どの判定のことか目で繋がる。
   const tag = doc.createElement('span');
   tag.className = 'verdict-ai-tag';
   tag.dataset['result'] = result;
@@ -430,7 +430,7 @@ function renderAi(doc: Document, subject: SessionCase): HTMLElement {
 }
 
 /**
- * **鑑賞中の案内**（2026-09-11・人の指示）。
+ * **鑑賞中の案内**。
  *
  * 人は見守るだけで進み、途中で止められることも要る。
  *
@@ -461,7 +461,7 @@ function renderWatching(doc: Document, state: SessionState): HTMLElement[] {
 }
 
 /**
- * **終わったときのまとめ**（2026-10-21・DESIGN.md「まとめ」）。
+ * **終わったときのまとめ**（DESIGN.md「まとめ」）。
  *
  * いちばん大きく出すのは**人が見て確かめた数**。AUTO_PASS は合格の数に混ぜず、
  * **誰も見ていないこと**を言葉で添える（C1）。
@@ -516,7 +516,7 @@ function renderSummary(doc: Document, state: SessionState): HTMLElement[] {
  * 証跡の行方を出す。**書けたなら場所を、書けなかったなら理由を。**
  *
  * 配布物には書く処理が無く、人が 5 件を置いても何も残らないまま終わっていた
- * （2026-09-04・実機で踏んだ）。**保存されたかどうかが分からないまま終わらせない。**
+ * （実機で踏んだ）。**保存されたかどうかが分からないまま終わらせない。**
  */
 function renderEvidence(doc: Document, state: SessionState): HTMLElement[] {
   const out: HTMLElement[] = [];
@@ -533,7 +533,7 @@ function renderEvidence(doc: Document, state: SessionState): HTMLElement[] {
     saved.className = 'verdict-evidence';
     saved.textContent = `${t('verdict.saved')} ${state.runJsonPath}`;
     out.push(saved);
-    // **場所を出すだけで終わらせない**（2026-11-07・人の指摘）。判定時の画面（`screen.webp`）と
+    // **場所を出すだけで終わらせない**。判定時の画面（`screen.webp`）と
     // 動画（`screen.webm`）はこの場所の下に在るのに、アプリの中からは辿れなかった。
     // **場所は押す所が持つ**（画面が別の場所を推測して開かない）。
     const open = doc.createElement('button');
@@ -563,7 +563,7 @@ export function showSessionError(root: HTMLElement, message: string): void {
 
   const paragraph = root.ownerDocument.createElement('p');
   paragraph.className = 'session-error';
-  // **読み上げにも割り込んで届く**（2026-12-18・アクセシビリティ）。目を離していても止まったと分かる。
+  // **読み上げにも割り込んで届く**（アクセシビリティ）。目を離していても止まったと分かる。
   paragraph.setAttribute('role', 'alert');
   paragraph.textContent = message;
   target.append(paragraph);

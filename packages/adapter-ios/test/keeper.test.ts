@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { keeperSettings, startWdaKeeper, type KeptProcess } from '../src/keeper.js';
 
 /**
- * **Windows で iPhone / iPad の口（WebDriverAgent）を、git-qa が立てて見張る**（2026-10-20・C103）。
+ * **Windows で iPhone / iPad の口（WebDriverAgent）を、git-qa が立てて見張る**（C103）。
  *
  * 人は go-ios の 3 本（tunnel・runwda・forward）を手で立て、USB が繋がり直すたびに手で立て直していた。
  * 実機（Windows 11 ARM64・go-ios 1.3.2）で見た落ち方：

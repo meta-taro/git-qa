@@ -1,5 +1,5 @@
 /**
- * **配布ページの共有カード（og:image）を、ページごとに描く**（2026-12-24）。
+ * **配布ページの共有カード（og:image）を、ページごとに描く**。
  *
  *   pnpm og:pages
  *
@@ -101,7 +101,7 @@ function cardHtml(card, ground) {
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", sans-serif;
     color: #f2f5f4; display: flex; flex-direction: column;
   }
-  /* **寄せて拡大する**（2026-12-25）：全体を縮めると真ん中の暗い所ばかりになり、何の画面か分からない。
+  /* **寄せて拡大する**：全体を縮めると真ん中の暗い所ばかりになり、何の画面か分からない。
      元の絵（1280×800）の (${CROP.x}, ${CROP.y}) から幅 ${CROP.w} を、カードの幅いっぱいに伸ばす
      —— 見つけた文字の赤い印と、判定の欄が入る所。 */
   .shot {

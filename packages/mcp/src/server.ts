@@ -58,7 +58,7 @@ export function createMcpServer(tools: DeviceTools, options: McpServerOptions = 
   );
 
   /**
-   * **名前で押す**（人の指示・2026-09-17）。
+   * **名前で押す**。
    *
    * 全自動でテスト動画を撮るには、エージェントが操作できることが前提になる。
    *
@@ -81,7 +81,7 @@ export function createMcpServer(tools: DeviceTools, options: McpServerOptions = 
   );
 
   /**
-   * **押せる名前を並べる**（2026-09-19）。
+   * **押せる名前を並べる**。
    *
    * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
    * AI は画面の文字を読んで名前を推し量るしかなく、**外れたときだけ気づく。**
@@ -240,7 +240,7 @@ export function createMcpServer(tools: DeviceTools, options: McpServerOptions = 
   );
 
   /**
-   * **この道具の説明を、AI エージェントへ返す**（2026-09-10・人の指示）。
+   * **この道具の説明を、AI エージェントへ返す**。
    *
    * 概要（`docs/agent-brief.md`）と変更の記録（`CHANGELOG.md`）を、**そのまま**渡す。
    * ここで要約しない —— 要約した時点で、書いた人が伝えたかった所が落ちる。
@@ -266,7 +266,7 @@ export function createMcpServer(tools: DeviceTools, options: McpServerOptions = 
   }
 
   /**
-   * **検証シートの書き方を渡す**（2026-09-24・人の指示）。
+   * **検証シートの書き方を渡す**。
    *
    * 検証シートの書き方のノウハウを、MCP などでエージェントへ渡せるようにする。
    *

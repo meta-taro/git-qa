@@ -23,7 +23,7 @@ const read = (name: string): AssetConfig | undefined => {
 };
 
 /**
- * **いま建てている OS の宣言で数える**（2026-09-11）。
+ * **いま建てている OS の宣言で数える**。
  *
  * `git-qa-ocr` / `git-qa-input` / `git-qa-record` は **macOS 専用**で、
  * Windows では建てられない。無条件に数えると、**Windows 版は建つ前にここで止まる。**

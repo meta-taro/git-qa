@@ -1,7 +1,7 @@
 /**
  * Windows のデスクトップ検証に使う道具（`git-qa-win`）の呼び方と、返りの読み方。
  *
- * 検証の相手の多くが Windows で動くため、Windows で確かめる必要がある。（2026-09-12・人の指示）
+ * 検証の相手の多くが Windows で動くため、Windows で確かめる必要がある。
  *
  * macOS 側は 3 本に分かれている（`git-qa-ocr` / `git-qa-input` / `git-qa-record`）。
  * **Windows は 1 本。**窓・文字・操作がどれも同じ口（Win32 と UI Automation）から
@@ -24,7 +24,7 @@ export const winArgs = {
   ],
   /**
    * その欄の中身を、渡した文字に**置き換える**（追記ではない）。
-   * **日本語もそのまま入る**（2026-09-14・実測。IME を通らない）。
+   * **日本語もそのまま入る**（実測。IME を通らない）。
    */
   type: (hwnd: number, x: number, y: number, text: string): string[] => [
     'type',
@@ -42,7 +42,7 @@ export const winArgs = {
     String(Math.round(notches)),
   ],
   /**
-   * キーを押す。**相手が前面に出る**（2026-09-14・実測）。返すのは手が止まってから（C108）。
+   * キーを押す。**相手が前面に出る**（実測）。返すのは手が止まってから（C108）。
    * UI Automation にキーを送る口が無く、`SendInput` は焦点のある窓へ届く仕組みのため。
    */
   key: (hwnd: number, key: string): string[] => ['key', String(hwnd), key],
@@ -134,7 +134,7 @@ export function parseWinWindows(stdout: string): WinWindow[] {
 }
 
 /**
- * 相手にする窓を 1 つ決める（2026-09-12・Windows 機で実測して足した）。
+ * 相手にする窓を 1 つ決める（Windows 機で実測して足した）。
  *
  * それまでは**見つかった順の 1 つ目**を使っていた。実機で 2 種類の外し方をした。
  *
@@ -159,7 +159,7 @@ export function pickWindow(found: readonly WinWindow[], app: string): WinWindow 
  * 拡張子を除いた実行ファイル名（小文字）。
  *
  * **区切りは `\` も `/` も見る。**`/` だけで切ると `C:\tools\sshboard\viewer.exe` が
- * まるごと名前として残り、**途中のフォルダ名で当たってしまう**（2026-09-12・テストで捕まえた）。
+ * まるごと名前として残り、**途中のフォルダ名で当たってしまう**（テストで捕まえた）。
  */
 function exeStem(path: string): string {
   const name = path.split(/[\\/]/).pop() ?? '';
@@ -177,7 +177,7 @@ const MIN_HUMAN_SIZE = 120;
 /**
  * その窓が検証に使えない理由。**使えるなら `undefined`。**
  *
- * **選べたことと、使えることは別**（2026-09-12・実測）。本体を最小化したまま探すと、
+ * **選べたことと、使えることは別**（実測）。本体を最小化したまま探すと、
  * `sshboard` では **16x16 の道具窓だけが残った。**そのまま進むと 16x16 の絵が証跡に残り、
  * **人は検証したつもりになる。**「見つからない」ではなく「**人が見ている窓ではない**」と言う。
  */

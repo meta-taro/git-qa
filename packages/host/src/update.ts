@@ -1,5 +1,5 @@
 /**
- * **新しい版が出ていることを、使っている人へ言う**（2026-09-18）。
+ * **新しい版が出ていることを、使っている人へ言う**。
  *
  * 2 日で 10 本出した。**受け取る側は、新しいのが出たことを知る手段を持っていない。**
  * 配布ページを見に行くしかなく、**古い版のまま不具合を踏み続ける。**
@@ -14,7 +14,7 @@
 export const REPO_RELEASES_URL = 'https://meta-taro.github.io/git-qa/';
 
 /**
- * **`releases/latest` は使わない**（2026-09-18・実測で 404 だった）。
+ * **`releases/latest` は使わない**（実測で 404 だった）。
  *
  * **prerelease は `latest` に出てこない。**git-qa は `beta` のあいだ全部
  * prerelease で出しているので、`latest` を見ていたら**誰にも通知が届かない。**
@@ -68,7 +68,7 @@ export interface NewerRelease {
 
 export interface NewerReleaseOptions {
   readonly fetch?: typeof fetch;
-  /** 聞きに行く期限（ミリ秒）。**過ぎたら unknown**（2026-11-10・答えが来ない機械で入口を塞いだ）。 */
+  /** 聞きに行く期限（ミリ秒）。**過ぎたら unknown**（答えが来ない機械で入口を塞いだ）。 */
   readonly timeoutMs?: number;
 }
 
@@ -82,7 +82,7 @@ const CHECK_TIMEOUT_MS = 5000;
  * - `latest` … **確かめた上で**新しいものは無い（いまが最新）
  * - `unknown` … 聞きに行けなかった・答えが読めなかった・手元で建てたもの
  *
- * **`latest` と `unknown` を分ける**（2026-11-10）。前は両方「何も出さない」だったので、
+ * **`latest` と `unknown` を分ける**。前は両方「何も出さない」だったので、
  * 使う側は「最新」なのか「確かめられていない」のか分からず、
  * **「更新があるか分からない」**と言われた。確かめられたときは最新だと言う。
  */

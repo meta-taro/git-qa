@@ -2,7 +2,7 @@ import { parseCommand } from './types.js';
 import type { AgentCommand } from './types.js';
 
 /**
- * 入口サーバからの指示を受ける線（C120）。
+ * 入口サーバからの命令を受ける線（C120）。
  *
  * `GET <setup>/agent/events`（SSE）。**届いた順に 1 つずつ**実行する（前の動きが終わってから次へ）。
  * 切れたら `EventSource` が自分で繋ぎ直す。

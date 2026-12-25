@@ -2,7 +2,7 @@ import type { AxElement } from '../ax.js';
 import type { OcrLine } from '../ocr.js';
 
 /**
- * **Windows の道具の行を、mac の段 1（AX）と同じ形に直す**（2026-12-22・束 C の Windows の残り）。
+ * **Windows の道具の行を、mac の段 1（AX）と同じ形に直す**（束 C の Windows の残り）。
  *
  * 「欄の中に出る」「ボタンの字は除く」「伏せる」の判定は mac の段 1 で作ってある（`ax.ts`）。
  * Windows の道具は UI Automation の Name・値と、その枠と ControlType を返すので、**同じ判定にそのまま渡せる**。

@@ -44,7 +44,7 @@ export interface SessionCase {
 
 /** `running` = AI が操作中 / `waiting` = 人の打鍵待ち / `finished` = 実行が終わった */
 /**
- * `'watching'` は**鑑賞モード**（2026-09-11・人の指示）。
+ * `'watching'` は**鑑賞モード**。
  *
  * 人は画面を眺めて、AI のテストを見守る使い方。
  *
@@ -68,7 +68,7 @@ export interface SessionState {
    */
   readonly liveError?: string;
   /**
-   * **映像は流れているのに、本物の画面を映せていない理由**（2026-12-09）。
+   * **映像は流れているのに、本物の画面を映せていない理由**。
    * アプリが撮影を禁じる画面（FLAG_SECURE）では黒い絵が流れ続け、`liveError` には載らない。
    * 人の番の間に相手へ聞いて載せる。映せるようになったら消える。
    */
@@ -113,7 +113,7 @@ export interface SessionState {
    */
   readonly pointing?: Pointing;
   /**
-   * **鑑賞モードの案内**（2026-09-11・人の指示）。
+   * **鑑賞モードの案内**。
    *
    * 在るときは、**人が押さなくても先へ進む。**
    * 押さずに進むことを、画面に出し続けるために要る（`pauseMs` は 1 件を見せる間）。
@@ -130,7 +130,7 @@ export interface Pointing {
   readonly screen: { readonly x: number; readonly y: number };
   /**
    * 指しているものの大きさ。**矢印を、その外へ置くために要る**
-   * （2026-09-08・人の指摘。指すものに矢印が重なると読めない）。
+   * （指すものに矢印が重なると読めない）。
    * **無いことがある**（絵から文字を読む道具が古いと、中心しか返らない）。
    */
   readonly width?: number;
@@ -150,7 +150,7 @@ export type HumanInput =
    */
   | { readonly kind: 'shot'; readonly caseNo: number }
   /**
-   * **鑑賞をここで止める**（2026-09-11・人の指示）。
+   * **鑑賞をここで止める**。
    *
    * 途中で止められることも要る。
    *
@@ -430,12 +430,12 @@ export function parseSessionState(raw: unknown): SessionState | undefined {
   if (inputError !== undefined && typeof inputError !== 'string') return undefined;
 
   // **黒いまま流れている理由**（FLAG_SECURE・2026-12-09）。実行器は載せていたのに、ここで写していなかった
-  // ので画面に出なかった（2026-12-13・エミュレータで実測）。
+  // ので画面に出なかった（エミュレータで実測）。
   const liveBlocked = raw['liveBlocked'];
   if (liveBlocked !== undefined && typeof liveBlocked !== 'string') return undefined;
 
   /**
-   * **証跡の置き場所・書けなかった理由・前提の理由**（2026-12-23）。実行器は載せていたのに、
+   * **証跡の置き場所・書けなかった理由・前提の理由**。実行器は載せていたのに、
    * ここで写していなかったので画面に届いていなかった（画面の検査は描く所だけを見ていた）。
    */
   const texts: Partial<Record<(typeof TEXT_KEYS)[number], string>> = {};

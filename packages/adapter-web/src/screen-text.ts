@@ -35,7 +35,7 @@ export async function readWebScreenText(session: TargetSession): Promise<string>
 }
 
 /**
- * **HTML を返す**（2026-11-27・C123）。
+ * **HTML を返す**（C123）。
  *
  * 画面に出ない head の中身（`<meta name="robots" content="noindex">`）は、画面の文字では見えない。
  * 期待結果の `HTML に「…」が含まれる` との突き合わせに使う。
@@ -53,7 +53,7 @@ export async function readWebPageSource(session: TargetSession): Promise<string>
 }
 
 /**
- * **押せる名前を並べる**（2026-09-19・MCP 拡充）。
+ * **押せる名前を並べる**（MCP 拡充）。
  *
  * `element_tap` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
  *

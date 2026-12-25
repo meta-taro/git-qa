@@ -3,7 +3,7 @@ import { parseViewports, sheetViewports, viewportLabel, type Viewport } from '@g
 import { flagValue } from './argv.js';
 
 /**
- * **ページの表示領域の大きさを、シートか引数で決める**（2026-11-26・C122）。
+ * **ページの表示領域の大きさを、シートか引数で決める**（C122）。
  *
  * シートの `# 画面:` が基本（証跡の `sha256` から復元できる・C40）。
  * `--viewport 390x844,1440x900` は**同じシートを CI で複数の幅に当てる**ための口で、

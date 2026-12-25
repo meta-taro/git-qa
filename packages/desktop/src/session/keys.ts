@@ -26,7 +26,7 @@ export type KeyCommand =
   /** 置かずに次へ。**繰り上げない**ので結果は `AUTO_PASS` になる。 */
   | { readonly kind: 'advance' }
   /**
-   * **鑑賞を止める**（2026-09-11・人の指示）。
+   * **鑑賞を止める**。
    *
    * 途中で止められることも要る。
    *
@@ -70,7 +70,7 @@ export interface KeyBinding {
 
 /**
  * 割り当ては **左手をホーム段（A S D F）に置いたまま動かさない**ことを前提にする
- * （2026-09-04・実物を触った人の指定）。
+ * （実物を触った人の指定）。
  *
  * ```
  *   a   s   d   f      Space
@@ -111,7 +111,7 @@ export function commandForKey(press: KeyPress): KeyCommand | undefined {
   const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
 
   const humanResult = VERDICTS[key];
-  // **押しっぱなしで判定を置かない**（2026-10-20）。連打を受けると、`d` を押し続けるだけで
+  // **押しっぱなしで判定を置かない**。連打を受けると、`d` を押し続けるだけで
   // 各ケースが受け付けを始めた瞬間に VERIFIED になる —— 人が見ていないのに「見た」が残る。
   // 判定と「置かずに次へ」は、押した 1 回だけを受ける。
   if ((humanResult !== undefined || key === ' ' || key === 'p') && press.repeat === true) {
@@ -153,7 +153,7 @@ export function shouldIgnoreKeyPress(target: EventTarget | null): boolean {
  * 画面に出すキーの名前。
  *
  * **`ArrowUp` はブラウザの内部の名前**で、人に見せる名前ではない
- * （2026-09-07・人の指摘。英語の名前ではなく記号で出してほしい）。
+ * （英語の名前ではなく記号で出してほしい）。
  * **キーボードに刻まれているものを出す。**
  */
 const CAPS: Readonly<Record<string, string>> = {

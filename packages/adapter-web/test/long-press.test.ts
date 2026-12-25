@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CdpClient } from '../src/cdp.js';
 import { dispatchWebAction } from '../src/adapter.js';
 
-/** **長押し**（2026-12-14）。押して、止めて、離す。間を空けないと、ただのクリックになる。 */
+/** **長押し**。押して、止めて、離す。間を空けないと、ただのクリックになる。 */
 describe('dispatchWebAction — 長押し', () => {
   it('mousePressed のあと、言われた長さ止めてから mouseReleased', async () => {
     const sent: { at: number; type: unknown }[] = [];

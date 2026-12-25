@@ -7,7 +7,7 @@ import { createSafariSession } from '../src/safari-adapter.js';
 import type { WebDriverClient } from '../src/webdriver.js';
 
 /**
- * **Firefox・Safari でも `# 伏せる:` の欄の枠を取る**（2026-12-15・12 月の改善案 B の残り）。
+ * **Firefox・Safari でも `# 伏せる:` の欄の枠を取る**（12 月の改善案 B の残り）。
  *
  * Chrome は絵が端末の画素（devicePixelRatio 倍）と決まっているが、BiDi と WebDriver の絵は倍率を保証しない。
  * 枠は CSS の px で受け取り、**撮った絵の幅 ÷ 見える幅**で画素に合わせる。
@@ -156,7 +156,7 @@ describe('Firefox — 伏せる欄の枠', () => {
   });
 });
 
-/** **この欄の中に出る**（2026-12-16・束 C）。文字の枠も CSS の px で受け取り、撮った絵の幅で画素に合わせる。 */
+/** **この欄の中に出る**（束 C）。文字の枠も CSS の px で受け取り、撮った絵の幅で画素に合わせる。 */
 describe('textBoxesInImage', () => {
   it('CSS の px の枠を、絵の幅 ÷ 見える幅で画素にする。無ければ空。読めなければ undefined', () => {
     expect(textBoxesInImage(found, 2000)).toEqual([{ x: 20, y: 40, width: 200, height: 60 }]);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSessionState } from '../../src/session/protocol.js';
 
 /**
- * **要望シート No.1（2026-09-04・使った人が書いた）。**
+ * **要望シート No.1（使った人が書いた）。**
  *
  * > ある場所に矢印うにうにしたり、該当箇所四角く案内したりできますかね？
  * > ずっと四角があると、ちゃんとみれないのでゆっくり点滅するとか。

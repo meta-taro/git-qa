@@ -1,4 +1,4 @@
-// iPhone / iPad の画面を、USB 越しに映す道具（2026-09-19・人の指示）。
+// iPhone / iPad の画面を、USB 越しに映す道具。
 //
 // Android と同じく、iPhone / iPad でも検証を録画できるようにする。
 //
@@ -56,7 +56,7 @@ func allowScreenCaptureDevices() {
 
 /// カメラの許可。**取れていないなら、その理由を返す**（`nil` なら使える）。
 ///
-/// **ここを黙ると、一番分からない形で止まる**（2026-09-25・実機で踏んだ）。
+/// **ここを黙ると、一番分からない形で止まる**（実機で踏んだ）。
 /// 許可が無いと `DiscoverySession` は**例外も警告も出さずに 0 台を返す**ので、
 /// 「端末が繋がっていない」と区別がつかなかった。実際は USB でも `devicectl` でも
 /// 見えていて、QuickTime では映っていた —— **止めていたのは許可だけ。**
@@ -99,11 +99,11 @@ func captureDevices() -> [AVCaptureDevice] {
     fail("\(reason)。iPhone / iPad の画面は、カメラの許可が無いと一覧に出てきません")
   }
   allowScreenCaptureDevices()
-  // **輪を回しながら、現れるまで待つ**（2026-10-07）。
+  // **輪を回しながら、現れるまで待つ**。
   // 端末が現れた知らせは run loop で届く。`Thread.sleep` は輪を止めたまま待つので、
   // **待っても 0 台のまま**だった（iPhone XS・iOS 17 で踏んだ。QuickTime が先に開けていると見える）。
   // **見つかればすぐ返す**ので、空いていれば待たない。最大 5 秒。
-  // **この中で長く待っても無駄**（2026-10-07）：前のプロセスが端末を手放している最中に始まったプロセスは、
+  // **この中で長く待っても無駄**：前のプロセスが端末を手放している最中に始まったプロセスは、
   // 20 秒待っても見つけられなかった。起こし直しは呼ぶ側（`listIosDevices`）がする。
   for _ in 0..<25 {
     RunLoop.current.run(until: Date().addingTimeInterval(0.2))
@@ -115,7 +115,7 @@ func captureDevices() -> [AVCaptureDevice] {
 /// 一覧を 1 回だけ取る。
 func discover() -> [AVCaptureDevice] {
 
-  // **`.external` は macOS 14 以降**（2026-09-19・建てて分かった）。
+  // **`.external` は macOS 14 以降**（建てて分かった）。
   // 共通の建て方は macOS 13 向けなので、**古い名前も持っておく。**
   // 名前が変わっただけで、指しているものは同じ。
   let types: [AVCaptureDevice.DeviceType]
@@ -171,7 +171,7 @@ final class Frames: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
   /// **間引く幅**（秒）。0 なら間引かない。
   ///
-  /// **端末が出すまま全部は要らない**（2026-09-25・実機で測った）。
+  /// **端末が出すまま全部は要らない**（実機で測った）。
   /// 絞らずに流したら **6 秒で 298 枚＝49.7 枚/秒・1 枚 104 KB・毎秒およそ 5 MB** だった。
   /// 人が見て判断するのに 50 枚/秒は要らず、**橋と復号がその分だけ重くなる。**
   ///

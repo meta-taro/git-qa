@@ -43,12 +43,12 @@ describe('fetchSetupState', () => {
 
     const [calledUrl, init] = fetchImpl.mock.calls[0] as [string, RequestInit | undefined];
     expect(calledUrl).toBe('http://127.0.0.1:5/setup/abc/state');
-    // **返ってこないのを見分けるために期限を付けて読む**（2026-11-10）。
+    // **返ってこないのを見分けるために期限を付けて読む**。
     expect(init?.signal).toBeInstanceOf(AbortSignal);
     expect(state?.devices[0]?.serial).toBe('emulator-5554');
   });
 
-  /** Windows の実機（adb 無し）が返した状態をそのまま読めること（2026-11-10・ドスパラの席の実測）。 */
+  /** Windows の実機（adb 無し）が返した状態をそのまま読めること（ドスパラの席の実測）。 */
   it('adb の無い Windows が返す形（deviceError・resumable・upToDate）を読む', async () => {
     const body =
       '{"phase":"idle","devices":[],"sheets":[],"resumable":[],"deviceError":"spawn adb ENOENT","upToDate":true}';
@@ -82,7 +82,7 @@ describe('fetchSetupState', () => {
   });
 
   /**
-   * **状態が読めないと、画面は黙って「はじめかた」に留まっていた**（2026-11-10・Windows の席で踏んだ）。
+   * **状態が読めないと、画面は黙って「はじめかた」に留まっていた**（Windows の席で踏んだ）。
    * 読めなかった理由を外へ出す口（onProblem）を持つ。返りは今までどおり undefined。
    */
   it('入口が 500 を返したら、その本文を理由として知らせる', async () => {
@@ -128,7 +128,7 @@ describe('fetchSetupState', () => {
     expect(onProblem).not.toHaveBeenCalled();
   });
 
-  /** **確かめた上で最新**を、確かめられなかったのと区別して受け取る（2026-11-10）。 */
+  /** **確かめた上で最新**を、確かめられなかったのと区別して受け取る。 */
   it('最新だと確かめた印（upToDate）を写す', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ phase: 'idle', devices: [], sheets: [], upToDate: true }), {
@@ -183,7 +183,7 @@ describe('requestStart', () => {
   /**
    * **断った側は理由を書いている。それを捨てていた。**
    *
-   * 2026-09-06、人の指摘で、押しても開始されないと分かった。画面に出ていたのは
+   * 押しても開始されないと分かった。画面に出ていたのは
    * `実行を始められなかった: 400`。**400 は人に何も言っていない。**
    * 実行器は本文で理由を返していたのに、こちらが読まずに数字だけ出していた。
    */
@@ -199,7 +199,7 @@ describe('requestStart', () => {
 });
 
 /**
- * **聞き終えても起きていなければ、黙って「はじめかた」に留まっていた**（2026-11-10・Windows の席）。
+ * **聞き終えても起きていなければ、黙って「はじめかた」に留まっていた**（Windows の席）。
  * 理由を出す口（onWait）を呼んで、聞き続ける。起きたら進む。
  */
 describe('resolveSetupUrl — 起きないときに黙らない', () => {
@@ -274,7 +274,7 @@ describe('resolveSetupUrl — 配布物では URL をアプリに聞く', () => 
 });
 
 /**
- * **続きから**（2026-09-12・人の指示）。
+ * **続きから**。
  *
  * 途中で止まった実行を画面へ出す。**どこまで人が見て置いたか**を添える ——
  * 選ぶときに、いちばん知りたいのがそこ。

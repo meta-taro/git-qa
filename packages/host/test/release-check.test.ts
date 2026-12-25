@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * **版を出す前の確かめ**（2026-12-15・docs/release-checklist.md）。
+ * **版を出す前の確かめ**（docs/release-checklist.md）。
  * 版の揃い・README と配布ページのリンク・入れ方の命令は、このリポのいまの状態で通る。
  * タグの版が package.json と違えば止まる（出せない）。
  */

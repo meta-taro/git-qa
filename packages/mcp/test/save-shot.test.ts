@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveShot } from '../src/save-shot.js';
 
 /**
- * **撮った画面を、名前を付けて残す**（2026-10-20）。
+ * **撮った画面を、名前を付けて残す**。
  *
  * `device_screenshot` は絵を返すだけで、証跡にするには、AI の道具の一時フォルダから
  * 画像を探してコピーしていた。**置き場所と名前を渡せば、そのまま証跡のフォルダに入る。**

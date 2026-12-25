@@ -111,7 +111,7 @@ function renderLiveView(events: readonly LiveViewEvent[] | undefined): string[] 
   if (events === undefined) return [];
 
   /*
-   * **数えて、誰も居なくなった間だけを「離れた」とする**（2026-09-28）。
+   * **数えて、誰も居なくなった間だけを「離れた」とする**。
    * 再読み込みでは新しい接続が古い接続より先に来ることがある（joined → joined → left）。
    * 1 人しか居ない前提で読むと、**「離れたまま」と誤って書く。**
    */
@@ -192,7 +192,7 @@ function renderInterrupted(run: CheckedRun): string[] {
 
 export function renderSheetCheck(run: CheckedRun, check: SheetCheck): string {
   /*
-   * **人の判定の欄で数える**（2026-09-28・実物で見つけた）。
+   * **人の判定の欄で数える**（実物で見つけた）。
    * 結果の欄で数えていたので、**AI が出した FAIL / BLOCKED まで「人が置いた」に入っていた**
    * （人が何も置いていない実行で「1 件」と出た）。人が見たか・見ていないかを混ぜない（C1）。
    */

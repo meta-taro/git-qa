@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RESULT_COLUMN, fillSheetResults } from '../../src/run/fill-sheet.js';
 
 /**
- * **正本のシートに、誰がいつ確かめたかを書き戻す**（2026-09-24・人の判断）。
+ * **正本のシートに、誰がいつ確かめたかを書き戻す**（人の判断）。
  *
  * 誰がいつどう検査したかが正本に残らなければ意味が薄い。正本は git 管理されているので、
  * **その都度、正本を直接更新する**方針とした。

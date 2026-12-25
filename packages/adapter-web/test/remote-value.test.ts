@@ -8,7 +8,7 @@ import { fromRemoteValue } from '../src/bidi.js';
  * **CDP と違うのはここ。**CDP は `returnByValue` で素の値をくれるが、
  * BiDi は**型つき**で返す。オブジェクトは**組の並び**になる。
  *
- * 実測（2026-09-06・Firefox 155.0）:
+ * 実測（Firefox 155.0）:
  * ```
  * document.title    → {"type":"string","value":"Example Domain"}
  * ({a:1, b:"x"})    → {"type":"object","value":[["a",{"type":"number","value":1}],

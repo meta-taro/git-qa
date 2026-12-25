@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mcpTargetFrom, targetHint } from '../src/target.js';
 
 /**
- * **エージェントが操作できる相手を、Android だけにしない**（人の指示・2026-09-17）。
+ * **エージェントが操作できる相手を、Android だけにしない**。
  *
  * 全自動でテスト動画を撮るには、エージェントが操作できることが必須。
  *
@@ -49,7 +49,7 @@ describe('mcpTargetFrom', () => {
   });
 
   /**
-   * **iPhone / iPad も受け取る**（2026-09-19・C75）。
+   * **iPhone / iPad も受け取る**（C75）。
    *
    * **押す口は無い。**だから AI にできるのは**見る・読む**だけ ——
    * それでも受け取る口が無いと、**AI は画面を 1 文字も読めない。**

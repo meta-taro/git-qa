@@ -60,11 +60,11 @@ const ja = {
   'key.next': '次のケースを見る',
   'key.move.note': '見る場所が動く。走ったケースなら、戻って置き直せる',
   'verdict.running': 'AI が操作している。判定はまだ置けない',
-  // **鑑賞モード**（2026-09-11）。押さなくても進むことを、出し続ける。
+  // **鑑賞モード**。押さなくても進むことを、出し続ける。
   'setup.watch': '鑑賞で走らせる（押さなくても進む。Esc で止められる）',
-  // **録画する**（2026-11-07）。ffmpeg が無ければ絵だけ残る（証跡に「持っていない」と書かれる）。
+  // **録画する**。ffmpeg が無ければ絵だけ残る（証跡に「持っていない」と書かれる）。
   'setup.record': '録画する（1 件ごとに screen.webm が証跡に残る。ffmpeg が無ければ絵だけ）',
-  // **続きから**（2026-09-12）。どこまで人が見て置いたかを添える。
+  // **続きから**。どこまで人が見て置いたかを添える。
   'setup.device.failed':
     '端末の一覧を取れなかった（{reason}）。Android を見ないなら、上の URL かアプリ名で進めます',
   'setup.finished':
@@ -89,7 +89,7 @@ const ja = {
   'flash.autoPass': 'AI の判定のまま（人は見ていない）',
 
   'verdict.saved': '証跡を書いた:',
-  // **証跡を開く**（2026-11-07）。判定時の画面と動画は、この場所の case-NNN/ に在る。
+  // **証跡を開く**。判定時の画面と動画は、この場所の case-NNN/ に在る。
   'verdict.open': '証跡の場所を開く（判定時の画面・動画は case-NNN/ に）',
   'verdict.openFailed': '証跡の場所を開けない: {message}',
   'verdict.openOutside':
@@ -97,7 +97,7 @@ const ja = {
   'verdict.saveFailed': '証跡を書けなかった:',
   'verdict.preconditionUnmet':
     'シートの前提が満たされていないので、どの件も流していません。前提を整えてから、続きから流してください:',
-  // 上の帯・一覧の 2 行目・判定の欄の見出し・終わったときのまとめ（2026-10-21・DESIGN.md）
+  // 上の帯・一覧の 2 行目・判定の欄の見出し・終わったときのまとめ（DESIGN.md）
   'topbar.progress': '{total} 件のうち {placed} 件に結果',
   'topbar.phase.setup': '準備',
   'topbar.phase.running': 'AI が操作中',

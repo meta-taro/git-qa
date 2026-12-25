@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { listElementNames } from '../src/adb.js';
 
 /**
- * **名前で押せるのに、どんな名前が在るか知る口が無かった**（2026-09-19・MCP 拡充）。
+ * **名前で押せるのに、どんな名前が在るか知る口が無かった**（MCP 拡充）。
  *
  * `element_tap` は名前で押せる。けれど AI は**画面の文字を読んで名前を推し量る**しかなく、
  * 外れると「押したのに何も起きない」になる（`missingElementMessage` が出る）。

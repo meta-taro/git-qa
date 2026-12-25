@@ -5,7 +5,7 @@ import { listIosElements } from '../src/adapter.js';
 import { pickByText } from '../src/wda.js';
 
 /**
- * **iPhone / iPad でも、押せる名前を並べる**（2026-10-20）。
+ * **iPhone / iPad でも、押せる名前を並べる**。
  *
  * 押す口（WebDriverAgent）があれば `element_tap` は画面の文字で探して押せたのに、
  * `element_list` だけが断っていた。AI は名前を知る口が無いので、

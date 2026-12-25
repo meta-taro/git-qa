@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { framesFrom, iosArgs, parseIosToolDevices } from '../src/tool.js';
 
 /**
- * **iPhone / iPad を USB 越しに映す**（2026-09-19・人の指示）。
+ * **iPhone / iPad を USB 越しに映す**。
  *
  * Android と同様に、iPhone / iPad も接続して検証録画できる必要がある。
  *
@@ -45,7 +45,7 @@ describe('iosArgs', () => {
   });
 
   /**
-   * **端末が出すまま全部は要らない**（2026-09-25・実機で測った）。
+   * **端末が出すまま全部は要らない**（実機で測った）。
    *
    * 絞らずに流したら **6 秒で 298 枚＝49.7 枚/秒・1 枚 104 KB・毎秒およそ 5 MB** だった。
    * 人が見て判断するのに 50 枚/秒は要らないし、**橋と復号がその分だけ重くなる。**

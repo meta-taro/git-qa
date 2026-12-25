@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { WORKSPACE_FILE } from '@git-qa/core';
 
 /**
- * **試験 1 本ぶんの家を作る**（2026-09-12・人の指示）。
+ * **試験 1 本ぶんの家を作る**。
  *
  * 試験 1 本のシート・画像・動画を 1 つのワークスペースにまとめたい。試験単位の git 管理もしやすくなる。
  *
@@ -24,7 +24,7 @@ export interface WorkspaceMarker {
   readonly schemaVersion: 'git-qa/workspace/v1';
   readonly title: string;
   /**
-   * 証跡（`runs/`）を置く場所（2026-12-14）。省けばこの印の隣の `runs/`。
+   * 証跡（`runs/`）を置く場所。省けばこの印の隣の `runs/`。
    * 相対なら印の在るフォルダから、絶対ならそのまま、`~/` は家から。
    * 映像と絵を git の外へ置きたいときに人が書く（`ws:init` は書かない）。
    */

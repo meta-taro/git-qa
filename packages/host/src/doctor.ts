@@ -1,5 +1,5 @@
 /**
- * **この機械で何ができるかを、測って出す**（2026-09-19・人の指示）。
+ * **この機械で何ができるかを、測って出す**。
  *
  * 開発版を渡し、Windows 側の動作確認はそちらで行い、各 OS で開発を進める、という方針。
  *
@@ -17,7 +17,7 @@ export const PILLARS = ['見る', '読む', '押す', '残す'] as const;
 export type Pillar = (typeof PILLARS)[number];
 
 /**
- * `skip` = **その OS では要らない**（2026-09-19）。
+ * `skip` = **その OS では要らない**。
  *
  * macOS で `git-qa-win`（Windows 用）が無いのは当たり前なのに、
  * **健全な機械が「欠けています」と出ていた。**毎回そう出ると、**人は読むのをやめる。**
@@ -107,7 +107,7 @@ export async function reportOf(probes: readonly Probe[], context: ReportContext)
  * それでも**挿したことに気づける**ようにしておく ——
  * 「見る」を作りにいく前の一歩目が、ここで踏めなくなるため。
  *
- * **`xctrace list devices` は使わない**（2026-09-19・実測で外した）。
+ * **`xctrace list devices` は使わない**（実測で外した）。
  * あちらは `== Devices Offline ==` という節を持っていて、
  * **見出しが「Devices」を含むので、繋がっていない端末まで数えてしまう。**
  * しかも**この Mac 自身も並ぶ**ので、名前で除くのは当てにならない。
@@ -118,7 +118,7 @@ export async function reportOf(probes: readonly Probe[], context: ReportContext)
  * **列の幅で切らない。**端末名は人が付けるので**日本語が入る**（実測で崩れた）。
  * **状態の語を探して、その後ろを機種とする。**
  *
- * **状態は 1 語とは限らない**（2026-09-25・実機を挿して分かった）。実物はこう返してきた ——
+ * **状態は 1 語とは限らない**（実機を挿して分かった）。実物はこう返してきた ——
  *
  *     …   available (paired)   iPhone18,3
  *
@@ -144,7 +144,7 @@ export function parseIosDevices(stdout: string): string[] {
 }
 
 /**
- * **この clone が、どれだけ古いか**（2026-09-21）。
+ * **この clone が、どれだけ古いか**。
  *
  * Windows の開発機の clone が **`beta.3` で止まっていた**（11 版・約 5 日）。
  * **誰も気づかなかった。**`beta.9` の Windows 起動修正すら入っておらず、

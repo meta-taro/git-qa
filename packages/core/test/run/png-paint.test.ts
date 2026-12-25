@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { decodePng, encodePng, paintBoxes } from '../../src/run/png-paint.js';
 
 /**
- * **残る絵の欄を黒く塗る**（2026-12-13・伏せる）。
+ * **残る絵の欄を黒く塗る**（伏せる）。
  *
  * 外の道具（cwebp・ffmpeg）は無い機械がある。**塗れないから伏せずに残す、は許されない**ので、
  * 塗る所は道具に頼らず自前で持つ。PNG だけ（screencap・CDP・WDA・screencapture の出す形）。

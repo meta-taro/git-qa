@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseWinWindows, winArgs } from '../../src/win/tool.js';
 
 /**
- * **Windows のデスクトップ検証**（2026-09-12・人の指示）。
+ * **Windows のデスクトップ検証**。
  *
  * デスクトップアプリの試験導入先が主に Windows のため、Windows で検証できる必要がある。
  *
@@ -38,7 +38,7 @@ describe('winArgs', () => {
 
   /**
    * 文字を入れる（meta-taro/git-qa#9）。**日本語をそのまま渡す。**
-   * `SetValue` は IME を通らないので、途中で変換されない（2026-09-14・実測）。
+   * `SetValue` は IME を通らないので、途中で変換されない（実測）。
    */
   it('文字は、形を変えずにそのまま渡す', () => {
     expect(winArgs.type(1234, 10.4, 20.6, 'git-qa の検証 ABC')).toEqual([

@@ -4,7 +4,7 @@ import { alreadyThereMessage, wasAlreadyThere } from '../../src/run/already-ther
 import { planExpectation } from '../../src/run/steps.js';
 
 /**
- * **押す前から在る文字を、期待結果に書けてしまう**（2026-09-24・人の指示）。
+ * **押す前から在る文字を、期待結果に書けてしまう**。
  *
  * 同じ指摘が 3 回以上繰り返されていた。
  *

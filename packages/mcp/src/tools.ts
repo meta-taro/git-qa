@@ -23,7 +23,7 @@ export interface Screenshot {
 export interface DeviceTools {
   tap(x: number, y: number): Promise<void>;
   /**
-   * **名前で押す**（人の指示・2026-09-17）。
+   * **名前で押す**。
    *
    * 座標しか無いと、AI は**画面を読んで座標を当てにいく**しかない。
    * シートは「「保存」をクリックする」と書く —— **道具にも同じ口が要る。**
@@ -39,7 +39,7 @@ export interface DeviceTools {
   screenshot(): Promise<Screenshot>;
   screenText(): Promise<string>;
   /**
-   * **押せる名前を並べる**（2026-09-19）。
+   * **押せる名前を並べる**。
    *
    * `tapRef` は名前で押せるのに、**どんな名前が在るかを知る口が無かった。**
    * AI は画面の文字を読んで推し量るしかなく、外れたときだけ気づく。
@@ -54,7 +54,7 @@ export interface DeviceTools {
 export interface DeviceToolsOptions {
   readonly connect: () => Promise<TargetSession>;
   /**
-   * 画面の文字の読み方（人の指示・2026-09-17）。
+   * 画面の文字の読み方。
    *
    * **相手ごとに違う。**Android は uiautomator の XML、ウェブは `innerText`、
    * デスクトップはアクセシビリティ＋OCR。**ここを固定すると、相手が 1 つに縛られる。**
@@ -62,7 +62,7 @@ export interface DeviceToolsOptions {
    */
   readonly readScreenText?: (session: TargetSession) => Promise<string>;
   /**
-   * 押せる名前の並べ方（2026-09-19）。
+   * 押せる名前の並べ方。
    *
    * **相手ごとに違う。**Android は uiautomator の XML、ウェブはページの中を歩く、
    * デスクトップはアクセシビリティの要素。

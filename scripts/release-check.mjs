@@ -1,4 +1,4 @@
-// 版を出す前に、README と配布ページが出す版に追いついているかを確かめる（2026-12-15）。
+// 版を出す前に、README と配布ページが出す版に追いついているかを確かめる。
 //
 // 使い方: node scripts/release-check.mjs            … 版の揃いとリンクだけ見る（毎回の verify の後でも使える）
 //        GIT_QA_RELEASE=v0.2.2 node scripts/release-check.mjs … タグを打つ前・CI の release で。チェックリストの行まで要る

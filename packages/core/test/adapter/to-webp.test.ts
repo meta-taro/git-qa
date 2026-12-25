@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { webpCommand } from '../../src/adapter/to-webp.js';
 
 /**
- * **証跡の絵を webp で残す**（2026-09-11・人の指示）。
+ * **証跡の絵を webp で残す**。
  *
  * 絵は webp、動画も理想は webm で出す。
  *

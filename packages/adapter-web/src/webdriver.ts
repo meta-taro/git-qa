@@ -6,7 +6,7 @@
  *
  * `safaridriver` は OS 付属なので、**依存はまた足さない。**
  *
- * **人が 1 回だけ設定する所がある。**実測（2026-09-06）で返ってきた文:
+ * **人が 1 回だけ設定する所がある。**実測で返ってきた文:
  * `You must enable 'Allow remote automation' in the Developer section of Safari Settings`
  */
 

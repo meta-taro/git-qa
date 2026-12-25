@@ -5,7 +5,7 @@ import { webmCommand } from '../adapter/to-webm.js';
 import type { ImageTools } from '../adapter/to-webp.js';
 
 /**
- * 撮れた動画を置く。**できれば webm、できなければ撮れた形のまま**（2026-09-11・人の指示）。
+ * 撮れた動画を置く。**できれば webm、できなければ撮れた形のまま**。
  *
  * **名前と中身を食い違わせない。**変換できなかったのに `.webm` を置くと、
  * **開けない証跡を「webm がある」と言う**ことになる。

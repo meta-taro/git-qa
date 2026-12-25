@@ -32,7 +32,7 @@ const candidates = (name: string, fromDir: string): string[] => [
 /**
  * `git-qa-ios` を探す。無ければ USB では見られない（口＝WebDriverAgent があれば口だけで動く）。
  *
- * **macOS 以外では探さない**（2026-10-13）。道具は repo に入っていて Windows の clone にも在り、
+ * **macOS 以外では探さない**。道具は repo に入っていて Windows の clone にも在り、
  * 在るだけで返すと起こせずに終わった（宿主の `findIos` と同じ直し）。
  */
 export async function findIosTool(

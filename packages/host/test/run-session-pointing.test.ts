@@ -9,7 +9,7 @@ import { startRunSession } from '../src/index.js';
 import { stubAdapter } from './stub-adapter.js';
 
 /**
- * **指す場所は、いまの大きさで数える**（2026-09-25・人が実物で見つけた）。
+ * **指す場所は、いまの大きさで数える**（人が実物で見つけた）。
  *
  * デスクトップアプリの窓を拡大すると押す位置がずれ、元の大きさに戻すと押せた。
  *

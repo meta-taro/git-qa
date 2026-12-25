@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * **配布ページが、転がる開発版 `dev` を「最新」として配っていた**（2026-10-15）。
+ * **配布ページが、転がる開発版 `dev` を「最新」として配っていた**。
  *
  * 一覧の先頭（下書きでないもの）を採ると、`develop` に入るたびに建て直される `dev` がいつも先頭に居る。
  * **配るのは名乗りが版の形（`v0.2.0-beta.20`）のものだけ**にする。
