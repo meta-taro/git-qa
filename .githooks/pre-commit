@@ -9,4 +9,5 @@
 #
 # 先に置き場所を見る（作業の記録を公開リポに入れない）。速いので先に走らせる。
 bash .github/scripts/oss-placement-check.sh || exit 1
+sh .githooks/privacy.sh || exit 1
 exec pnpm verify

@@ -15,7 +15,10 @@
 #                                   （users.noreply.github.com と同じ性質）は個人ではない。
 #                                   ドメイン全体を開けると個人アドレスまで通るので、
 #                                   ここは完全一致に限る。
-#   OSS_DENY_WORDS                  禁止語（実名等）を 1 行 1 語。CI では secrets から渡す
+#   OSS_DENY_WORDS                  禁止語（実名等）を 1 行 1 語・grep -E の正規表現。大文字小文字は区別する。
+#                                   CI では secrets から、手元では ~/.claude/deny-words.txt から渡す
+#   OSS_DENY_WORDS_REQUIRED         1 なら、禁止語が空のときに飛ばさず落とす。持ち主の push で使う。
+#                                   空のまま緑で通すと、検査が無いことに誰も気づかない
 #
 # 設計上の約束:
 #   - 検出しても「見つかった中身」をログへ出さない。CI ログは公開されるため、
@@ -27,6 +30,7 @@ ALLOWED_AUTHOR_RE="${OSS_ALLOWED_AUTHOR_EMAIL_REGEX:-@users\.noreply\.github\.co
 ALLOWED_DOMAINS="${OSS_ALLOWED_EMAIL_DOMAINS:-example.com example.org example.net users.noreply.github.com}"
 ALLOWED_EMAILS="${OSS_ALLOWED_EMAILS:-noreply@anthropic.com}"
 DENY_WORDS="${OSS_DENY_WORDS:-}"
+DENY_REQUIRED="${OSS_DENY_WORDS_REQUIRED:-0}"
 
 EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 # 追加行の検査から外すファイル。
@@ -34,7 +38,8 @@ EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 #   - 依存の lock ファイル: レジストリの metadata から生成される。上流メンテナの連絡先が
 #     そのまま入ることがある（例: 非推奨パッケージの案内文）。こちらが書いた行ではなく、
 #     消せば install が壊れる。§32 が守ろうとしているのは「こちらの個人情報」なので対象外。
-SKIP_RE='^(\.github/(scripts/oss-privacy-check\.sh|workflows/oss-privacy-check\.yml)|([^ ]*/)?(pnpm-lock\.yaml|Cargo\.lock|go\.sum|poetry\.lock))$'
+#   - Lighthouse の報告: 生成物で、base64 の画像に短い語が偶然に当たる
+SKIP_RE='^(\.github/(scripts/oss-privacy-check\.sh|workflows/oss-privacy-check\.yml)|docs/lighthouse/.*|([^ ]*/)?(pnpm-lock\.yaml|Cargo\.lock|go\.sum|poetry\.lock))$'
 
 fail=0
 note() { printf '%s\n' "$*" >&2; }
@@ -104,6 +109,11 @@ else
   note "INFO base を解決できないため commit 検査をスキップし、作業ツリー差分のみ検査します"
 fi
 
+DENY_WORDS="$(printf '%s\n' "$DENY_WORDS" | grep -v '^[[:space:]]*$' | grep -v '^#')"
+if [ -z "$DENY_WORDS" ] && [ "$DENY_REQUIRED" = "1" ]; then
+  note "NG [deny-words-missing] 禁止語の一覧が空。飛ばさずに止める（secrets の OSS_DENY_WORDS か ~/.claude/deny-words.txt を置く）"
+  exit 1
+fi
 if [ -z "$DENY_WORDS" ]; then
   note "INFO OSS_DENY_WORDS が空のため禁止語検査はスキップします（fork からの PR では GitHub 仕様上 secrets が渡らず常に空になります）"
 fi
@@ -125,7 +135,7 @@ if [ -n "$RANGE" ]; then
         while IFS= read -r w; do
           i=$((i + 1))
           [ -z "$w" ] && continue
-          if printf '%s' "$n" | grep -qiF -- "$w"; then
+          if printf '%s' "$n" | grep -qE -- "$w"; then
             note "NG [author-name] ${sha:0:8} : 表示名が禁止語 #$i に一致"
             fail=1
           fi
@@ -152,7 +162,7 @@ if [ -n "$RANGE" ]; then
       while IFS= read -r w; do
         i=$((i + 1))
         [ -z "$w" ] && continue
-        if printf '%s' "$msg" | grep -qiF -- "$w"; then
+        if printf '%s' "$msg" | grep -qE -- "$w"; then
           note "NG [message-denyword] ${sha:0:8} : 禁止語 #$i に一致"
           fail=1
         fi
@@ -198,7 +208,7 @@ if [ -n "$added" ]; then
 
   if [ -n "$DENY_WORDS" ]; then
     deny_hits="$(printf '%s\n' "$added" |
-      grep -iF -f <(printf '%s\n' "$DENY_WORDS" | grep -v '^[[:space:]]*$'))"
+      grep -E -f <(printf '%s\n' "$DENY_WORDS"))"
     if [ -n "$deny_hits" ]; then
       while IFS=$'\t' read -r f ln content; do
         [ -z "${f:-}" ] && continue
@@ -208,7 +218,7 @@ if [ -n "$added" ]; then
         while IFS= read -r w; do
           i=$((i + 1))
           [ -z "$w" ] && continue
-          if printf '%s' "$content" | grep -qiF -- "$w"; then
+          if printf '%s' "$content" | grep -qE -- "$w"; then
             note "NG [added-denyword] $f:$ln : 禁止語 #$i に一致"
             fail=1
           fi

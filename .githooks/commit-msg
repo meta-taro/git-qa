@@ -1,0 +1,3 @@
+#!/bin/sh
+# commit の文は公開され、履歴を書き換えない限り消えない。禁止語・出どころ・本文の無い文・意図の書いていないコメントを止める。
+exec node scripts/public-text.mjs commit-msg "$1"

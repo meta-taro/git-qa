@@ -27,8 +27,10 @@ jobs:
       - name: 個人情報混入チェック
         env:
           # 実名などの禁止語は、リポジトリに置くとそれ自体が公開になるため secrets から渡す。
-          # 未設定なら禁止語検査はスキップされ、メール検査だけが走る。
+          # push では、未設定なら落とす（空のまま緑で通すと、検査が無いことに誰も気づかない）。
+          # fork からの PR には GitHub の仕様で secrets が渡らないので、そこでだけ飛ばす。
           OSS_DENY_WORDS: ${{ secrets.OSS_DENY_WORDS }}
+          OSS_DENY_WORDS_REQUIRED: ${{ github.event_name == 'push' && '1' || '0' }}
           OSS_ALLOWED_AUTHOR_EMAIL_REGEX: ${{ vars.OSS_ALLOWED_AUTHOR_EMAIL_REGEX }}
           OSS_ALLOWED_EMAIL_DOMAINS: ${{ vars.OSS_ALLOWED_EMAIL_DOMAINS }}
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
