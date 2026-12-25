@@ -36,7 +36,7 @@ const run = (
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'public-text-'));
-  words = join(dir, '..', `${dir.split('/').pop()}-words.txt`);
+  words = join(mkdtempSync(join(tmpdir(), 'public-text-words-')), 'words.txt');
   writeFileSync(words, 'ほげ山\nfoo-corp[.]example\n');
   git('init', '-q');
   git('config', 'user.email', 'test@example.com');
@@ -189,7 +189,8 @@ describe('足したコメントの意図（commit-msg）', () => {
   });
 });
 
-describe('個人情報の検査（oss-privacy-check.sh）', () => {
+// Windows の CI では `bash` が WSL の入口に当たることがあり、git の木を読めない。この検査は Linux の CI と mac の手元で走る。
+describe.skipIf(process.platform === 'win32')('個人情報の検査（oss-privacy-check.sh）', () => {
   const check = resolve(import.meta.dirname, '../../../.github/scripts/oss-privacy-check.sh');
   const privacy = (env: Record<string, string>) => {
     const r = spawnSync('bash', [check], {
