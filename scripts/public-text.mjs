@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ATTRIBUTION = /の(指示|依頼|要望|指摘)/;
@@ -113,12 +113,15 @@ function hook(input) {
   const req = JSON.parse(input || '{}');
   const ti = req.tool_input ?? {};
   const cwd = req.cwd || process.cwd();
-  const top = gitOut(['rev-parse', '--show-toplevel'], cwd).trim();
-  if (!top || !ti.file_path) return 0;
+  const topRaw = gitOut(['rev-parse', '--show-toplevel'], cwd).trim();
+  if (!topRaw || !ti.file_path) return 0;
+  const top = real(resolve(topRaw));
   const rel = relative(
     top,
     real(isAbsolute(ti.file_path) ? ti.file_path : resolve(cwd, ti.file_path)),
-  );
+  )
+    .split(sep)
+    .join('/');
   if (rel.startsWith('..') || isAbsolute(rel)) return 0;
   if (GENERATED.test(rel)) return 0;
   // git に入らない手元の記録は公開されない。そこで止めると、記録を書く手が止まる。
@@ -136,9 +139,10 @@ function hook(input) {
   return problems.length ? block(problems.map((p) => `${rel}: ${p}`)) : 0;
 }
 
-// mac の一時領域は /var と /private/var の 2 つの名前を持つ。git は後者で答えるので、こちらも揃える。
+// 同じ場所が 2 つの名前を持つことがある（mac の /var と /private/var、Windows の短い名前 RUNNER~1 と長い名前）。
+// git の答えと書き込む先の両方を OS の本当の名前に揃えないと、リポの中の書き込みを外と読み違えて素通りさせる。
 function real(path) {
-  if (existsSync(path)) return realpathSync(path);
+  if (existsSync(path)) return realpathSync.native(path);
   const parent = dirname(path);
   return parent === path ? path : join(real(parent), basename(path));
 }
