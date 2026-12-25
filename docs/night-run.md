@@ -51,6 +51,8 @@ cd <git-qa の場所> && pnpm report:run --latest > <朝に読む場所>/morning
 </plist>
 ```
 
+- **書類（`~/Documents`）・デスクトップ・ダウンロードの中にある git-qa は、launchd からは読めません。**mac のプライバシー保護で、`/bin/sh: …: Operation not permitted`（終了コード 126）で止まります。
+  `/bin/sh` にフルディスクアクセスを与えれば通りますが、機械全体の保護を弱めることになります。**保護の掛からない場所（例：`~/git-qa-night`）に別に clone して流す**ほうを勧めます。流す前に `git pull --ff-only && pnpm install --frozen-lockfile` を足せば、毎晩最新の形で流れます
 - 画面に窓を出す相手（ブラウザ・デスクトップアプリ）は、**ログインしたままの機械**でしか動きません（launchd の LaunchAgents はログイン中のユーザーで動く）
 - 眠っている時刻は起こされません。`pmset` か、省エネルギーの設定で起きる時刻を合わせます
 
