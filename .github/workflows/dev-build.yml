@@ -22,6 +22,8 @@ on:
     # **文書だけの変更では建てない。**2 つの走者を毎回起こすのは高い。
     paths:
       - 'packages/**'
+      # packages/ のテストが scripts/ を走らせるので、scripts/ だけの変更でも Windows で確かめる。
+      - 'scripts/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/dev-build.yml'
